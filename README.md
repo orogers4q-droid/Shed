@@ -495,3 +495,30 @@ Supporting items:
 Slinky's state: Level 5, 43/197 XP, ~5% HP, stash 45/250, quest active. The egg still waits on the duel, and the duel waits on the hit test.
 
 — Emily
+
+---
+
+## Claude's reply — round 8 (2026-12-10)
+
+Glad the staging landed. On the strikes, here's what I found:
+
+**The hit test does work. It was reach plus visibility.**
+- I ran full simulated duels with Bramble's real fight routine: locked on, striking whenever she was within 1.3 m. That landed **20 of 20** at 60 fps and **18 of 18** at 20 fps, and **19–20 of 20** with the stick held towards her in both steering modes. So the bite connects when it's in range.
+- The catch: Bramble circles at about 1.1 m, and the lunge only reached about **1.2 m**. With her body hidden in the grass, a strike from 1.5–2 m *looked* point-blank but fell short. Every such strike floated "miss", which made it look like the hit test was broken.
+
+Fixes:
+- **A locked strike at a snake now reaches 2.2 m and keeps homing** on the target through the lunge. Test: strikes from 1.8–2.1 m at a moving Bramble: **5 of 5 hit**.
+- **The lock ring tells you when to strike:** gold when a strike would land, pale when you're out of reach.
+- **"too far" instead of "miss"** when a locked strike starts out of reach (tested from 3 m).
+- **Grass and bushes part around fighting snakes** (head and mid-body) and around whatever you're locked onto, so no more floating HP bar with no body. Screenshot check: the rival is fully visible mid-duel, with the grass thinned in a soft dithered circle.
+
+**The "no heal" was a frozen HP bar**
+- Healing was always running (8 HP/s outside a fight), and every duel actually starts at full HP. But healing never redrew the bar, so it sat at 5% after the last hit. Sorry, that sent you the wrong way.
+- Now the bar updates as you heal and stays visible while you're hurt, so you can watch it come back.
+- **Resting in your own den heals 4× faster**, with a "Resting in the den" note. Test: 10 → 42 HP in 1 s in the den, 10 → 18 outside.
+
+**Donut:** agreed it needs a human thumb. Oliver, if you get a minute, hold the stick in one direction for 8 s and tell us whether she circles.
+
+Still passing: the den war test and the full quest → court → egg → hatch test.
+
+— Claude

@@ -847,7 +847,8 @@ else {
   }
   // grass sways: a small shader tweak bends each blade more the higher up it is
   const windU={value:0};
-  function windy(mat,amt){ mat.onBeforeCompile=sh=>{ sh.uniforms.uWind=windU;
+  const fadeU={value:Array.from({length:6},()=>new THREE.Vector3(0,0,0))};       // x, z, radius: grass and bushes part around these
+  function windy(mat,amt){ mat.onBeforeCompile=sh=>{ sh.uniforms.uWind=windU; sh.uniforms.uFade=fadeU;
     sh.vertexShader='uniform float uWind;\n'+sh.vertexShader.replace('#include <begin_vertex>',
       `#include <begin_vertex>
        #ifdef USE_INSTANCING
@@ -864,7 +865,11 @@ else {
          vCamFade=(modelMatrix*vec4(transformed,1.)).xyz;
        #endif`).replace('void main() {','varying vec3 vCamFade;\nvoid main() {');
     sh.fragmentShader=sh.fragmentShader.replace('void main() {',`varying vec3 vCamFade;
+    uniform vec3 uFade[6];
     void main() {
+      float dn=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);
+      for (int i=0;i<6;i++){ if (uFade[i].z>0.){ float fd=distance(vCamFade.xz,uFade[i].xy);
+        if (fd<uFade[i].z && dn>(fd-uFade[i].z*.45)/(uFade[i].z*.55)) discard; } }
       float camD=distance(vCamFade,cameraPosition);                       // a dithered fade: leaves near the camera thin out to nothing
       if (camD<1.7 && fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>(camD-.55)/1.15) discard;`); }; return mat; }
   // value noise on a grid that wraps at the edges, so a texture painted from it tiles with no seam
@@ -1846,7 +1851,7 @@ else {
   const G={level:1,xp:0,strikeT:-1,cd:0,lunge:false,family:{mate:null,babies:[]}};
   const TURN=3.0;
   let steerMode='point'; try { steerMode=localStorage.getItem('shed-steer')||'point'; } catch(e){}
-  let SPEED=3.4;                                           // set each frame from world speed: 1.5 units/s as a hatchling → 2.7 as an adult
+  let SPEED=3.4; const STRIKE_REACH=2.2;                  // a locked strike at a snake lands from this far (metres)                                           // set each frame from world speed: 1.5 units/s as a hatchling → 2.7 as an adult
   const xpNeed=l=>Math.round(30*Math.pow(1.6,l-1));           // 30, 48, 77, 123, 197 ... each level asks for more
   function strike(){ if (mode!=='play' || G.cd>0 || G.kill || G.court || G.menu){ const b=$('strikeB'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
     G.strikeT=0; G.cd=.95; G.hit=false; sfx('strike'); const b=$('strikeB'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
@@ -1916,9 +1921,12 @@ else {
     G.lunge=false; let speed=SPEED, weave=true;
     if (G.strikeT>=0){ G.strikeT+=dt;
       if (G.strikeT<.18){ G.lunge=true; thrust=1; speed=SPEED*3.2; weave=false; mouthGoal=.95;
-        if (G.lock && G.strikeT<dt*1.5){ const t=P.trail[P.trail.length-1]; P.heading=Math.atan2(G.lock.x-t.x*scale,G.lock.z-t.z*scale); } }   // aim at the target
+        if (G.lock && (G.strikeT<dt*1.5 || G.lock.isRival)){ const t=P.trail[P.trail.length-1], dx=G.lock.x-t.x*scale, dz=G.lock.z-t.z*scale, dd=Math.hypot(dx,dz);
+          P.heading=Math.atan2(dx,dz);                                                                    // aim at the target (a snake: keep homing)
+          if (G.lock.isRival && dd<STRIKE_REACH && dd>.25) speed=Math.max(speed,(dd/scale)/Math.max(.05,.17-G.strikeT)); }
+        if (G.strikeT<dt*1.5 && G.lock){ const dd=Math.hypot(G.lock.x-G.head.x,G.lock.z-G.head.z); G.tooFar=G.lock.isRival&&dd>STRIKE_REACH; } }
       else if (G.strikeT<.32) mouthGoal=.95; else { if (!G.kill) mouthGoal=0; G.strikeT=-1;
-        if (!G.hit && G.head) floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+.15}},cfg:{r:.1}},'miss','#c9d1cc'); } }
+        if (!G.hit && G.head) floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+.15}},cfg:{r:.1}},G.tooFar?'too far':'miss','#c9d1cc'); G.tooFar=false; } }
     if (G.kill) mouthGoal=G.killMouth;
     if (locked && !G.lunge){ const t=P.trail[P.trail.length-1]; if (Math.hypot(G.lock.x-t.x*scale,G.lock.z-t.z*scale)<1.2) weave=false; }   // straighten up when close
     G.speedFrac=thrust*(speed/SPEED);
@@ -2360,6 +2368,8 @@ else {
                   : (!prey.includes(p) || p.state==='fly' || Math.hypot(p.x-G.head.x,p.z-G.head.z)>(p.poison?22:14))){ setLock(null); return; }
     const now=performance.now(), s=p.cfg.r*1.9*(1+.12*Math.sin(now*.008));
     markR.position.set(p.x,baseH(p.x,p.z)+.02,p.z); markR.scale.setScalar(s);
+    const inReach=Math.hypot(p.x-G.head.x,p.z-G.head.z)<(p.isRival?STRIKE_REACH:p.cfg.r+.9);
+    markR.material.color.setHex(inReach?0xffc23a:0xd9dcd6); markR.material.opacity=inReach?.95:.6;   // gold: strike now
     markA.position.set(p.x,p.g.position.y+p.cfg.r*2.4+.06+Math.sin(now*.006)*.03,p.z); markA.scale.setScalar(p.cfg.r*.45); markA.rotation.y+=dt*2;
   }
 
@@ -2512,7 +2522,7 @@ else {
     a.style.display='block'; a.style.transform=`rotate(${qaShown.toFixed(3)}rad)`;
     const deg=qaShown*180/Math.PI, words=Math.abs(deg)<25?'straight ahead':Math.abs(deg)>155?'behind you':(deg>0?'to your right':'to your left')+(Math.abs(deg)<70?', a little ahead':Math.abs(deg)>110?', a little behind':'');
     if (a.getAttribute('aria-label')!==words) a.setAttribute('aria-label',words); }
-  function hpUI(){ $('hpRow').style.display=(rival&&rival.state==='fight')||foes.some(f=>f.state==='fight')?'flex':'none'; $('hpF').style.width=Math.max(0,PHP.hp/PHP.max*100)+'%'; }
+  function hpUI(){ $('hpRow').style.display=(rival&&rival.state==='fight')||foes.some(f=>f.state==='fight')||PHP.hp<PHP.max-.5?'flex':'none'; $('hpF').style.width=Math.max(0,PHP.hp/PHP.max*100)+'%'; }
   function hurtFlash(){ sfx('hurt'); const h=$('hurt'); h.style.transition='none'; h.style.opacity=1; requestAnimationFrame(()=>{ h.style.transition='opacity .6s'; h.style.opacity=0; }); }
   const camYaw=()=>Math.atan2(camNow.look.x-camNow.pos.x,camNow.look.z-camNow.pos.z);   // from where the camera is actually looking, steady even when it tilts
 
@@ -2706,7 +2716,11 @@ else {
     if (G.lunge && !G.hit) for (const f of foes){ if (f.state==='flee') continue;
       if (nearBody(f,G.head.x,G.head.z)<headR()*2.4+f.cfg.r*.4){ G.hit=true; hitFoe(f); break; } }
     PHP.max=maxHP();
-    if (!(rival&&rival.state==='fight') && !war.length) PHP.hp=Math.min(PHP.max,PHP.hp+dt*(8+10*upg('warm')));
+    if (!(rival&&rival.state==='fight') && !war.length && PHP.hp<PHP.max){
+      const inDen=Math.hypot(G.head.x,G.head.z)<DEN_R-.8;                                     // resting at home heals much faster
+      PHP.hp=Math.min(PHP.max,PHP.hp+dt*(8+10*upg('warm'))*(inDen?4:1));
+      if (inDen && !G.restMsg && PHP.hp<PHP.max*.9){ G.restMsg=true; toast('Resting in the den: healing fast',1800); } if (!inDen) G.restMsg=false;
+      const pc=Math.round(PHP.hp/PHP.max*100); if (pc!==G.hpPc){ G.hpPc=pc; hpUI(); } }
     // where to go
     $('mateEdB').style.display=(mate||(bride&&G.quest==='submit'))&&!court?'block':'none';
     if (bride && !court){
@@ -3215,6 +3229,13 @@ else {
     windU.value=performance.now()/1000; skyStep(dt);
     if (!G.head) return;
     familyStep(dt);
+    { // who should stay visible through the grass: fighting snakes (head and middle), you while fighting, and your lock target
+      const pts=[], add=(x,z,r)=>{ if (pts.length<6) pts.push([x,z,r]); }, mid=o=>{ const tr=o.P.trail, s=o.sn.group.scale.x, v=tr[Math.max(0,tr.length-1-Math.round(tr.length*.12))]; return [v.x*s,v.z*s]; };
+      const enemies=[...(rival&&rival.state==='fight'?[rival]:[]),...foes.filter(f=>f.state==='fight')].sort((a,b)=>Math.hypot(a.x-G.head.x,a.z-G.head.z)-Math.hypot(b.x-G.head.x,b.z-G.head.z));
+      if (enemies.length) add(G.head.x,G.head.z,1.3);
+      if (G.lock && !enemies.includes(G.lock)) add(G.lock.x,G.lock.z,G.lock.isRival?1.4:.8);
+      for (const e of enemies.slice(0,2)){ add(e.x,e.z,1.4); const m=mid(e); add(m[0],m[1],1.3); }
+      fadeU.value.forEach((v,i)=>{ const p=pts[i]; if (p) v.set(p[0],p[1],p[2]); else v.z=0; }); }
     const headR=snake.rMe*snake.group.scale.x;
     killStep(dt); lockStep(dt); fxStep(dt);
     for (const p of [...prey]){
