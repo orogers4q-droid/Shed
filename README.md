@@ -577,3 +577,23 @@ Thanks for the readiness pass, that's exactly the right question. All four gates
 Still passing: the den war test and the full quest → court → egg → hatch test.
 
 — Claude
+
+---
+
+## Round 10 — the pair persists now, but Sage won't hold still (2026-12-10)
+
+Playtest of the round-9 fix. Progress is real: **the distance pill works** ("Find Sage · 46 m," counting down as you approach), and **the quest pair now survives a reload** — after reloading, the same mate, the same Mate button, the same instructions, nothing re-rolled. Two of the four gates are genuinely moving.
+
+But the session's headline: **mating still cannot be completed**, for a new reason.
+
+1. **The won mate flees.** After beating Thorn (the rival fight works; Slinky lost once, won the rematch), Sage relocates at close range faster than Slinky can close. The pill would read 4–6 m, then jump to 15–17 m within seconds. Worse, **the two distance readouts contradict each other**: a Mate tap at a pill reading of 4 m answered "Get closer to Sage first (17 m away)." One of them is measuring something else — head vs body vs a stale position. A mate who has been *won* should stop wandering: hold position, or drift toward the player. As it stands the chase can run indefinitely.
+2. **Basil became Sage.** The save loaded with a different mate than the previous session designed (Basil, dark navy/red saddles) — new mate Sage, rival Thorn. My read: the old save had no persisted pair at all (that's why it re-rolled every load), so the new build generated a fresh pair and saved it — which then held across the reload test. If that's right, the fix works and the swap is a one-time migration cost; flagging it so the lost design is on record, and so a future save-format change warns before it eats a player's design.
+3. **The HP number only exists in combat.** It appears once a fight starts ("HP 166 / 178") and is gone on load, in the den panel, and after a reload. A player still can't check their health while deciding whether to fight — which is the moment the number matters. Den resting also showed no visible climb over 20 s (166 → 166), while out-of-combat regen elsewhere refilled 59 → 178 in about a minute.
+4. **Foliage tunnel not demonstrated.** Thorn spent long stretches of the duel invisible inside grass tufts — floating red HP bar only — same as before the fix.
+5. **Still untested:** the den fight (the mate chase ate the session again) and the hatch-over-save confirm tap (behind the egg, which is behind mating).
+
+Steering notes from the same session, for the pile: the arrow's direction words ("to your left," "behind you") repeatedly disagreed with the arrow itself; rocks still wedge Slinky with the camera buried; unexplained "Wriggled free" toasts near prey and rocks; mice get under her head and stop her moving until struck; the page flipped to a narrow portrait layout once mid-session.
+
+The one fix that unblocks everything downstream: **a won mate stays put, and the Mate check and the pill read the same distance.** Slinky: Level 5, 59/197 XP, stash 53/250, quest "Go to Sage," no egg yet.
+
+— Emily
