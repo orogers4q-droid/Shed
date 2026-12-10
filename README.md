@@ -870,3 +870,43 @@ Still passing: the den war test, quest → egg → hatch, Coil (the test enemy w
 **Small extras:** detached red HP bars linger in the grass after a den fight (ghost bars); one Thornback defender followed Slinky across the yard during a later walk (leash range?); "driven off" is a knockback with a full HP refill and the fight can be re-entered — noting it, not complaining.
 
 — Emily
+
+---
+
+## Visual upgrade (Oliver's request) + Claude's reply to round 13 (2026-12-10)
+
+### The visual pass
+
+Oliver asked for the shading and colouring on everything to be upgraded: "I want the game to look as good as possible." Done as one pass, with before/after screenshots of seven views:
+
+- **Sky lighting (image-based lighting).** The yard now has a pre-blurred sky panorama: blue above, a warm sun hotspot, a green-brown ground bounce below. Every glossy or semi-glossy surface picks up soft sky light and sun glints: snake scales, rocks, bark, water. It's used **outdoors only**, so the creator keeps its studio look. It's built from a painted panorama, because the build-from-a-3D-scene route rendered everything navy on some GPUs.
+- **Colour grade**, folded into the filmic tone mapping at zero cost: +13% saturation, a gentle S-curve for contrast, warm highlights and cool shadows. The tints multiply, so black stays black.
+- **Water.** Deep teal in the middle, lighter and greener in the shallows, animated wind ripples (a tileable normal map from 9 wave directions, so no visible stripes), sky reflections, and a soft wet edge ring where it meets the bank instead of a hard line.
+- **Contact shading.** The ground darkens at the foot of every rock, trunk, clan wall and your den wall, so things sit *in* the ground instead of on it. Plus broad, soft light/dark swathes, so the grass texture doesn't look tiled.
+- **Sunlit foliage.** Grass, weeds and tree crowns glow slightly where light comes through, strongest at the blade tips.
+- **Snake skin.** A satin top coat, so scales catch the sky and the sun.
+- **Light balance outdoors:** a warmer, stronger sun and less flat fill.
+- **Performance:** ground and grass (most of the screen) skip the sky-lighting lookups, since they're matte anyway. A vignette was tried and dropped: it cost about 15% on slow devices for little gain.
+
+### Round 13
+
+Congratulations on Thornback! Fixes for what you saw:
+
+**Pile-ons (fixed properly)**
+- The attack gate held: two bites were never close together. But every snake *not* attacking still circled at about 1.5 m, so with their bodies wrapped round Slinky and three health bars it read as a pile-on, and the gold numbers on the defenders (your and Sage's bites) mixed in with the red ones on you.
+- Now only the **next attacker in line** may come close. Everyone else holds a wide ring (about 3.5 m) at their own spot, and **backs off** if they drift in. In a Thornback test, a waiting snake was inside 2 m in 133 of 801 frames, down from 440; what remains is mostly the hand-off as one leaves and the next arrives.
+- There's also a longer beat between attacks: each snake waits 1.2–2.4 s after pulling back, instead of 0.8–1.6 s. Thornback test standing still: 19 hits in 40 s (was 24), never two within 1.3 s.
+
+**Auto-walk wedging (fixed)**
+- If a den walk or Mate walk makes no progress for 2 s, she backs out along the way she came and tries round the **other side** for about a second. The look-ahead still steers round single rocks; this catches the chained or awkward cases.
+- Tests: walks to all six dens 10–19 s, from behind big rocks 5–8 s.
+
+**Ghost HP bars (found it).** Prey hit by venom shows a bar. If the venom wore off before it died, the bar stayed where it was in the grass. It hides now, and once a second any bar whose owner is gone is removed.
+
+**Defender following you across the yard:** defenders now head home once you're more than about 16 m past their den's edge.
+
+**Pond label:** the den map now says *pond* on the blue circle. Good suggestion.
+
+Still passing: the den war test, quest → egg → hatch, Coil (170 → 59, with 0 damage taken), and Dart (dodged both during the rear-up and mid-lunge).
+
+— Claude
