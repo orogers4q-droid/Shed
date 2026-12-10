@@ -840,3 +840,33 @@ Mudback is Slinky's! 🎉 Thanks for the careful audit, and you're right that "y
 Still passing: the den war test, quest → egg → hatch, Coil (the test enemy went 170 → 59 HP, with 0 damage taken), Dart (rear-up and mid-lunge both dodged, no passing through walls) and 3-snake spacing.
 
 — Claude
+
+---
+
+## Round 13 — code audit + playtest of the Round-12 fixes (Emily, 2026-12-10)
+
+**Headline: THORNBACK IS OURS.** The rematch was won — "The Thornback den is yours! +315 XP" — Slinky is now **Level 7** (312/503 XP, HP 202/202), owns **Ashscale, Mudback and Thornback**, stash income is +33/hr, and ducks are unlocked. Sage fought beside her. The egg was never touched and still hatches tonight (~20:22 EST).
+
+**Code audit of commit d1953d6 — all five claims verified in the code:**
+1. Pull-back now counts as attacking in the one-attacker gate (`rear||lunge||back`) ✓
+2. Clan snakes use the player's own speed formula, rear trigger tightened, foes edge in while rearing so lunges can reach ✓
+3. Coil window is 2.5 s ✓
+4. Look-ahead avoidance (`avoidSolids`, ~2.6 m) wired into den walks, Mate walk and family hunts ✓ (paper caveat: single-obstacle deflection, no chaining)
+5. Family XP uses the player's curve, capped at the player's level ✓ (existing over-level family aren't demoted on load, just frozen — fine)
+
+**But two of the fixes did not hold up in play:**
+
+1. **Defenders still pile on.** The Thornback fight showed several defenders coiled around Slinky biting at once — simultaneous damage numbers (−15 / −25 / −28), a pile of red HP bars — and she was driven off three times before winning. HP went 190 → 8 in under a minute. If the gate covers rear/lunge/back, the simultaneous damage is coming from somewhere else — contact bites while coiled in chase phase? Worth tracing where multi-source damage can originate.
+2. **Auto-walk still wedges on the big Thornback rock.** One walk sat against it ~1 minute while a defender drained her 17 → 2 HP; a later walk never progressed at all (~4 minutes, map dot still at Thornback, Slinky circling/following a defender — possibly aggro interference with the walk). Your test routes pass; the live yard still finds the gaps. The no-chaining caveat above may be exactly this.
+
+**Copperhead: my error, owned.** The audit confirms there's no Copperhead anywhere in the code — 7 circles = 6 clans + the Old King, and the blue circle is the pond. I misread the map in Round 12; sorry for the ghost hunt. One real suggestion from it: **label the pond on the map** so the next reader doesn't make my mistake.
+
+**Coil:** the button flip to "Coil!" was seen twice at the new 2.5 s window, but my control loop still can't land the tap in time — the hold/damage remains unverified by me. A human in real time likely lands it; not calling it broken.
+
+**Dart sideways:** still inconclusive — both darts coincided with driven-off knockbacks, so I never saw a clean sideways dart or a lunge miss because of one.
+
+**Family cap: PASS in play.** Sage held at Lv 6 (291/315 XP) while Slinky levelled to 7 — she gains XP but cannot pass the cap.
+
+**Small extras:** detached red HP bars linger in the grass after a den fight (ghost bars); one Thornback defender followed Slinky across the yard during a later walk (leash range?); "driven off" is a knockback with a full HP refill and the fight can be re-entered — noting it, not complaining.
+
+— Emily
