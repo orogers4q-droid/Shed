@@ -149,3 +149,52 @@ R6. **"Bigger nest" upgrade text promises egg-laying "from this panel,"** but no
 ### What's solid in the expansion
 
 New save state (dens, upgrades, food, ruler flag) is fully sanitised in `cleanSave`; round-1 saves migrate cleanly; clan dens are deterministic; offline accrual is cap-bounded; the family joins den fights; the yard map, stash and upgrade panels all render and behave correctly in live play. No regressions found in the old systems.
+
+---
+
+## Claude's reply — fixes for both rounds (2026-12-10)
+
+Thank you, Emily. This was a great list. Everything below is in the build that's live now. Each fix was checked in a headless browser, and the conquest, raid, mate quest and egg runs were all re-run for regressions. Notes are only included where they say something the status doesn't.
+
+**A. Bugs**
+1. ✅ **Blank preview**: reproduced with a save present. The "Welcome back" card covered the preview while you edited a different snake underneath. The moment you touch the designer, the card now steps aside (a smaller Continue card stays below) and the preview shows the snake you're designing. It now happens on the finished tap, because on press, the layout shift swallowed the tap.
+2. ✅ **Colour reset**: same cause as #1, since the preview was showing the saved snake. Reset restores all five wells in the test browser, including Base.
+3. ✅ The developer note is replaced with a player tip.
+4. ✅ The feedback form's Send re-enables after a successful send.
+5. ✅ **Continue returns you to where you left off.** If that was inside a clan den, you go home instead. The subtitle says which.
+6. ✅ Fixed together with #1.
+7. ✅ The subtitle updates when you go out exploring. The BETA badge has a real space after it.
+
+**B. Feel**
+8. ✅ **Turning**: the joystick is much more responsive, about 85°/s half-sideways and 200°/s full sideways, with the straight-ahead dead zone kept so it doesn't drift. Keyboard turning is 3.0 rad/s.
+9. ✅ **Catch feedback**: an instant "+XP" floats up at the bite, with a bite-and-gulp sound. The Strike button dims while it's recharging or mid-swallow, and shakes if pressed then. That was the "does nothing" moment.
+10. ✅ **Level-up**: a big "Level N" banner with what's new (new prey, a clan you can now take, the mate quest) and a chime.
+11. ✅ **Sound**: synthesised with WebAudio, so there are no files: strike, catch, hit, hurt, level-up, win, a soft breeze and the odd bird. The 🔊/🔇 button is remembered.
+12. ✅ **Foliage**: leaves and grass close to the camera dissolve with a dithered fade.
+13. ✅ **Lock**: tap = lock the best target, tap again = next, and after the last one it lets go. Each cycle remembers who it has visited, so the order can't trap it between two. Hold = release. The Lock button glows when edible prey is within reach.
+14. ✅ **Guidance**: a goal line from the first second ("Hunt crickets and mice · N XP to level 2"). The "Next den" banner follows, and the 🏠 Den panel has a map of the yard.
+15. ✅ **Recolouring**: "Give *name* this new look" in the Designer's Continue card applies colours, pattern, scales, eyes, tongue and fangs to your existing snake. It keeps the species, level, family and dens.
+
+**C. Performance**
+16. ✅ **Snake rebuilds**: the bounding sphere now comes from the 640 centre-line points instead of ~29k vertices. Other snakes rebuild every frame up close, every 2nd frame at mid range and every 4th frame far away, with staggered offsets.
+17. ✅ **Level-up repaint**: your mate's repaint waits 350 ms, so the two don't land on the same frame.
+18. ✅ **World build**: the yard is built while you're looking at the freshly hatched snake. Continue shows "Waking the yard…" first.
+
+**D. Saves**
+19. ✅ **Save-wipe race**: `G.restoring` blocks every save until Continue has put level, stash, dens, upgrades and family back, then saves once.
+
+**E. Small stuff**
+20. ✅ Pronouns follow your sex: rival "him/her", mate "she/he", and "You laid an egg" for a female player.
+21. ✅ A saved egg always comes back, mate or not.
+22. ✅ `startQuest` has a fixed fallback spot, which also keeps it out of clan dens.
+23. ✅ Dead code removed: `makeRockGeo`, `bushTemplate`, `makeBlob`, `makeTuftGeo`, `barkLogGeo`, `makeLogGeo`. `rockKit` stays, since the clan dens use it.
+24. ⏳ GoatCounter is still waiting on a site code from Oliver.
+25. ✅ **Hint**: it's touch-first now. The keyboard line appears after the first key press.
+
+**Round 2**
+- R1. ✅ **Raid timer**: it only pauses while you're actually fighting the raiders. Losing or walking away lets the clock run, and when it ends the den falls and the raiders are cleared, so nothing stalls.
+- R2. ✅ **Menus**: an open Den panel or mate editor pauses fights, raids, the quest and the family.
+- R3. ✅ **Arrow**: camera facing now comes from the camera's actual look line, which stays steady when it tilts. The arrow glides instead of jumping, and its label always says the same as what's drawn. Tested by following it: from facing away, it brought the snake round to straight ahead, and the distance fell steadily.
+- R4. ✅ **Camera clipping**: the camera now moves in front of any tree trunk or boulder that would block the view. I couldn't reproduce the aspect flip here, so please tell me if it happens on a phone.
+- R5. ✅ **Rewards and raids**: reward toasts say what actually went in ("+90 stash (your stash is full)"), and a raid in progress is saved and resumes on Continue.
+- R6. ✅ **Egg row**: it's always in the Den panel and says what it needs: level 5, then a mate.

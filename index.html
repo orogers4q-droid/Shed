@@ -79,6 +79,17 @@ body.fsOn{overflow:hidden}
 .den-up b{font:600 15px Inter,sans-serif}.den-up small{display:block;color:var(--mut);font:13px/1.35 Inter,sans-serif;margin-top:2px}
 .den-up .chip{flex:none;min-height:40px}.den-up .chip:disabled{opacity:.45}.den-lv{color:var(--gold);letter-spacing:2px;font-size:12px}
 .hpb.foe.boss{width:84px;height:7px}
+.waking{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,16,14,.82);color:var(--ink);font:600 17px Inter,sans-serif;z-index:20}
+.lvlup{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:9;animation:lvl 3.2s ease forwards;width:86%}
+.lvlup b{display:block;font:700 46px Newsreader,Georgia,serif;color:var(--gold);text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.lvlup span{display:inline-block;margin-top:4px;font:600 15px Inter,sans-serif;color:#fff;background:rgba(10,16,14,.7);padding:6px 12px;border-radius:14px}
+@keyframes lvl{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
+.strike.cool{opacity:.55;filter:saturate(.5)}
+.strike.pop{animation:pop .25s ease}.strike.nope{animation:nope .25s ease}
+@keyframes pop{50%{transform:scale(.9)}}@keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.lockB.ping{box-shadow:0 0 0 0 rgba(242,194,48,.7);animation:ping 1.3s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 12px rgba(242,194,48,0)}100%{box-shadow:0 0 0 0 rgba(242,194,48,0)}}
+.muteB{position:absolute;right:14px;top:142px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,16,14,.72);color:var(--ink);font-size:18px;cursor:pointer;z-index:7;display:none;touch-action:manipulation}
 .hurt{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 20px rgba(200,20,20,.75)}
 .toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:rgba(10,16,14,.82);color:var(--ink);padding:8px 14px;border-radius:12px;font-weight:600;font-size:15px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;max-width:86%}
 .hud .chip{pointer-events:auto;min-height:38px;padding:0 12px;font-size:14px;white-space:nowrap;background:rgba(22,33,29,.85)}
@@ -88,7 +99,7 @@ body.fsOn{overflow:hidden}
 .hatch:disabled{background:#5d5130;color:#2a2410;cursor:default}
 </style>
 <div class="wrap">
-<div class="beta"><b>BETA</b> Shed is still being built, so things may change or break.</div>
+<div class="beta"><b>BETA</b>&nbsp;Shed is still being built, so things may change or break.</div>
 <h1 id="title">Create your snake</h1>
 <p class="sub" id="subt">Pick a snake type, then make it yours. Drag the snake to spin it. When it has a name, it's ready to hatch.</p>
 <div class="stage" id="stage"><div class="load" id="load">Loading snake…</div>
@@ -105,13 +116,14 @@ body.fsOn{overflow:hidden}
  <button class="mateEdB" id="mateEdB">♥ Edit mate</button>
  <div class="mateEd denP" id="denP" hidden><div class="mh"><b>Your den</b><button class="chip" id="denX">Done</button></div><div id="denBody"></div></div>
  <span class="betaTag" aria-hidden="true">BETA</span>
+ <button class="muteB" id="muteB" aria-label="Sound on">🔊</button>
  <button class="fsB" id="fsB" aria-label="Full screen" title="Full screen">⛶</button>
  <div class="mateEd" id="mateEd" hidden><div class="mh"><b>Your mate</b><button class="chip" id="meDone">Done</button></div><div id="meBody"></div></div>
- <div class="quest" id="quest"><span class="qa" id="questA">↑</span><span id="questT"></span></div>
+ <div class="quest" id="quest"><span class="qa" id="questA" role="img" aria-label="straight ahead">↑</span><span id="questT"></span></div>
  <div class="hurt" id="hurt"></div>
  <div class="toast" id="toast"></div>
  <div class="fx" id="fx"></div>
- <div class="hint" id="hint">Joystick: up to slither, sideways to turn. Lock onto prey (E), sneak up slowly, then Strike (Space). Drag to look, pinch to zoom. Keyboard: WASD</div>
+ <div class="hint" id="hint">Joystick: push up to slither, sideways to turn. Tap Lock to pick a target, sneak up, then Strike. Drag to look around, pinch to zoom.</div>
 </div>
 <div id="design">
 <style>
@@ -121,8 +133,8 @@ body.fsOn{overflow:hidden}
 .cont small{display:block;color:var(--mut);font-size:13px;margin-top:8px}
 </style>
 <div class="cont" id="cont" hidden><b id="contT"></b><span id="contS"></span>
- <div class="row"><button class="hatch" id="contB">Continue</button><button class="chip" id="newB">Make a new snake</button></div>
- <small>Hatching a new snake replaces this save.</small></div>
+ <div class="row"><button class="hatch" id="contB">Continue</button><button class="chip" id="applyB">Give it this new look</button><button class="chip" id="newB">Make a new snake</button></div>
+ <small id="applyS">“Give it this new look” keeps all your progress. Hatching a new snake replaces this save.</small></div>
 <div class="meta"><b id="mname">Ball python</b><span id="mview">Unnamed · ♀ Female</span></div>
 <div class="blurb" id="blurb"></div>
 <button class="hatch" id="hatchB" disabled>Name your snake to begin</button>
@@ -152,7 +164,7 @@ code{color:var(--gold)}
 </style>
 <div class="tabs" id="tabs" role="tablist"></div>
 <div class="panel" id="panel"></div>
-<p class="note">Drop-in: the model lives in <code>createSnake(THREE, spec)</code> in this page's script. It returns a Three.js group plus <code>update(time)</code>, <code>setSpec(spec)</code>, <code>setGrowth(0–1)</code> and <code>setMouth(0–1)</code>.</p>
+<p class="note">Tip: drag the snake to spin it, and open the Fangs tab to see its mouth open. In the yard, Lock picks a target and Strike bites.</p>
 <style>
 .fb textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid var(--line);background:#0f1714;color:var(--ink);font:16px Inter,sans-serif;padding:10px 14px;resize:vertical}
 .fb .hatch{flex:1 1 180px;margin:0}
@@ -322,7 +334,9 @@ function createSnake(THREE, spec){
     }
     openJaw();
     geo.attributes.position.needsUpdate=true; geo.attributes.normal.needsUpdate=true;
-    geo.computeBoundingSphere();
+    { const bs=geo.boundingSphere||(geo.boundingSphere=new THREE.Sphere()), c=bs.center.set(0,0,0);   // cheap: from the centre line, padded by the thickest radius
+      for (let i=0;i<M;i+=8) c.add(P[i]); c.multiplyScalar(1/Math.ceil(M/8)); let r=0, wmax=0;
+      for (let i=0;i<M;i+=4) r=Math.max(r,c.distanceTo(P[i])); for (let i=0;i<M;i+=8) wmax=Math.max(wmax,F.w[i]||0,F.h[i]||0); bs.radius=r+wmax*2.5+.2; }
   }
 
   // swing the lower half of every head ring down around a hinge at the back of the jaw
@@ -721,36 +735,6 @@ else {
   const L3=(c)=>new THREE.Color(c).convertSRGBToLinear();
   const mixC=(a,b,t)=>a.clone().lerp(b,t);
 
-  // a boulder: lumpy noise on a sphere, flat underneath, dark in the cracks, moss on top
-  function makeRockGeo(seed,moss=.6){
-    const g=toIndexed(new THREE.IcosahedronGeometry(1,3)), p=g.attributes.position, d=new Float32Array(p.count);
-    for (let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
-      const n=fbm3(x*1.4+seed,y*1.4,z*1.4-seed), ridge=Math.abs(vn3(x*3+seed,y*3,z*3)-.5)*2;
-      const k=.72+n*.55-ridge*.08; d[i]=k;
-      p.setXYZ(i,x*k*(1+.15*Math.sin(seed)),Math.max(y*k*.85,-.45),z*k); }
-    g.computeVertexNormals();
-    const nr=g.attributes.normal, col=[], base=[L3('#6d685f'),L3('#5a564e'),L3('#7a7368')][seed%3|0], dark=L3('#2c2a26'), mossC=L3('#4d6230'), lich=L3('#9a9a7e');
-    for (let i=0;i<p.count;i++){
-      const x=p.getX(i), y=p.getY(i), z=p.getZ(i), n=fbm3(x*3+seed,y*3,z*3);
-      let c=mixC(base,dark,Math.max(0,(1-d[i])*1.6)+(n-.5)*.4);                  // crevices darker
-      if (nr.getY(i)>.45 && fbm3(x*2+9,y*2,z*2-seed)>.5-moss*.25) c=mixC(c,mossC,Math.min(.85,(nr.getY(i)-.4)*2.2)*moss);   // moss on the tops
-      if (h3(Math.floor(x*9),Math.floor(y*9),Math.floor(z*9+seed))>.93) c=mixC(c,lich,.5);                                  // lichen flecks
-      col.push(c.r,c.g,c.b); }
-    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-    return g;
-  }
-  // a leafy clump: a lumpy sphere, darker underneath and inside, sunlit on top
-  function makeBlob(seed,dark,mid,light,detail=2){
-    const g=toIndexed(new THREE.IcosahedronGeometry(1,detail)), p=g.attributes.position;
-    for (let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
-      const k=.78+fbm3(x*1.8+seed,y*1.8,z*1.8)*.42+(vn3(x*7+seed,y*7,z*7)-.5)*.12; p.setXYZ(i,x*k,y*k,z*k); }
-    g.computeVertexNormals();
-    const col=[], D=L3(dark), M=L3(mid), Lc=L3(light);
-    for (let i=0;i<p.count;i++){ const y=p.getY(i), n=vn3(p.getX(i)*5+seed,y*5,p.getZ(i)*5);
-      const t=Math.max(0,Math.min(1,(y+.9)/1.8)); let c=t<.5?mixC(D,M,t*2):mixC(M,Lc,(t-.5)*2); c=mixC(c,D,(1-n)*.35); col.push(c.r,c.g,c.b); }
-    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-    return g;
-  }
   // bark: vertical streaks and knots in the vertex colours, a slight bend, a flared base
   // opt.roots: number of buttress roots flaring out at the foot (0 = a plain branch)
   // opt.tex: colours are a tint for the bark texture, so they're painted lighter
@@ -807,13 +791,6 @@ else {
       clumps.push({p:new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r),r:.75+h3(k,seed,6)*.4}); }
     return {trunk:merge(trunk), crown:leafyCrown(clumps,seed), r:.32, kind:'leafy'};
   }
-  function bushTemplate(seed){
-    const pal=[['#1f3a19','#33582a','#5e8438'],['#26401c','#3e6528','#6f8f3c'],['#2a3a1a','#4a5a26','#86894a']][seed%3|0], parts=[];
-    const n=3+seed%3;
-    for (let k=0;k<n;k++){ const a=k/n*Math.PI*2+seed, r=k?.38:0;
-      parts.push({g:makeBlob(seed*7+k,...pal),m:new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a)*r,.32,Math.sin(a)*r),new THREE.Quaternion(),new THREE.Vector3(.5,.42,.5).multiplyScalar(.8+h3(k,seed,1)*.5))}); }
-    return merge(parts);
-  }
   // a tuft of curved grass blades, dark at the root and pale at the tips
   // ---------- grass and weeds: three kinds, each one instanced mesh ----------
   // a clump of arching blades, some with dry tips, every blade a little different
@@ -866,18 +843,6 @@ else {
         if (s<6) I.push(v,v+1,v+2, v+1,v+3,v+2); v+=2; } }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(I); g.computeVertexNormals(); return g;
   }
-  function makeTuftGeo(){
-    const P=[], C=[], I=[], base=L3('#2a3d18'), mid=L3('#4d6a2a'), tip=L3('#a3a85a');
-    let v=0;
-    for (let b=0;b<6;b++){ const a=b/6*Math.PI*2+h3(b,1,1), lean=.18+h3(b,2,2)*.25, hgt=.2+h3(b,3,3)*.2, w=.022;
-      const dx=Math.cos(a), dz=Math.sin(a), px=-dz, pz=dx;
-      for (let s=0;s<=3;s++){ const t=s/3, x=dx*lean*t*t*hgt*2.2, y=hgt*t, z=dz*lean*t*t*hgt*2.2, ww=w*(1-t*.92);
-        P.push(x-px*ww,y,z-pz*ww, x+px*ww,y,z+pz*ww);
-        const c=t<.5?mixC(base,mid,t*2):mixC(mid,tip,(t-.5)*2); C.push(c.r,c.g,c.b,c.r,c.g,c.b);
-        if (s<3) I.push(v,v+1,v+2, v+1,v+3,v+2); v+=2; } }
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(I); g.computeVertexNormals();
-    return g;
-  }
   // grass sways: a small shader tweak bends each blade more the higher up it is
   const windU={value:0};
   function windy(mat,amt){ mat.onBeforeCompile=sh=>{ sh.uniforms.uWind=windU;
@@ -890,7 +855,16 @@ else {
        #endif
        float sway=sin(uWind*1.7+wp.x*.35+wp.z*.27)*.5+sin(uWind*2.9+wp.x*.8)*.25;
        transformed.x+=sway*${amt.toFixed(3)}*position.y*position.y*4.;
-       transformed.z+=sway*${(amt*.6).toFixed(3)}*position.y*position.y*4.;`); }; return mat; }
+       transformed.z+=sway*${(amt*.6).toFixed(3)}*position.y*position.y*4.;
+       #ifdef USE_INSTANCING
+         vCamFade=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+       #else
+         vCamFade=(modelMatrix*vec4(transformed,1.)).xyz;
+       #endif`).replace('void main() {','varying vec3 vCamFade;\nvoid main() {');
+    sh.fragmentShader=sh.fragmentShader.replace('void main() {',`varying vec3 vCamFade;
+    void main() {
+      float camD=distance(vCamFade,cameraPosition);                       // a dithered fade: leaves near the camera thin out to nothing
+      if (camD<1.7 && fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>(camD-.55)/1.15) discard;`); }; return mat; }
   // value noise on a grid that wraps at the edges, so a texture painted from it tiles with no seam
   function wrapNoise(gw,gh,sd){ const v=[]; for (let i=0;i<gw*gh;i++) v.push(h3(i,sd,7));
     return (u,w)=>{ const X=u*gw, Y=w*gh, i0=Math.floor(X), j0=Math.floor(Y), fx=X-i0, fy=Y-j0, sx=fx*fx*(3-2*fx), sy=fy*fy*(3-2*fy);
@@ -982,9 +956,6 @@ else {
           diffuseColor.rgb*=mix(grass,soil,dm);`);
     };
     return m;
-  }
-  function barkLogGeo(len,rad,seed){
-    const g=makeTrunk(len,rad,rad*.92,0,seed,'#5c4532','#33261b'); g.translate(0,-len/2,0); return g;
   }
 
   const clN=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -1093,33 +1064,6 @@ else {
     for (const s of [-1,1]){ const cg=new THREE.CircleGeometry(rad*(s<0?1.0:.9),segR); const cap=new THREE.Mesh(cg,capM);
       cap.rotation.y=s*Math.PI/2; cap.position.x=s*len/2*(s<0?1:.985); cap.receiveShadow=true; grp.add(cap); }
     return grp;
-  }
-  // a fallen log lying along x: ridged bark, lumps, moss along the top, ringed cut ends, a couple of snapped branch stubs
-  function makeLogGeo(len,rad,seed){
-    const parts=[], segR=20, segL=18;
-    const g=new THREE.CylinderGeometry(1,1,1,segR,segL,true), p=g.attributes.position, col=[];
-    const barkA=L3('#4a3726'), barkB=L3('#2c2118'), mossC=L3('#4e6a2a'), rot=L3('#6b5236');
-    for (let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i), ang=Math.atan2(z,x), t=y+.5;
-      const ridge=Math.sin(ang*11+vn3(t*5,seed,0)*4)*.5+.5;
-      let r=rad*(1+.07*ridge+.14*(vn3(t*3+seed,0,1)-.5)-.04*Math.max(0,1-t*14)-.04*Math.max(0,t*14-13));
-      p.setXYZ(i,Math.cos(ang)*r,y*len,Math.sin(ang)*r);
-      let c=mixC(barkB,barkA,ridge*.8+vn3(ang*3,t*8,seed)*.2);
-      const top=-Math.cos(ang);                                   // after laying it down, -x is the top
-      if (top>.35 && fbm3(ang*2,t*6+seed,1)>.45) c=mixC(c,mossC,Math.min(.85,(top-.35)*2.2));
-      if (vn3(ang*2+seed,t*4,3)>.78) c=mixC(c,rot,.6);           // patches where bark has fallen off
-      col.push(c.r,c.g,c.b); }
-    g.computeVertexNormals(); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); parts.push({g});
-    const ring=(sign)=>{ const cg=new THREE.CircleGeometry(rad*1.02,segR,0,Math.PI*2); const cp=cg.attributes.position, cc=[];
-      const wood=L3('#b38a5c'), late=L3('#8a6640'), barkE=L3('#2e2218');
-      for (let i=0;i<cp.count;i++){ const r=Math.hypot(cp.getX(i),cp.getY(i))/rad; const rings=.5+.5*Math.sin(r*22+vn3(cp.getX(i)*9,cp.getY(i)*9,seed)*2);
-        const c=r>.9?barkE:mixC(wood,late,rings*.7+(r<.12?.3:0)); cc.push(c.r,c.g,c.b); }
-      cg.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));
-      return {g:cg,m:new THREE.Matrix4().makeRotationX(sign*Math.PI/2).setPosition(0,sign*len/2,0)}; };
-    parts.push(ring(-1),ring(1));
-    for (let b=0;b<2;b++){ const st=makeTrunk(rad*1.6,rad*.28,rad*.16,0,seed+b,'#3e2e20','#2a2018'); const a=h3(seed,b,7)*Math.PI-.4;
-      parts.push({g:st,m:new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a)*rad*.8,(h3(seed,b,8)-.5)*len*.6,Math.sin(a)*rad*.8),
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(a)*1.2,0,-Math.cos(a)*1.2)),new THREE.Vector3(1,1,1))}); }
-    const out=merge(parts); out.rotateZ(-Math.PI/2); return out;     // lay it along x
   }
   // a flower head: five petals around a dark centre (tinted per flower by instance colour)
   function flowerGeo(){
@@ -1402,6 +1346,43 @@ else {
   const counting=!!GOATCOUNTER_CODE && !(window.claude&&window.claude.use);   // the public site only: inside Claude, outside requests are blocked
   if (counting){ const sc=document.createElement('script'); sc.async=true; sc.src='https://gc.zgo.at/count.js';
     sc.dataset.goatcounter='https://'+GOATCOUNTER_CODE+'.goatcounter.com/count'; document.head.appendChild(sc); }   // also counts the page visit
+  // =====================================================================
+  //  SOUND: everything is synthesised with WebAudio (no files to download). Muting is remembered.
+  // =====================================================================
+  const SND={ctx:null, master:null, muted:false, amb:null};
+  try { SND.muted=localStorage.getItem('shed-mute')==='1'; } catch(e){}
+  function audio(){                                                  // browsers only allow sound after a tap, so start it lazily
+    if (SND.ctx) return SND.ctx;
+    const AC=window.AudioContext||window.webkitAudioContext; if (!AC) return null;
+    SND.ctx=new AC(); SND.master=SND.ctx.createGain(); SND.master.gain.value=SND.muted?0:.55; SND.master.connect(SND.ctx.destination);
+    return SND.ctx; }
+  addEventListener('pointerdown',()=>{ const c=audio(); if (c&&c.state==='suspended') c.resume(); },{passive:true});
+  function noiseBuf(c,sec){ const b=c.createBuffer(1,Math.ceil(c.sampleRate*sec),c.sampleRate), d=b.getChannelData(0); for (let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return b; }
+  function tone(c,t0,f0,f1,dur,type,vol){ const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.setValueAtTime(f0,t0); o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t0+dur);
+    g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+.01); g.gain.exponentialRampToValueAtTime(.0008,t0+dur); o.connect(g); g.connect(SND.master); o.start(t0); o.stop(t0+dur+.02); }
+  function hiss(c,t0,dur,freq,vol){ const s=c.createBufferSource(); s.buffer=noiseBuf(c,dur); const f=c.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=.8;
+    const g=c.createGain(); g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(.0008,t0+dur); s.connect(f); f.connect(g); g.connect(SND.master); s.start(t0); }
+  function sfx(name){
+    const c=audio(); if (!c || SND.muted || c.state!=='running') return; const t=c.currentTime;
+    if (name==='strike'){ hiss(c,t,.18,4200,.35); tone(c,t,240,120,.12,'triangle',.12); }
+    else if (name==='catch'){ tone(c,t,180,70,.22,'sine',.5); tone(c,t+.18,140,60,.35,'sine',.35); hiss(c,t,.08,900,.2); }        // the bite, then a gulp
+    else if (name==='level'){ [523,659,784,1047].forEach((f,i)=>tone(c,t+i*.09,f,f,.45,'triangle',.22)); }
+    else if (name==='hurt'){ tone(c,t,150,55,.25,'sawtooth',.18); hiss(c,t,.12,500,.25); }
+    else if (name==='hit'){ tone(c,t,420,180,.1,'square',.08); hiss(c,t,.06,2400,.15); }
+    else if (name==='win'){ [392,523,659,784,1047].forEach((f,i)=>tone(c,t+i*.11,f,f*1.002,.6,'triangle',.22)); }
+    else if (name==='ui'){ tone(c,t,880,660,.06,'sine',.12); }
+    else if (name==='crack'){ hiss(c,t,.07,3000,.4); tone(c,t,900,300,.05,'square',.06); }
+    else if (name==='rattle'){ for (let i=0;i<10;i++) hiss(c,t+i*.035,.03,5200,.18); }
+  }
+  // the yard: a soft breeze, and now and then a bird
+  function ambience(on){
+    const c=audio(); if (!c) return;
+    if (on && !SND.amb){ const s=c.createBufferSource(); s.buffer=noiseBuf(c,4); s.loop=true; const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=380;
+      const g=c.createGain(); g.gain.value=.05; s.connect(f); f.connect(g); g.connect(SND.master); s.start(); SND.amb={s,g,bird:setInterval(()=>{ if (mode!=='play'||SND.muted||c.state!=='running') return;
+        if (Math.random()<.55){ const t=c.currentTime, f0=2200+Math.random()*1400; for (let i=0;i<2+(Math.random()*3|0);i++) tone(c,t+i*.13,f0,f0*1.3,.09,'sine',.035); } },3500)}; }
+    if (!on && SND.amb){ try { SND.amb.s.stop(); } catch(e){} clearInterval(SND.amb.bird); SND.amb=null; } }
+  function setMute(m){ SND.muted=m; try { localStorage.setItem('shed-mute',m?'1':'0'); } catch(e){}
+    if (SND.master) SND.master.gain.value=m?0:.55; const b=$('muteB'); if (b){ b.textContent=m?'🔇':'🔊'; b.setAttribute('aria-label',m?'Sound off':'Sound on'); } }
   function countEvent(path,title){ if (!counting) return;
     const go=()=>window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path,title,event:true});
     if (window.goatcounter&&window.goatcounter.count) go(); else setTimeout(go,1500); }
@@ -1480,6 +1461,7 @@ else {
   $('back2').onclick=()=>$('back').onclick();
   $('resetV').onclick=()=>{ camOrbit=0; camPitch=.2; camZoom=1; };
   $('back').onclick=()=>{
+    if (mode==='play') saveGame();                                 // keep everything up to this moment
     mode='design'; setCamGoal(); hatchT=-1; $('over').style.display='none'; $('design').style.display='';
     $('title').textContent='Create your snake'; $('subt').textContent="Pick a snake type, then make it yours. Drag the snake to spin it. When it has a name, it's ready to hatch.";
     nest.visible=den.visible=egg.visible=false; ground.visible=ao.visible=true; holder.visible=true; holder.scale.setScalar(1); holder.position.set(0,0,0);
@@ -1491,7 +1473,7 @@ else {
   // ---------- play: third-person slithering ----------
   let play=null;
   const joy={x:0,y:0,on:false}, keys={};
-  function showPlayUI(on){ ['hud','joy','hint','strikeB','lockB','denB'].forEach(id=>$(id).style.display=on?(id==='hud'?'flex':'block'):'none'); if (!on){ $('mateB').style.display='none'; $('mateEdB').style.display='none'; $('mateEd').hidden=true; $('denP').hidden=true; $('quest').style.display='none'; $('hpRow').style.display='none'; } }
+  function showPlayUI(on){ ambience(on); ['hud','joy','hint','strikeB','lockB','denB','muteB'].forEach(id=>$(id).style.display=on?(id==='hud'?'flex':'block'):'none'); if (!on){ $('mateB').style.display='none'; $('mateEdB').style.display='none'; $('mateEd').hidden=true; $('denP').hidden=true; $('quest').style.display='none'; $('hpRow').style.display='none'; } }
   $('go').onclick=()=>{
     $('over').style.display='none'; mode='play'; rotY=0; vel=0; camOrbit=0; camPitch=.2; camZoom=1; turntable.rotation.y=0;
     const sp=snake.getSpine(4);                                    // the coil becomes the starting path
@@ -1499,6 +1481,7 @@ else {
     const d=new THREE.Vector3().subVectors(trail[n-1],trail[n-3]);
     play={trail, origY:sp.map(p=>p.y), heading:Math.atan2(d.x,d.z), dist:0, L:snake.length, blend:0};
     $('hudName').textContent=name.trim(); showPlayUI(true); startWorld(); saveGame();
+    $('title').textContent=name.trim()+' in the yard'; $('subt').textContent='Hunt to grow. Find a mate at level 5, and take the clan dens one by one.';
     Object.assign(key.shadow.camera,{left:-5,right:5,top:5,bottom:-5}); key.shadow.camera.updateProjectionMatrix();
     setTimeout(()=>{ $('hint').style.display='none'; },6000);
   };
@@ -1512,7 +1495,9 @@ else {
     J.addEventListener('pointermove',e=>{ if (e.pointerId===id) move(e); });
     const up=e=>{ if (e.pointerId!==id) return; id=null; joy.on=false; joy.x=joy.y=0; setK(0,0); };
     J.addEventListener('pointerup',up); J.addEventListener('pointercancel',up); }
-  addEventListener('keydown',e=>{ if (mode!=='play' || e.target.closest?.('input,textarea')) return; if (e.code==='Space'){ e.preventDefault(); strike(); return; } if (e.code==='KeyE'||e.code==='Tab'){ e.preventDefault(); toggleLock(); return; } const k=e.key.toLowerCase(); if (['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){ keys[k]=true; e.preventDefault(); } });
+  let kbHint=false;
+  addEventListener('keydown',e=>{ if (mode!=='play' || e.target.closest?.('input,textarea')) return;
+    if (!kbHint){ kbHint=true; $('hint').textContent='Keyboard: WASD or arrows to move, E to lock (again for the next target), Space to strike. Drag to look, scroll to zoom.'; } if (e.code==='Space'){ e.preventDefault(); strike(); return; } if (e.code==='KeyE'||e.code==='Tab'){ e.preventDefault(); toggleLock(); return; } const k=e.key.toLowerCase(); if (['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){ keys[k]=true; e.preventDefault(); } });
   addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
 
   const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -1808,14 +1793,18 @@ else {
   //  PLAYER
   // =====================================================================
   const G={level:1,xp:0,strikeT:-1,cd:0,lunge:false,family:{mate:null,babies:[]}};
-  const TURN=2.6;
+  const TURN=3.0;
   let SPEED=3.4;                                           // set each frame from world speed: 1.5 units/s as a hatchling → 2.7 as an adult
   const xpNeed=l=>Math.round(30*Math.pow(1.6,l-1));           // 30, 48, 77, 123, 197 ... each level asks for more
-  function strike(){ if (mode!=='play' || G.cd>0 || G.kill || G.court || G.menu) return; G.strikeT=0; G.cd=.95; G.hit=false; }
+  function strike(){ if (mode!=='play' || G.cd>0 || G.kill || G.court || G.menu){ const b=$('strikeB'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+    G.strikeT=0; G.cd=.95; G.hit=false; sfx('strike'); const b=$('strikeB'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   $('strikeB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); strike(); });
+  $('muteB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); setMute(!SND.muted); }); setMute(SND.muted);
 
   function playStep(dt){
     const P=play, scale=snake.group.scale.x;
+    $('strikeB').classList.toggle('cool',G.cd>0||!!G.kill);
+    G.pingT=(G.pingT||0)-1; if (G.pingT<=0){ G.pingT=10; $('lockB').classList.toggle('ping',!G.lock && prey.some(p=>p.state!=='fly'&&p.cfg.lvl<=G.level&&Math.hypot(p.x-G.head.x,p.z-G.head.z)<5)); }
     SPEED=(1.5+1.2*snake.growth)/scale;
     let thrust=0;
     if (joy.on && Math.hypot(joy.x,joy.y)>.15){
@@ -1824,7 +1813,7 @@ else {
       const mag=Math.min(1,Math.hypot(joy.x,joy.y)), ang=Math.atan2(joy.x,-joy.y);       // 0 = straight up
       const dev=Math.abs(ang)<=Math.PI/2?ang:Math.sign(ang)*(Math.PI-Math.abs(ang));      // how far off the up/down line
       const DZ=.4;                                                                          // ~23° either side
-      if (Math.abs(dev)>DZ) P.heading-=Math.sign(dev)*Math.pow((Math.abs(dev)-DZ)/(Math.PI/2-DZ),1.3)*mag*TURN*dt;
+      if (Math.abs(dev)>DZ) P.heading-=Math.sign(dev)*Math.pow((Math.abs(dev)-DZ)/(Math.PI/2-DZ),.75)*mag*TURN*1.15*dt;   // half-sideways ≈ 90°/s, full sideways ≈ 200°/s
       thrust=Math.max(0,-joy.y);
       if (Math.abs(dev)>1) thrust=Math.max(thrust,.35);
       if (joy.y>.3) thrust=Math.max(thrust,.3);
@@ -1869,6 +1858,11 @@ else {
     if (!inGap(camGoal.pos.x,camGoal.pos.z)){                       // keep the camera out of the den's rock wall
       if (hr<DEN_R && cr2>DEN_R-1.5){ const lim=DEN_R-1.5; camGoal.pos.x*=lim/cr2; camGoal.pos.z*=lim/cr2; camGoal.pos.y+=(cr2-lim)*.6; }
       else if (hr>=DEN_R && cr2<DEN_R+2.6 && cr2>DEN_R-2){ const lim=DEN_R+2.6; camGoal.pos.x*=lim/cr2; camGoal.pos.z*=lim/cr2; camGoal.pos.y+=.8; } }
+    { const ax=camGoal.look.x, az=camGoal.look.z, bx=camGoal.pos.x-ax, bz=camGoal.pos.z-az, L2=bx*bx+bz*bz; let tMin=1;
+      if (L2>.01) for (const s of solids){ const sx=s.x-ax, sz=s.z-az; if (Math.abs(sx)>Math.abs(bx)+s.r+1 || Math.abs(sz)>Math.abs(bz)+s.r+1) continue;
+        const t=(sx*bx+sz*bz)/L2; if (t<=0||t>=1.05) continue; const px=sx-bx*t, pz=sz-bz*t, R=s.r+.3, d2=px*px+pz*pz;
+        if (d2<R*R) tMin=Math.min(tMin,t-Math.sqrt(R*R-d2)/Math.sqrt(L2)); }
+      if (tMin<1){ const k2=Math.max(.22,tMin); camGoal.pos.x=ax+bx*k2; camGoal.pos.z=az+bz*k2; camGoal.pos.y+= (1-k2)*.6; } }
     camGoal.pos.y=Math.max(camGoal.pos.y,baseH(camGoal.pos.x,camGoal.pos.z)+.35);
     camGoal.look.copy(anchor).addScaledVector(fwd,1.1*k); camGoal.look.y=hw.y*.8+anchor.y*.2+D*.09*Math.cos(camPitch);   // aim a touch high so the horizon and sky show
     key.position.copy(hw).addScaledVector(SUN,9); key.target.position.copy(hw); key.target.updateMatrixWorld();
@@ -2239,21 +2233,33 @@ else {
   markR.rotation.x=-Math.PI/2; markR.visible=false; scene.add(markR);
   const markA=new THREE.Mesh(new THREE.ConeGeometry(.5,1,4).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:0xe8a93c})); markA.visible=false; scene.add(markA);
   function setLock(p){ G.lock=p; $('lockB').setAttribute('aria-pressed',!!p); markR.visible=markA.visible=!!p; }
+  // everything you could lock onto, best first: snakes you're fighting, then prey in front of you that you can eat
+  function lockTargets(){
+    const h=G.head, P=play, out=[];
+    for (const f of foes){ if (f.state==='flee') continue; const d=Math.hypot(f.x-h.x,f.z-h.z); if (d<14) out.push([f,d*.5]); }
+    if (rival && (rival.state==='fight'||rival.state==='roam')){ const d=Math.hypot(rival.x-h.x,rival.z-h.z); if (d<14) out.push([rival,d*.5]); }
+    for (const p of prey){ if (p.state==='fly') continue; const dx=p.x-h.x, dz=p.z-h.z, d=Math.hypot(dx,dz);
+      if (p.state==='dead'||p.poison){ if (d<14) out.push([p,d*.3]); continue; }
+      if (d>9) continue; const ang=Math.abs(wrapA(Math.atan2(dx,dz)-P.heading));
+      out.push([p,d*(1+ang*.6)*(p.cfg.lvl<=G.level?1:2.5)]); }
+    return out.sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+  }
+  const lockName=t=>t.isRival?t.name:t.cfg.name+(t.cfg.lvl>G.level?' (too big for you yet)':'');
+  // tap Lock: lock the best target; tap again: the next one; after the last, it lets go. Hold Lock: let go.
   function toggleLock(){
     if (mode!=='play') return;
-    if (G.lock){ setLock(null); return; }
-    const h=G.head, P=play; let best=null, bs=1e9;
-    if (rival && (rival.state==='fight'||rival.state==='roam') && Math.hypot(rival.x-h.x,rival.z-h.z)<14){ setLock(rival); toast('Locked on: '+rival.name,1500); return; }
-    { let bf=null, bd=14; for (const f of foes){ if (f.state==='flee') continue; const d=Math.hypot(f.x-h.x,f.z-h.z); if (d<bd){ bd=d; bf=f; } }
-      if (bf){ setLock(bf); toast('Locked on: '+bf.name,1500); return; } }
-    for (const p of prey){ if (p.state==='fly') continue; if (p.state==='dead'||p.poison){ const d=Math.hypot(p.x-h.x,p.z-h.z); if (d<14){ best=p; bs=-1; break; } } const dx=p.x-h.x, dz=p.z-h.z, d=Math.hypot(dx,dz); if (d>9) continue;
-      const ang=Math.abs(wrapA(Math.atan2(dx,dz)-P.heading));
-      const score=d*(1+ang*.6)*(p.cfg.lvl<=G.level?1:2.5);     // prefer close, in front of you, and things you can actually eat
-      if (score<bs){ bs=score; best=p; } }
-    if (best){ setLock(best); toast('Locked on: '+best.cfg.name+(best.cfg.lvl>G.level?' (too big for you yet)':''),1500); }
-    else toast('Nothing to lock onto nearby',1500);
+    const list=lockTargets();
+    if (!G.lock){ G.lockSeen=new Set(); if (list.length){ G.lockSeen.add(list[0]); setLock(list[0]); toast('Locked on: '+lockName(list[0])+(list.length>1?' · tap again for the next':''),1600); sfx('ui'); }
+      else toast('Nothing to lock onto nearby',1400); return; }
+    G.lockSeen=G.lockSeen||new Set(); G.lockSeen.add(G.lock);
+    const nx=list.find(t=>!G.lockSeen.has(t));
+    if (nx){ G.lockSeen.add(nx); setLock(nx); toast('Locked on: '+lockName(nx),1300); sfx('ui'); } else { setLock(null); toast('Lock released',1100); }
   }
-  $('lockB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); toggleLock(); });
+  let lockHold=0, lockHeld=false;
+  $('lockB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); lockHeld=false;
+    clearTimeout(lockHold); lockHold=setTimeout(()=>{ lockHeld=true; if (G.lock){ setLock(null); toast('Lock released',1100); } },450); });
+  $('lockB').addEventListener('pointerup',e=>{ e.stopPropagation(); e.preventDefault(); clearTimeout(lockHold); if (!lockHeld) toggleLock(); });
+  $('lockB').addEventListener('pointerleave',()=>clearTimeout(lockHold));
   function lockStep(dt){
     const p=G.lock; if (!p) return;
     if (p.isRival ? (p.isFoe ? (!foes.includes(p) || p.state==='flee' || Math.hypot(p.x-G.head.x,p.z-G.head.z)>22)
@@ -2269,6 +2275,7 @@ else {
     const i=prey.indexOf(p); if (i>=0) prey.splice(i,1);
     if (G.lock===p) setLock(null);
     G.kill={p,t:0,from:p.g.position.clone(),dead:p.state==='dead'}; G.killMouth=.6; if (p.bar){ p.bar.remove(); p.bar=null; }
+    floatText(p,'+'+p.cfg.xp+' XP','#ffd166'); sfx('catch');
     prey.forEach(o=>{ if (Math.hypot(o.x-p.x,o.z-p.z)<o.cfg.detect*1.5) o.aware=Math.max(o.aware,.8); });   // the commotion is noticed
   }
   function killStep(dt){
@@ -2313,6 +2320,8 @@ else {
   // =====================================================================
   let toastT;
   function toast(msg,ms=2200){ const t=$('toast'); t.textContent=msg; t.style.opacity=1; clearTimeout(toastT); toastT=setTimeout(()=>t.style.opacity=0,ms); }
+  function fanfare(big,small){ const f=document.createElement('div'); f.className='lvlup'; const b=document.createElement('b'), s=document.createElement('span');
+    b.textContent=big; s.textContent=small; f.append(b,s); stage.appendChild(f); setTimeout(()=>f.remove(),3200); }
   function hud(){ const need=xpNeed(G.level); $('lvN').textContent='Lv '+G.level; $('xpF').style.width=Math.min(100,G.xp/need*100)+'%'; $('xpT').textContent=G.xp+' / '+need+' XP'; }
   const unlocks=l=>Object.values(PREY).filter(p=>p.lvl===l).map(p=>p.name.toLowerCase()+'s');
   function eat(p){
@@ -2321,7 +2330,7 @@ else {
   }
   function gainXP(p){
     const food=Math.max(1,Math.round(p.cfg.xp*.5*(1+.25*upg('larder')))); addFood(food);
-    G.xp+=p.cfg.xp; toast('+'+p.cfg.xp+' XP · +'+food+' stash · '+p.cfg.name,1400);
+    G.xp+=p.cfg.xp;
     setTimeout(()=>mode==='play'&&spawnPrey(),3000);
     while (G.xp>=xpNeed(G.level)){ G.xp-=xpNeed(G.level); levelUp(); }
     hud(); saveGame();
@@ -2331,9 +2340,10 @@ else {
     P.trail.forEach(v=>v.multiplyScalar(f)); P.L=sn.coilLength(); P.origY=[];
   }
   function levelUp(){
-    G.level++; regrow(snake,play); if (mate) regrow(mate.sn,mate.P);
-    const u=unlocks(G.level);
-    toast('Level '+G.level+'!'+(u.length?' You can now hunt '+u.join(' and ')+'.':' You grew bigger.'),3200);
+    G.level++; regrow(snake,play); if (mate){ const m=mate; setTimeout(()=>{ if (mate===m) regrow(m.sn,m.P); },350); }
+    const u=unlocks(G.level), clan=CLANS.find(c=>c.lvl===G.level);
+    const line=u.length?'You can now hunt '+u.join(' and ')+'.':clan?'You\'re strong enough for the '+clan.name+' den.':G.level===5?'You\'re ready to find a mate.':'You grew bigger and stronger.';
+    fanfare('Level '+G.level,line); sfx('level');
     if (G.level===5 && !mate) setTimeout(startQuest,1500);
   }
 
@@ -2346,6 +2356,8 @@ else {
   const MATE_NAMES=['Ember','Juniper','Sable','Willow','Basil','Onyx','Hazel','Rook','Sage','Clover'];
   const RIVAL_NAMES=['Fang','Brute','Scar','Thorn','Grit','Bramble','Flint','Slate'];
   const rivalWord=()=>sex==='Female'?'rival female':'rival male';
+  // pronouns follow your snake: a female player has a male mate (and lays the eggs herself) and a female rival
+  const mateHer=()=>sex==='Female'?'him':'her', mateShe=()=>sex==='Female'?'he':'she', rivalHim=()=>sex==='Female'?'her':'him';
   const BABY_NAMES=['Pip','Moss','Twig','Nib','Bean','Fern','Dot','Acorn','Ripple','Sprout','Pebble','Wren'];
   const PHP={hp:100,max:100};                                       // your health: only matters in a fight
   function shade(hex,f){ const c=new THREE.Color(hex); const hsl={}; c.getHSL(hsl); c.setHSL((hsl.h+.02)%1,Math.min(1,hsl.s*1.05),Math.min(1,hsl.l*f)); return '#'+c.getHexString(); }
@@ -2397,14 +2409,18 @@ else {
   }
 
   // ---------- quest UI ----------
+  let qaShown=null;
   function questUI(txt,bearing){
-    const q=$('quest'); if (!txt){ q.style.display='none'; return; }
-    q.style.display='flex'; $('questT').textContent=txt;
-    const a=$('questA'); if (bearing==null){ a.style.display='none'; return; }
-    a.style.display='block'; a.style.transform=`rotate(${bearing}rad)`; }
+    const q=$('quest'); if (!txt){ q.style.display='none'; qaShown=null; return; }
+    q.style.display='flex'; if ($('questT').textContent!==txt) $('questT').textContent=txt;
+    const a=$('questA'); if (bearing==null){ a.style.display='none'; qaShown=null; return; }
+    bearing=wrapA(bearing); qaShown=qaShown==null?bearing:wrapA(qaShown+wrapA(bearing-qaShown)*.2);   // glide, don't jump
+    a.style.display='block'; a.style.transform=`rotate(${qaShown.toFixed(3)}rad)`;
+    const deg=qaShown*180/Math.PI, words=Math.abs(deg)<25?'straight ahead':Math.abs(deg)>155?'behind you':(deg>0?'to your right':'to your left')+(Math.abs(deg)<70?', a little ahead':Math.abs(deg)>110?', a little behind':'');
+    if (a.getAttribute('aria-label')!==words) a.setAttribute('aria-label',words); }
   function hpUI(){ $('hpRow').style.display=(rival&&rival.state==='fight')||foes.some(f=>f.state==='fight')?'flex':'none'; $('hpF').style.width=Math.max(0,PHP.hp/PHP.max*100)+'%'; }
-  function hurtFlash(){ const h=$('hurt'); h.style.transition='none'; h.style.opacity=1; requestAnimationFrame(()=>{ h.style.transition='opacity .6s'; h.style.opacity=0; }); }
-  const camYaw=()=>{ const f=new THREE.Vector3(); cam.getWorldDirection(f); return Math.atan2(f.x,f.z); };
+  function hurtFlash(){ sfx('hurt'); const h=$('hurt'); h.style.transition='none'; h.style.opacity=1; requestAnimationFrame(()=>{ h.style.transition='opacity .6s'; h.style.opacity=0; }); }
+  const camYaw=()=>Math.atan2(camNow.look.x-camNow.pos.x,camNow.look.z-camNow.pos.z);   // from where the camera is actually looking, steady even when it tilts
 
   // ---------- the wild snake ----------
   function startQuest(){
@@ -2412,7 +2428,9 @@ else {
     const hd=G.head; let x=0, z=0;
     for (let t=0;t<200;t++){ const a=Math.random()*6.283, d=26+Math.random()*12; x=hd.x+Math.sin(a)*d; z=hd.z+Math.cos(a)*d;
       const r=Math.hypot(x,z); if (r>WORLD_R-7||r<DEN_R+6||Math.hypot(x-POND.x,z-POND.z)<POND.r+3) continue;
-      if (solids.some(s=>Math.hypot(x-s.x,z-s.z)<s.r+1.2)) continue; break; }
+      if (solids.some(s=>Math.hypot(x-s.x,z-s.z)<s.r+1.2) || nearClan(x,z,3)) continue; break; }
+    if (Math.hypot(x,z)>WORLD_R-7 || Math.hypot(x,z)<DEN_R+6 || Math.hypot(x-POND.x,z-POND.z)<POND.r+3 || solids.some(s=>Math.hypot(x-s.x,z-s.z)<s.r+1.2) || nearClan(x,z,3)){
+      const a=Math.atan2(-hd.z,-hd.x)+.3; x=Math.cos(a)*22; z=Math.sin(a)*22; }          // fallback: open ground between the dens
     // she waits curled up; he patrols round her. He's a little bigger and darker than you.
     const bo=placeSnake(mateSpec(),snake.growth,x,z,Math.random()*6.283,true);
     bride={...bo, spec:bo.sp, name:MATE_NAMES[Math.random()*MATE_NAMES.length|0], state:'wait', x, z, mouth:0};
@@ -2423,20 +2441,20 @@ else {
     rival={...o, name:nm, isRival:true, state:'roam', hp:100, maxHp:100, t:0, turn:0, atk:2, phase:null, pt:0, side:1, mouth:0, x:rx, z:rz,
       cfg:{r:headR()*2.2, name:nm, lvl:0}, g:{position:{y:0}}, bar:null, poison:null};
     PHP.hp=PHP.max; G.quest='find';
-    toast('You\'re ready to mate. '+bride.name+' is out there, but a '+rivalWord()+' called '+nm+' is guarding her. Follow the arrow.',4600);
+    toast('You\'re ready to mate. '+bride.name+' is out there, but a '+rivalWord()+' called '+nm+' is guarding '+mateHer()+'. Follow the arrow.',4600);
   }
   function engage(){ const R=rival; R.state='fight'; R.atk=1.4; R.phase=null; G.quest='fight'; PHP.hp=PHP.max;
-    toast(R.name+' rears up to drive you off. Beat him to win '+bride.name+'! Strike to bite, keep moving to dodge.',4000); hpUI(); }
+    toast(R.name+' rears up to drive you off. Beat '+rivalHim()+' to win '+bride.name+'! Strike to bite, keep moving to dodge.',4000); hpUI(); }
   function hitRival(){
     const R=rival, ven=venomous(), dmg=Math.round((ven?10:15)+G.level*.8+(spec.fangs.size||1)*2);
-    R.hp-=dmg; floatText(R,'-'+dmg,'#ffd166');
+    R.hp-=dmg; floatText(R,'-'+dmg,'#ffd166'); sfx('hit');
     if (ven) R.poison={dps:2.2+G.level*.2, t:4, tick:0};
     R.phase='back'; R.pt=0; R.atk=Math.max(R.atk,1.1);             // it flinches away
     if (R.hp<=0) submit();
   }
   function submit(){ const R=rival; R.hp=0; R.state='flee'; R.flee=8; R.poison=null; R.phase=null; G.quest='submit'; setLock(null);
     if (R.bar){ R.bar.remove(); R.bar=null; } hpUI();
-    toast(R.name+' gives up and slithers away. '+bride.name+' is yours: get close and tap Mate. Tap ♥ Edit mate to change how she looks.',4600); $('mateB').style.display='block'; }
+    toast(R.name+' gives up and slithers away. '+bride.name+' is yours: get close and tap Mate. Tap ♥ Edit mate to change how '+mateShe()+' looks.',4600); $('mateB').style.display='block'; }
   function loseFight(){ const R=rival;
     toast('You lost the fight. '+R.name+' chases you off. Rest, then go back for '+bride.name+'.',4000);
     PHP.hp=PHP.max; R.hp=R.maxHp; R.state='roam'; R.phase=null; R.poison=null; G.quest='find'; setLock(null);
@@ -2537,7 +2555,7 @@ else {
   function layEgg(){
     const now=Date.now(); G.family.egg={laidAt:now, hatchAt:now+EGG_MS};
     spawnEgg(G.family.egg.hatchAt,true);
-    toast(mate.name+' laid an egg in your den nest! It hatches in 5 hours. Come back then and be near it to watch.',5200);
+    toast((sex==='Female'?'You laid':mate.name+' laid')+' an egg in your den nest! It hatches in 5 hours. Come back then and be near it to watch.',5200);
     G.quest='egg'; saveGame();
   }
   function spawnEgg(hatchAt,fresh){
@@ -2574,6 +2592,7 @@ else {
 
   // ---------- each frame ----------
   function familyStep(dt){
+    if (G.menu) return;                                               // a menu is open: the yard waits for you
     warStep(dt);
     if (rival) wildStep(dt);
     if (bride){ if (bride.state==='court') courtStep(dt); else { slitherPath(bride.sn,bride.P,dt); const h=bride.P.trail.at(-1), s=bride.sn.group.scale.x; bride.x=h.x*s; bride.z=h.z*s; } }
@@ -2604,7 +2623,11 @@ else {
       else questUI('Your egg is ready! Go to the nest', -(b-camYaw())); }
     else if (!warBanner()) questUI(null);
   }
-  function familyUpdate(t){ warUpdate(t); if (mate) mate.sn.update(t); if (rival) rival.sn.update(t); if (bride) bride.sn.update(t); babies.forEach(b=>b.sn.update(t)); }
+  // other snakes: rebuild every frame up close, every 2nd frame at mid range, every 4th far away
+  let LODF=0;
+  function lodUpdate(o,t){ if (!o) return; const h=o.P.trail[o.P.trail.length-1], s=o.sn.group.scale.x, d=Math.hypot(h.x*s-cam.position.x,h.z*s-cam.position.z);
+    const k=d>26?4:d>12?2:1; if ((LODF+(o.lodSeed||(o.lodSeed=1+Math.random()*3|0)))%k===0) o.sn.update(t); }
+  function familyUpdate(t){ LODF++; warUpdate(t); lodUpdate(mate,t); lodUpdate(rival,t); lodUpdate(bride,t); babies.forEach(b=>lodUpdate(b,t)); }
   function clearFamily(){
     dropSnake(mate); mate=null; dropSnake(rival); rival=null; dropSnake(bride); bride=null; babies.forEach(dropSnake); babies.length=0;
     if (eggW){ outside.remove(eggW.m); eggW=null; } flying.forEach(f=>outside.remove(f.m)); flying.length=0;
@@ -2613,7 +2636,7 @@ else {
   // bring the saved family back around you
   function restoreFamily(fam){
     G.family={mate:fam.mate||null, babies:(fam.babies||[]).slice(), egg:fam.egg||null};
-    if (G.family.egg && G.family.mate) spawnEgg(G.family.egg.hatchAt,false);
+    if (G.family.egg) spawnEgg(G.family.egg.hatchAt,false);
     if (G.family.mate) spawnMate(G.family.mate.name,true,true,G.family.mate.spec);           // curled up in the nest beside you
     const t0h=play.trail[play.trail.length-1], sc=snake.group.scale.x, hx=t0h.x*sc, hz=t0h.z*sc;
     G.family.babies.forEach((b,i)=>{ const a=play.heading+2.4+i*.9; spawnBaby(b,hx+Math.sin(a)*(.6+i*.25),hz+Math.cos(a)*(.6+i*.25),true); });
@@ -2659,7 +2682,7 @@ else {
   const foes=[];                         // clan snakes out in the world right now (a den's defenders, or raiders)
   let warDen=null;                       // the den those snakes belong to / are attacking
   const UPG={
-    nest:   {name:'Bigger nest',   max:3, cost:[120,400,1100], icon:'🪺', desc:'Room for one more hatchling per level. Lay more eggs from this panel.'},
+    nest:   {name:'Bigger nest',   max:3, cost:[120,400,1100], icon:'🪺', desc:'Room for one more hatchling per level. Once you have a mate, lay more eggs below.'},
     walls:  {name:'Thick walls',   max:3, cost:[100,350,900],  icon:'🪨', desc:'+30 max health per level, and raiders take longer to break in.'},
     larder: {name:'Larder',        max:3, cost:[80,300,800],   icon:'🍂', desc:'+25% stash from every meal and from your dens, and room to store more.'},
     warm:   {name:'Warm rock',     max:3, cost:[150,450,1000], icon:'☀️', desc:'Bask between fights: you heal much faster.'},
@@ -2670,7 +2693,7 @@ else {
   const stashCap=()=>250+250*upg('larder');
   const ownedDens=()=>CLANS.filter(c=>G.dens&&G.dens[c.id]==='you');
   const denRate=()=>ownedDens().reduce((t,c)=>t+(c.king?30:6+c.lvl),0)*(1+.25*upg('larder'));   // stash per hour
-  function addFood(n){ G.food=Math.max(0,Math.min(stashCap(),(G.food||0)+n)); hudStash(); }
+  function addFood(n){ const before=G.food||0; G.food=Math.max(0,Math.min(stashCap(),before+n)); hudStash(); return G.food-before; }
   function hudStash(){ const e=$('stashN'); if (e) e.textContent=Math.floor(G.food||0); }
   function accrue(){ const now=Date.now(), hrs=Math.max(0,(now-(G.foodAt||now))/36e5); G.foodAt=now; const got=denRate()*hrs; if (got>0) addFood(got); return got; }
 
@@ -2727,7 +2750,7 @@ else {
   function hitFoe(f){
     if (f.state==='guard') engageWar();
     const ven=venomous(), dmg=Math.round((ven?9:13)+G.level*2.2+(spec.fangs.size||1)*2);
-    f.hp-=dmg; floatText(f,'-'+dmg,'#ffd166');
+    f.hp-=dmg; floatText(f,'-'+dmg,'#ffd166'); sfx('hit');
     if (ven) f.poison={dps:1.5+G.level*.3,t:4,tick:0};
     f.phase='back'; f.pt=0; f.atk=Math.max(f.atk,1);
     if (f.hp<=0) foeDown(f); }
@@ -2776,20 +2799,22 @@ else {
     if (!raid) warDen=null; setLock(null); G.truce=8; hpUI(); }
   function winWar(){
     const c=warDen; warDen=null;
-    if (G.raid && G.raid.den===c){ const bonus=40+c.lvl*6; G.raid=null; addFood(bonus);
-      toast('You held the '+c.name+' den! +'+bonus+' stash',3600); saveGame(); hpUI(); return; }
+    const stashLine=(want,got)=>Math.round(got)>0?'+'+Math.round(got)+' stash'+(got<want-.5?' (your stash is full)':''):'your stash is full';
+    if (G.raid && G.raid.den===c){ const bonus=40+c.lvl*6; G.raid=null; const got=addFood(bonus);
+      toast('You held the '+c.name+' den! '+stashLine(bonus,got),3600); saveGame(); hpUI(); return; }
     G.dens[c.id]='you'; paintFlags();
-    const xp=c.king?2500:45*c.lvl, food=c.king?400:30*c.lvl; addFood(food);
+    const xp=c.king?2500:45*c.lvl, food=c.king?400:30*c.lvl, gotFood=addFood(food);
     G.xp+=xp; while (G.xp>=xpNeed(G.level)){ G.xp-=xpNeed(G.level); levelUp(); } hud();
-    if (c.king){ G.ruler=true; toast('You defeated the Old King. You rule the yard! 👑 +'+xp+' XP',6000); }
+    sfx('win');
+    if (c.king){ G.ruler=true; toast('You defeated the Old King. You rule the yard! 👑 +'+xp+' XP, '+stashLine(food,gotFood),6000); }
     else { const left=CLANS.filter(k=>!k.king&&G.dens[k.id]!=='you').length;
-      toast('The '+c.name+' den is yours! +'+xp+' XP, +'+food+' stash. '+(left?left+' clan'+(left>1?'s':'')+' left.':'All six clans are yours. The Old King awaits.'),4800); }
+      toast('The '+c.name+' den is yours! +'+xp+' XP, '+stashLine(food,gotFood)+'. '+(left?left+' clan'+(left>1?'s':'')+' left.':'All six clans are yours. The Old King awaits.'),4800); }
     accrue(); saveGame(); hpUI();
   }
 
   // ---------- raids: now and then a clan tries to take back one of your dens ----------
   function raidTick(dt){
-    if (G.raid){ if (!G.raid.spawned || foes.every(f=>f.state==='flee')) G.raid.left-=dt;
+    if (G.raid){ if (!(G.raid.spawned && foes.some(f=>f.state==='fight'))) G.raid.left-=dt;
       if (G.raid.left<=0){ const c=G.raid.den; delete G.dens[c.id]; paintFlags(); toast('The '+c.name+' den has fallen to raiders. You\'ll have to take it back.',4500);
         if (warDen===c){ for (const f of [...foes]) dropFoe(f); warDen=null; } G.raid=null; saveGame(); hpUI(); }
       return; }
@@ -2851,7 +2876,7 @@ else {
     if (fighting().length){ const n=fighting().length; questUI((warDen?warDen.name+': ':'')+n+' snake'+(n>1?'s':'')+' left to beat'); return true; }
     if (G.raid){ const c=G.raid.den, d=Math.hypot(c.x-hx,c.z-hz), b=Math.atan2(c.x-hx,c.z-hz), t=Math.max(0,Math.ceil(G.raid.left));
       questUI('Raid on your '+c.name+' den! '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'), d>c.R+3?-(b-camYaw()):null); return true; }
-    if (G.level<2) return false;
+    if (G.level<2){ questUI('Hunt crickets and mice to grow · '+(xpNeed(G.level)-G.xp)+' XP to level 2'); return true; }
     const six=ownedDens().filter(o=>!o.king).length>=6;
     const next=CLANS.find(c=>!c.king && G.dens[c.id]!=='you') || (six && !G.ruler ? CLANS.find(c=>c.king) : null);
     if (!next) return false;
@@ -2859,7 +2884,7 @@ else {
     if (d<next.R+3) return false;
     questUI('Next: '+next.name+' den · Lv '+next.lvl+' · '+Math.round(d)+' m', -(b-camYaw())); return true;
   }
-  function warUpdate(t){ foes.forEach(f=>f.sn.update(t)); }
+  function warUpdate(t){ foes.forEach(f=>lodUpdate(f,t)); }
   function clearWar(){ for (const f of [...foes]) dropFoe(f); warDen=null; G.raid=null; G.raidT=null; }
 
   // ---------- your home den grows: each upgrade shows up in the den ----------
@@ -2918,8 +2943,10 @@ else {
         btn.onclick=()=>{ if ((G.food||0)<cost) return; G.food-=cost; G.upg[k]=lv+1; denUpgrades(); PHP.max=maxHP(); hudStash(); saveGame(); toast(u.name+' built!',1800); renderDen(); }; }
       row.append(txt,btn); b.append(row); }
     // another egg
+    if (!mate){ const row=mk('div','den-up'), txt=mk('div'); txt.append(mk('b',null,'🥚 Another egg'),mk('small',null,G.level>=5?'Win a mate first (follow the pink arrow), then lay eggs here.':'Reach level 5 and win a mate, then lay eggs here.'));
+      const btn=mk('button','chip','Lay · 🐭60'); btn.type='button'; btn.disabled=true; row.append(txt,btn); b.append(row); }
     if (mate){ const cap=1+upg('nest'), can=!G.family.egg && babies.length<cap, row=mk('div','den-up');
-      const txt=mk('div'); txt.append(mk('b',null,'🥚 Another egg'),mk('small',null,G.family.egg?'An egg is already in the nest.':babies.length>=cap?'Your nest is full ('+cap+'). Build a bigger nest for more hatchlings.':mate.name+' lays an egg in your nest. It hatches in 5 hours.'));
+      const txt=mk('div'); txt.append(mk('b',null,'🥚 Another egg'),mk('small',null,G.family.egg?'An egg is already in the nest.':babies.length>=cap?'Your nest is full ('+cap+'). Build a bigger nest for more hatchlings.':(sex==='Female'?'You lay':mate.name+' lays')+' an egg in your nest. It hatches in 5 hours.'));
       const btn=mk('button','chip','Lay · 🐭60'); btn.type='button'; btn.disabled=!can||(G.food||0)<60;
       btn.onclick=()=>{ if (!can||(G.food||0)<60) return; G.food-=60; hudStash(); closeDen(); layEgg(); };
       row.append(txt,btn); b.append(row); }
@@ -2955,12 +2982,16 @@ else {
       food:num(o.food,0,1e5,0), foodAt:num(o.foodAt,0,9e15,0),
       dens:Object.fromEntries(CLANS.filter(c=>o.dens&&o.dens[c.id]==='you').map(c=>[c.id,'you'])),
       upg:Object.fromEntries(Object.keys(UPG).map(k=>[k,Math.round(num(o.upg&&o.upg[k],0,UPG[k].max,0))])),
-      ruler:!!o.ruler, savedAt:num(o.savedAt,0,9e15,0)};
+      ruler:!!o.ruler, pos:o.pos&&Number.isFinite(+o.pos.x)?{x:num(o.pos.x,-WORLD_R,WORLD_R,0),z:num(o.pos.z,-WORLD_R,WORLD_R,0),h:num(o.pos.h,-99,99,0)}:null,
+      raid:o.raid&&CLANS.some(c=>c.id===o.raid.den)&&CLANS.some(c=>c.id===o.raid.from)?{den:o.raid.den,from:o.raid.from,lvl:Math.round(num(o.raid.lvl,2,20,3)),left:num(o.raid.left,10,900,150)}:null,
+      savedAt:num(o.savedAt,0,9e15,0)};
   }
   function saveGame(){
-    if (mode!=='play' || !name.trim()) return;
+    if (mode!=='play' || !name.trim() || G.restoring) return;           // never save the half-built state while Continue is restoring
     const d={v:1, spec, name:name.trim(), sex, level:G.level, xp:G.xp, mate:G.family.mate, babies:G.family.babies, egg:G.family.egg||null,
-      food:G.food||0, foodAt:G.foodAt||Date.now(), dens:G.dens||{}, upg:G.upg||{}, ruler:!!G.ruler, savedAt:Date.now()};
+      food:G.food||0, foodAt:G.foodAt||Date.now(), dens:G.dens||{}, upg:G.upg||{}, ruler:!!G.ruler,
+      pos:play&&G.head?{x:+G.head.x.toFixed(2),z:+G.head.z.toFixed(2),h:+play.heading.toFixed(3)}:null,
+      raid:G.raid?{den:G.raid.den.id,from:G.raid.from.id,lvl:G.raid.lvl,left:Math.round(G.raid.left)}:null, savedAt:Date.now()};
     savedGame=cleanSave(d);
     try { localStorage.setItem(SAVE_KEY,JSON.stringify(d)); } catch(e){}
     writeCloud();
@@ -2979,9 +3010,9 @@ else {
     $('wName').textContent=d.name; $('wInfo').textContent=SPECIES[d.spec.species].name+' · '+(d.sex==='Female'?'♀':'♂')+' · Level '+d.level+(d.mate?' · with '+d.mate.name:'');
     $('wGo').textContent='Continue as '+d.name; $('welcome').hidden=false;
     if (mode==='design' && !previewing){ previewing=true; snake.setSpec(d.spec); }
-    $('contT').textContent='Continue as '+d.name;
+    $('contT').textContent='Continue as '+d.name; $('applyB').textContent='Give '+d.name+' this new look';
     $('contS').textContent=SPECIES[d.spec.species].name+' · '+(d.sex==='Female'?'♀':'♂')+' · Level '+d.level+(d.mate?' · with '+d.mate.name:'');
-    box.hidden=true;                                     // the panel on the 3D view replaces the old card
+    box.hidden=!$('welcome').hidden;                     // the panel on the 3D view replaces the old card while it's up
   }
   function offerSave(d){ d=cleanSave(d); if (!d) return; if (!savedGame || d.savedAt>savedGame.savedAt){ savedGame=d; if (mode==='design') showContinue(); } }
   // this browser's copy first (instant), then your account's copy (works across devices)
@@ -3004,19 +3035,42 @@ else {
     spec=JSON.parse(JSON.stringify(d.spec)); name=d.name; sex=d.sex;
     snake.setSpec(spec); snake.setGrowth(Math.min(1,(d.level-1)/9)); refreshMeta(); renderPanel();
     // straight into the den, coiled in the nest, no egg
-    mode='nest'; $('design').style.display='none'; $('title').textContent=d.name+"'s den"; $('subt').textContent='Welcome back. Your den is just as you left it.';
+    mode='nest'; $('design').style.display='none';
     nest.visible=den.visible=true; ground.visible=ao.visible=false; egg.visible=false; hatchT=-1;
     holder.visible=true; holder.scale.setScalar(1); holder.position.set(0,.015,0); snake.setPath(null); play=null;
+    G.restoring=true;
     $('go').onclick();
     G.level=d.level; G.xp=d.xp; hud();
+    // back where you left off (unless that was inside a clan den: then home)
+    const pos=d.pos; let away=false;
+    if (pos && Math.hypot(pos.x,pos.z)>DEN_R+1 && !nearClan(pos.x,pos.z,1.5)){ const s=snake.group.scale.x, h=play.trail[play.trail.length-1];
+      const ox=pos.x/s-h.x, oz=pos.z/s-h.z; [...new Set(play.trail)].forEach(v=>{ v.x+=ox; v.z+=oz; }); play.heading=pos.h; G.head.set(pos.x,0,pos.z); away=true; }
+    $('title').textContent=away?d.name+' in the yard':d.name+"'s den"; $('subt').textContent=away?'Welcome back. You\'re right where you left off.':'Welcome back to your den.';
     G.food=d.food; G.foodAt=d.foodAt||Date.now(); G.dens={...d.dens}; G.upg={...d.upg}; G.ruler=d.ruler; PHP.max=PHP.hp=maxHP();
-    paintFlags(); denUpgrades(); const away=accrue(); hudStash();
-    if (away>=1) setTimeout(()=>toast('Your dens gathered '+Math.floor(away)+' stash while you were away.',3200),2600);
+    if (d.raid && G.dens[d.raid.den]==='you'){ const den=CLANS.find(c=>c.id===d.raid.den), from=CLANS.find(c=>c.id===d.raid.from);
+      G.raid={den,from,lvl:d.raid.lvl,left:d.raid.left,spawned:false}; setTimeout(()=>toast('The raid on your '+den.name+' den is still on!',3200),3200); }
+    paintFlags(); denUpgrades(); const gathered=accrue(); hudStash();
+    if (gathered>=1) setTimeout(()=>toast('Your dens gathered '+Math.floor(gathered)+' stash while you were away.',3200),2600);
     restoreFamily({mate:d.level>=5?d.mate:null, babies:d.babies||[], egg:d.egg||null});
     toast('Welcome back, '+d.name+'!',2200);
-    saveGame(); stage.scrollIntoView({behavior:'smooth',block:'start'});
+    G.restoring=false; saveGame(); stage.scrollIntoView({behavior:'smooth',block:'start'});
   }
-  $('contB').onclick=continueGame; $('wGo').onclick=continueGame;
+  function continueSoon(){ waking(true); requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{ try { continueGame(); } finally { waking(false); } },20))); }
+  $('contB').onclick=continueSoon; $('wGo').onclick=continueSoon;
+  // recolour the snake you already have: its colours, pattern, scales, eyes, tongue and fangs, but not its species
+  // (its body, its mate and its eggs all depend on that) or its name and progress
+  $('applyB').onclick=()=>{ const d=savedGame; if (!d) return;
+    const ns=JSON.parse(JSON.stringify(spec)); ns.species=d.spec.species;
+    if (spec.species!==d.spec.species){ const def=defaultSpec(d.spec.species); ns.fangs.on=def.fangs.on; }
+    d.spec=cleanSpec(ns); savedGame=d;
+    try { localStorage.setItem(SAVE_KEY,JSON.stringify(d)); } catch(e){}
+    writeCloud(); toast(d.name+' has a new look!',2200); continueSoon(); };
+  // editing the designer while the "Welcome back" card covers the preview: move the card aside (a smaller
+  // Continue card stays below) and show the snake you're designing, so the preview never contradicts the form
+  function leaveWelcome(){ if ($('welcome').hidden && !previewing) return;
+    $('welcome').hidden=true; if (previewing){ previewing=false; snake.setSpec(spec); refreshMeta(); }
+    if (savedGame) $('cont').hidden=false; }
+  ['click','input','keydown'].forEach(ev=>{ $('tabs').addEventListener(ev,leaveWelcome,true); $('panel').addEventListener(ev,leaveWelcome,true); });   // on the finished tap, so the layout shift can't eat it
   const startNew=()=>{ $('cont').hidden=true; $('welcome').hidden=true; if (previewing){ previewing=false; spec=defaultSpec('ball'); snake.setSpec(spec); renderPanel(); refreshMeta(); } };
   $('newB').onclick=startNew; $('wNew').onclick=startNew;
   showContinue();
@@ -3024,6 +3078,9 @@ else {
   // =====================================================================
   //  start / stop / step
   // =====================================================================
+  function waking(on){ let w=document.getElementById('waking');
+    if (on && !w){ w=document.createElement('div'); w.id='waking'; w.className='waking'; w.textContent='Waking the yard…'; stage.appendChild(w); }
+    if (!on && w) w.remove(); }
   function startWorld(){
     buildOutside(); outside.visible=true;
     scene.fog=new THREE.Fog(SKY.fog.clone(),20,54); renderer.setClearColor(0xa8c8de,1);
@@ -3085,7 +3142,8 @@ else {
     holder.scale.setScalar(Math.max(.04,easeOutBack(g)));
     egg.position.lerpVectors(new THREE.Vector3(0,EGG.ry*1.02,0),new THREE.Vector3(1.05,EGG.ry*.55,-.75),sm(g));
     egg.rotation.z=sm(g)*1.1;                                       // the empty shell tips over to the side
-    if (g>=1 && mode==='nest' && $('over').style.display!=='block'){ $('overT').textContent=name.trim()+' hatched!'; $('overP').textContent='A baby '+SPECIES[spec.species].name.toLowerCase()+', safe in its den.'; $('over').style.display='block'; }
+    if (g>=1 && mode==='nest' && $('over').style.display!=='block'){ setTimeout(()=>{ if (mode==='nest') buildOutside(); },900);   // build the yard now, while they admire the hatchling
+      $('overT').textContent=name.trim()+' hatched!'; $('overP').textContent='A baby '+SPECIES[spec.species].name.toLowerCase()+', safe in its den.'; $('over').style.display='block'; }
   }
   function sm(t){ return t*t*(3-2*t); }
 
@@ -3125,7 +3183,7 @@ var r=await fetch('https://api.web3forms.com/submit',{method:'POST',
                message:msg, botcheck:document.getElementById('fbBot').checked})});
          var j=await r.json();
          if(j.success){ st.textContent='Sent — thank you! It\'s in the Shed team\'s inbox now.';
-        document.getElementById('fbMsg').value=''; }
+        document.getElementById('fbMsg').value=''; btn.disabled=false; }
       else { st.textContent='That didn\'t go through — please try again in a moment.'; btn.disabled=false; }
     }catch(e){ st.textContent='That didn\'t go through — please try again in a moment.'; btn.disabled=false; }
   });
