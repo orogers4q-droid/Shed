@@ -1312,6 +1312,15 @@ else {
 
   // ---------- designer UI ----------
   const $=id=>document.getElementById(id);
+  // ---------- visitor counting (GoatCounter: free, no cookies, no personal data) ----------
+  // Put the GoatCounter site code here (the "shed" in shed.goatcounter.com). Empty = counting is off.
+  const GOATCOUNTER_CODE='';
+  const counting=!!GOATCOUNTER_CODE && !(window.claude&&window.claude.use);   // the public site only: inside Claude, outside requests are blocked
+  if (counting){ const sc=document.createElement('script'); sc.async=true; sc.src='https://gc.zgo.at/count.js';
+    sc.dataset.goatcounter='https://'+GOATCOUNTER_CODE+'.goatcounter.com/count'; document.head.appendChild(sc); }   // also counts the page visit
+  function countEvent(path,title){ if (!counting) return;
+    const go=()=>window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path,title,event:true});
+    if (window.goatcounter&&window.goatcounter.count) go(); else setTimeout(go,1500); }
   let mouthGoal=0, mouthNow=0, specT;
   function pushSpec(now){ clearTimeout(specT); const go=()=>snake.setSpec(spec); now?go():specT=setTimeout(go,90); refreshMeta(); }
   function refreshMeta(){ const S=SPECIES[spec.species];
@@ -1372,6 +1381,7 @@ else {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   $('hatchB').onclick=()=>{
     if (!name.trim()) return;
+    countEvent('snake-created/'+spec.species,'Snake created: '+SPECIES[spec.species].name);   // one count per new snake, split by species
     $('welcome').hidden=true; previewing=false;
     mode='nest'; mouthGoal=0; setCamGoal();
     $('design').style.display='none'; $('title').textContent=name.trim()+"'s nest";
