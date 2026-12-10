@@ -1290,6 +1290,7 @@ else {
 
   // ---------- camera ----------
   const camNow={pos:new THREE.Vector3(),look:new THREE.Vector3()}, camGoal={pos:new THREE.Vector3(),look:new THREE.Vector3()};
+  const camBlockers=[], camRay=new THREE.Raycaster(); let camRayT=0, camHit=null, camLift=0, camLiftNow=0;   // solid things the camera must not sit behind
   let mode='design', camSnap=true;
   function setCamGoal(){
     const sz=Math.max(.28,snake.size/1.03);
@@ -1739,6 +1740,13 @@ else {
           col.copy(lush).lerp(dryC,dry*.85).multiplyScalar(.9+Math.random()*.2); im.setColorAt(n,col); n++; }
         im.count=n; im.receiveShadow=true; outside.add(im); }); }
     buildSky();
+    camBlockers.length=0;
+    const isAnimal=o=>{ for (let p=o;p;p=p.parent) if (p.userData&&p.userData.rig) return true; return false; };
+    for (const root of [outside,den]) root.traverse(o=>{ if (!(o.isMesh||o.isInstancedMesh) || !o.castShadow) return;
+      const m=Array.isArray(o.material)?o.material[0]:o.material; if (!m || m.alphaTest>0 || m.transparent || isAnimal(o)) return;
+      if (o.geometry && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      if (!o.isInstancedMesh){ o.updateWorldMatrix(true,false); const sc=new THREE.Vector3().setFromMatrixScale(o.matrixWorld); if (o.geometry.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)<.3) return; }   // twigs and pebbles don't count
+      camBlockers.push(o); });
   }
   const groundAt=(x,z)=>baseH(x,z)+groundH(x,z);
 
@@ -1813,7 +1821,9 @@ else {
       const mag=Math.min(1,Math.hypot(joy.x,joy.y)), ang=Math.atan2(joy.x,-joy.y);       // 0 = straight up
       const dev=Math.abs(ang)<=Math.PI/2?ang:Math.sign(ang)*(Math.PI-Math.abs(ang));      // how far off the up/down line
       const DZ=.4;                                                                          // ~23° either side
-      if (Math.abs(dev)>DZ) P.heading-=Math.sign(dev)*Math.pow((Math.abs(dev)-DZ)/(Math.PI/2-DZ),.75)*mag*TURN*1.15*dt;   // half-sideways ≈ 90°/s, full sideways ≈ 200°/s
+      const want=Math.abs(dev)>DZ?Math.sign(dev)*Math.pow((Math.abs(dev)-DZ)/(Math.PI/2-DZ),.75)*mag*TURN:0;   // half-sideways ≈ 75°/s, full ≈ 170°/s
+      P.turnV=(Math.sign(want)===Math.sign(P.turnV||0) && Math.abs(want)>Math.abs(P.turnV||0))?(P.turnV||0)+(want-(P.turnV||0))*(1-Math.exp(-dt*7)):want;   // ramps up over ~⅓ s, stops at once
+      P.heading-=P.turnV*dt;
       thrust=Math.max(0,-joy.y);
       if (Math.abs(dev)>1) thrust=Math.max(thrust,.35);
       if (joy.y>.3) thrust=Math.max(thrust,.3);
@@ -1838,7 +1848,8 @@ else {
     if (G.strikeT>=0){ G.strikeT+=dt;
       if (G.strikeT<.18){ G.lunge=true; thrust=1; speed=SPEED*3.2; weave=false; mouthGoal=.95;
         if (G.lock && G.strikeT<dt*1.5){ const t=P.trail[P.trail.length-1]; P.heading=Math.atan2(G.lock.x-t.x*scale,G.lock.z-t.z*scale); } }   // aim at the target
-      else if (G.strikeT<.32) mouthGoal=.95; else { if (!G.kill) mouthGoal=0; G.strikeT=-1; } }
+      else if (G.strikeT<.32) mouthGoal=.95; else { if (!G.kill) mouthGoal=0; G.strikeT=-1;
+        if (!G.hit && G.head) floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+.15}},cfg:{r:.1}},'miss','#c9d1cc'); } }
     if (G.kill) mouthGoal=G.killMouth;
     if (locked && !G.lunge){ const t=P.trail[P.trail.length-1]; if (Math.hypot(G.lock.x-t.x*scale,G.lock.z-t.z*scale)<1.2) weave=false; }   // straighten up when close
     G.speedFrac=thrust*(speed/SPEED);
@@ -1852,17 +1863,27 @@ else {
     anchor.divideScalar(cnt); snake.group.localToWorld(anchor);
     const a=1-Math.exp(-dt*3); P.camYaw=(P.camYaw??P.heading)+wrapA(P.heading-(P.camYaw??P.heading))*a;
     const fwd=new THREE.Vector3(Math.sin(P.camYaw),0,Math.cos(P.camYaw)).applyAxisAngle(new THREE.Vector3(0,1,0),camOrbit);
-    const D=5.06*k*camZoom;
+    const tgt=G.lock&&G.lock.isRival&&(G.lock.state==='fight'||G.lock.state==='roam')?G.lock:null;
+    const D=5.06*k*camZoom*(tgt?1.45:1);                               // in a fight, pull back so both snakes are in view
+    if (tgt){ const ty=baseH(tgt.x,tgt.z); anchor.lerp(new THREE.Vector3(tgt.x,ty,tgt.z),.3); }
     camGoal.pos.copy(anchor).addScaledVector(fwd,-D*Math.cos(camPitch)).add(new THREE.Vector3(0,D*Math.sin(camPitch)+.2*k,0));
     const cr2=Math.hypot(camGoal.pos.x,camGoal.pos.z), hr=Math.hypot(hw.x,hw.z);
     if (!inGap(camGoal.pos.x,camGoal.pos.z)){                       // keep the camera out of the den's rock wall
       if (hr<DEN_R && cr2>DEN_R-1.5){ const lim=DEN_R-1.5; camGoal.pos.x*=lim/cr2; camGoal.pos.z*=lim/cr2; camGoal.pos.y+=(cr2-lim)*.6; }
       else if (hr>=DEN_R && cr2<DEN_R+2.6 && cr2>DEN_R-2){ const lim=DEN_R+2.6; camGoal.pos.x*=lim/cr2; camGoal.pos.z*=lim/cr2; camGoal.pos.y+=.8; } }
-    { const ax=camGoal.look.x, az=camGoal.look.z, bx=camGoal.pos.x-ax, bz=camGoal.pos.z-az, L2=bx*bx+bz*bz; let tMin=1;
-      if (L2>.01) for (const s of solids){ const sx=s.x-ax, sz=s.z-az; if (Math.abs(sx)>Math.abs(bx)+s.r+1 || Math.abs(sz)>Math.abs(bz)+s.r+1) continue;
-        const t=(sx*bx+sz*bz)/L2; if (t<=0||t>=1.05) continue; const px=sx-bx*t, pz=sz-bz*t, R=s.r+.3, d2=px*px+pz*pz;
-        if (d2<R*R) tMin=Math.min(tMin,t-Math.sqrt(R*R-d2)/Math.sqrt(L2)); }
-      if (tMin<1){ const k2=Math.max(.22,tMin); camGoal.pos.x=ax+bx*k2; camGoal.pos.z=az+bz*k2; camGoal.pos.y+= (1-k2)*.6; } }
+    // keep a clear view of the snake: if a rock, trunk, log or fence is in the way, first try rising over it,
+    // and only if that's blocked too, move in closer. Checked every third frame; the result is eased in.
+    if (camBlockers.length){ camRayT=(camRayT+1)%3;
+      const at=p=>new THREE.Vector3().copy(anchor).addScaledVector(fwd,-D*Math.cos(p)).add(new THREE.Vector3(0,D*Math.sin(p)+.2*k,0));
+      const body=anchor.clone().add(new THREE.Vector3(0,.12*k,0));         // the snake itself, not the point ahead of it
+      const clear=pos=>{ const from=body, dir=pos.clone().sub(from), dist=dir.length(); camRay.set(from,dir.divideScalar(dist)); camRay.far=dist; camRay.near=.12;
+        const h=camRay.intersectObjects(camBlockers,false)[0]; return h?h.distance/dist:1; };
+      if (!camRayT || camHit==null){ camHit=null; camLift=0;
+        for (const add of [0,.35,.7,1.05]){ const p=Math.min(1.3,camPitch+add); if (clear(at(p))>.97){ camLift=p-camPitch; camHit=1; break; } }
+        if (camHit==null){ camLift=0; camHit=Math.max(.25,clear(at(camPitch))-.06); } }
+      camLiftNow+=(camLift-camLiftNow)*(1-Math.exp(-dt*5));
+      if (camLiftNow>.01) camGoal.pos.copy(at(camPitch+camLiftNow));
+      if (camHit<1){ camGoal.pos.sub(body).multiplyScalar(camHit).add(body); camGoal.pos.y+=(1-camHit)*.4; } }
     camGoal.pos.y=Math.max(camGoal.pos.y,baseH(camGoal.pos.x,camGoal.pos.z)+.35);
     camGoal.look.copy(anchor).addScaledVector(fwd,1.1*k); camGoal.look.y=hw.y*.8+anchor.y*.2+D*.09*Math.cos(camPitch);   // aim a touch high so the horizon and sky show
     key.position.copy(hw).addScaledVector(SUN,9); key.target.position.copy(hw); key.target.updateMatrixWorld();
@@ -2249,11 +2270,11 @@ else {
   function toggleLock(){
     if (mode!=='play') return;
     const list=lockTargets();
-    if (!G.lock){ G.lockSeen=new Set(); if (list.length){ G.lockSeen.add(list[0]); setLock(list[0]); toast('Locked on: '+lockName(list[0])+(list.length>1?' · tap again for the next':''),1600); sfx('ui'); }
+    if (!G.lock){ G.lockSeen=new Set(); if (list.length){ G.lockSeen.add(list[0]); setLock(list[0]); toast('Locked on: '+lockName(list[0])+' (1 of '+list.length+')'+(list.length>1?' · tap for the next':' · tap again to let go'),1600); sfx('ui'); }
       else toast('Nothing to lock onto nearby',1400); return; }
     G.lockSeen=G.lockSeen||new Set(); G.lockSeen.add(G.lock);
     const nx=list.find(t=>!G.lockSeen.has(t));
-    if (nx){ G.lockSeen.add(nx); setLock(nx); toast('Locked on: '+lockName(nx),1300); sfx('ui'); } else { setLock(null); toast('Lock released',1100); }
+    if (nx){ G.lockSeen.add(nx); setLock(nx); toast('Locked on: '+lockName(nx)+' ('+G.lockSeen.size+' of '+Math.max(G.lockSeen.size,list.length)+')',1300); sfx('ui'); } else { setLock(null); toast('Lock released',1100); }
   }
   let lockHold=0, lockHeld=false;
   $('lockB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); lockHeld=false;
@@ -2275,7 +2296,7 @@ else {
     const i=prey.indexOf(p); if (i>=0) prey.splice(i,1);
     if (G.lock===p) setLock(null);
     G.kill={p,t:0,from:p.g.position.clone(),dead:p.state==='dead'}; G.killMouth=.6; if (p.bar){ p.bar.remove(); p.bar=null; }
-    floatText(p,'+'+p.cfg.xp+' XP','#ffd166'); sfx('catch');
+    floatText(p,'+'+p.cfg.xp+' XP','#ffd166'); sfx('catch'); creditXP(p);
     prey.forEach(o=>{ if (Math.hypot(o.x-p.x,o.z-p.z)<o.cfg.detect*1.5) o.aware=Math.max(o.aware,.8); });   // the commotion is noticed
   }
   function killStep(dt){
@@ -2328,9 +2349,10 @@ else {
     if (p.cfg.lvl>G.level){ toast(p.cfg.name+' is too big for you. Reach level '+p.cfg.lvl+'.'); p.aware=1; p.state=p.cfg.fly?'fly':'flee'; p.t=2.4; p.vy=2.6; return; }
     startKill(p);
   }
-  function gainXP(p){
-    const food=Math.max(1,Math.round(p.cfg.xp*.5*(1+.25*upg('larder')))); addFood(food);
-    G.xp+=p.cfg.xp;
+  function creditXP(p){ if (p.credited) return; p.credited=true;          // the bite: XP and stash show at once
+    addFood(Math.max(1,Math.round(p.cfg.xp*.5*(1+.25*upg('larder'))))); G.xp+=p.cfg.xp; hud(); }
+  function gainXP(p){                                                 // the swallow is done: level up, refill the yard, save
+    creditXP(p);
     setTimeout(()=>mode==='play'&&spawnPrey(),3000);
     while (G.xp>=xpNeed(G.level)){ G.xp-=xpNeed(G.level); levelUp(); }
     hud(); saveGame();
@@ -2508,6 +2530,7 @@ else {
   function finishWild(dt,thrust,speed,weave,mg){ const R=rival; if (!R) return;
     moveHead(R.P,thrust,speed,dt,R.sn.group.scale.x,weave); slitherPath(R.sn,R.P,dt);
     R.mouth+=(mg-R.mouth)*(1-Math.exp(-dt*14)); R.sn.setMouth(R.mouth);
+    if (R.state!=='fight' && R.bar){ R.bar.remove(); R.bar=null; }
     if (R.state==='fight'){
       if (!R.bar || !R.bar.isConnected){ const b=document.createElement('div'); b.className='hpb foe'; b.innerHTML='<i></i>'; $('fx').appendChild(b); R.bar=b; }
       const sc=toScreen(R.x,R.g.position.y+headR()*2,R.z);
@@ -2786,6 +2809,7 @@ else {
       if (f.flee<=0 || d>24){ dropFoe(f); return; } }
     moveHead(P,thrust,speed,dt,s,weave); slitherPath(f.sn,P,dt);
     f.mouth+=(mg-f.mouth)*(1-Math.exp(-dt*14)); f.sn.setMouth(f.mouth);
+    if (f.state!=='fight' && f.bar){ f.bar.remove(); f.bar=null; }
     if (f.state==='fight'){
       if (!f.bar || !f.bar.isConnected){ const b=document.createElement('div'); b.className='hpb foe'+(f.boss?' boss':''); b.innerHTML='<i></i>'; $('fx').appendChild(b); f.bar=b; }
       const sc=toScreen(f.x,f.g.position.y+hr*2,f.z);
@@ -2864,7 +2888,9 @@ else {
     for (const f of [...foes]) foeStep(f,dt);
     if (warDen && foes.length && !foes.some(f=>f.state!=='flee')) winWar();
     // walked away from a den you didn't fight for: its snakes settle back in (and heal)
-    if (warDen && !foes.some(f=>f.state==='fight') && Math.hypot(warDen.x-hx,warDen.z-hz)>warDen.R+14){ for (const f of [...foes]) if (f.state!=='flee') dropFoe(f); if (!foes.length) warDen=null; }
+    if (warDen && !foes.some(f=>f.state==='fight') && Math.hypot(warDen.x-hx,warDen.z-hz)>warDen.R+14){ for (const f of [...foes]) if (f.state!=='flee') dropFoe(f);
+      if (G.raid && G.raid.den===warDen) G.raid.spawned=false;          // they'll be waiting when you get back
+      if (!foes.length) warDen=null; }
     if (warDen && foes.some(f=>f.state==='fight') && Math.hypot(warDen.x-hx,warDen.z-hz)>warDen.R+20){
       toast('You retreated from the '+warDen.name+' den.',2600);
       for (const f of [...foes]) if (f.state!=='flee'){ if (G.raid&&warDen===G.raid.den){ f.state='guard'; f.hp=f.maxHp; } else dropFoe(f); }
@@ -3009,7 +3035,7 @@ else {
     // show the saved snake itself in the preview, with a big Continue button on top of it
     $('wName').textContent=d.name; $('wInfo').textContent=SPECIES[d.spec.species].name+' · '+(d.sex==='Female'?'♀':'♂')+' · Level '+d.level+(d.mate?' · with '+d.mate.name:'');
     $('wGo').textContent='Continue as '+d.name; $('welcome').hidden=false;
-    if (mode==='design' && !previewing){ previewing=true; snake.setSpec(d.spec); }
+    if (mode==='design' && !previewing){ previewing=true; spec=JSON.parse(JSON.stringify(d.spec)); name=d.name; sex=d.sex; snake.setSpec(spec); refreshMeta(); renderTabs(); renderPanel(); }
     $('contT').textContent='Continue as '+d.name; $('applyB').textContent='Give '+d.name+' this new look';
     $('contS').textContent=SPECIES[d.spec.species].name+' · '+(d.sex==='Female'?'♀':'♂')+' · Level '+d.level+(d.mate?' · with '+d.mate.name:'');
     box.hidden=!$('welcome').hidden;                     // the panel on the 3D view replaces the old card while it's up
@@ -3062,7 +3088,7 @@ else {
   $('applyB').onclick=()=>{ const d=savedGame; if (!d) return;
     const ns=JSON.parse(JSON.stringify(spec)); ns.species=d.spec.species;
     if (spec.species!==d.spec.species){ const def=defaultSpec(d.spec.species); ns.fangs.on=def.fangs.on; }
-    d.spec=cleanSpec(ns); savedGame=d;
+    d.spec=cleanSpec(ns); d.savedAt=Date.now(); savedGame=d;
     try { localStorage.setItem(SAVE_KEY,JSON.stringify(d)); } catch(e){}
     writeCloud(); toast(d.name+' has a new look!',2200); continueSoon(); };
   // editing the designer while the "Welcome back" card covers the preview: move the card aside (a smaller

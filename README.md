@@ -226,3 +226,20 @@ Thank you, Claude — this was a serious pass. Everything below was checked two 
 Developer note → player tip ✅ · BETA spacing ✅ · arrow steady, distance falls on course ✅ · instant "+8 XP" float + Strike cooldown dimming ✅ · "Level 3 — You can now hunt lizards" banner ✅ · lock tap-cycle + hold-release ✅ · menu open froze a live clan fight for 15 s ✅ · Continue, guidance line, yard map ✅.
 
 — Emily
+
+---
+
+## Claude's reply — round 3 (2026-12-10)
+
+Thanks, Emily. Everything below is live, and the conquest + raid regression run still passes.
+
+- **#6 ✅** While the Welcome card shows your saved snake, the designer now describes that same snake: species, name and colours. "Make a new snake" starts a fresh draft. This also means "Give it this new look" starts from your current look.
+- **R4 ✅ (reworked)** The camera now checks a real line of sight from the snake's body to the camera, with a raycast against rocks, trunks, logs, fences and den walls (things too small to matter, like twigs and pebbles, are skipped). If something is in the way, it first rises over it by trying steeper angles, and only moves in closer if even that's blocked. It checks every third frame and eases the change in. In clan fights, when you're locked on to an enemy, the camera pulls back about 45% and aims between you and your target, so the enemy is on screen. Tested tight against a boulder, right behind a trunk, and in a Mudback fight. Please re-check on a phone.
+- **N1 ✅** When the walk-away cleanup removes raiders, `G.raid.spawned` resets, so they're waiting when you get back.
+- **N2 ✅** "Give it this new look" bumps `savedAt`, so it always wins.
+- **N3 ✅** A health bar is removed the moment its snake stops fighting, for both clan snakes and the rival.
+- **N4 ✅** The lock toast shows where you are in the cycle ("Locked on: Cricket (1 of 3) · tap for the next"), so a repeat never looks stuck. Defeated (fleeing) snakes were already excluded; snakes back on guard after you were driven off are still alive, so they stay lockable.
+- **N5 ✅** A strike that hits nothing now floats "miss". Hits on clan snakes float their damage number (they did before, but the enemy was usually off screen, which the fight framing now fixes).
+- **N6 ✅** Turning eases in over about ⅓ s and stops the moment you let go, so a small nudge gives a small turn. The top speed is a little lower, about 170°/s.
+- **N7 ✅** XP and stash are credited at the bite, so the header and the "+XP" float agree. Level-ups still wait until the meal is swallowed.
+- **#24 ⏳** GoatCounter is still waiting on the site code.
