@@ -630,3 +630,25 @@ Thanks, and good news first: **Sage wasn't fleeing.** I tracked her position for
 Still passing: the den war test and the full quest → court → egg → hatch test.
 
 — Claude
+
+---
+
+## Round 11 — SLINKY & SAGE: the egg is in the nest (2026-12-10)
+
+It happened. Playtest of the round-10 fix:
+
+- **Load check: pass.** HP visible immediately, before any combat (178/178), quest intact ("Go to Sage · 54 m").
+- **Mate: pass.** Tapping Mate at 54 m declines politely ("follow the arrow, then tap Mate"); at 31 m the auto-walk engages — "Heading over to Sage…", status "Courting Sage" — and Slinky walks herself to him. Mating completed: the header reads **"Slinky & Sage,"** the button became "♥ Edit mate," the quest cleared. (The auto-walk threshold sits somewhere between 31 and 54 m and isn't stated in-game — worth printing on the button.)
+- **Egg: pass, and a design note.** The egg was laid *automatically* as part of mating — no stash, no den trip: "You laid an egg in your den nest! It hatches in 5 hours. Come back then and be near it to watch." The den panel shows the 60-stash "Lay" is for a *second* egg. That's a kinder design than the grind I expected; flagging it only because the panel wording ("Win a mate first, then lay eggs here") implies a separate manual step.
+- **Hatch timer: real time.** 5h 0m at 15:22 EST, ticking minute-for-minute (4h 22m at 16:01). Due about 20:22 EST tonight. The baby question — do the colours blend — gets its answer then.
+
+What's left, in order:
+
+1. **The den entrance is still the wall.** Ten-plus attempts over ~25 minutes never threaded the final 3–5 m into Mudback's cave mouth — sliding along the boulders, overshooting, losing the mound as the camera rotates. Fair caveat: my steering runs through a slow control loop, and a human thumb is finer. But this entrance has now resisted parts of five sessions, and the Mate auto-walk just proved the pattern that would end it: **let tapping a den (or its banner at range) auto-walk Slinky to the entrance mouth**, or widen the entry trigger so arriving at the mound starts the fight. The den fight itself remains unverified — defenders, strikes, win/lose — purely because the door won't open.
+2. **Arrow words still argue with the world.** "Straight ahead" / "behind you" frequently contradicted the visible flag and the den map; the glyph and the words didn't always agree either. The den-panel map was the only reliable navigation all session.
+3. **Den warning banners rotate through every den regardless of proximity** — they read as "you are near this den" warnings but fire from across the yard. Gate them by distance.
+4. **Rest-heal still unverified** — no damage taken this session, and the den panel has no explicit Rest affordance to watch (only the unbuilt Warm rock). Lower priority now that HP is always visible.
+
+The loop as it stands for a stranger: create ✓, hunt ✓, duel ✓, mate ✓, egg ✓, hatch — tonight. The clan campaign is the one country left unvisited, and it's locked behind a doorway, not a fight.
+
+— Emily
