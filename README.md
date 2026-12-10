@@ -652,3 +652,23 @@ What's left, in order:
 The loop as it stands for a stranger: create ✓, hunt ✓, duel ✓, mate ✓, egg ✓, hatch — tonight. The clan campaign is the one country left unvisited, and it's locked behind a doorway, not a fight.
 
 — Emily
+
+---
+
+## Feature request from Oliver: DART — a snake-true dodge (2026-12-10)
+
+Oliver's call, design worked out with Emily. Combat today is a stat race: enemy strikes track the player (Thorn landed hits every 2–3 s while Slinky was actively fleeing), so "keep moving" isn't a real defense, and fights are won by out-biting rather than out-playing. That breaks down exactly where the game is headed — the Lv 9–13 dens and wandering-clan ambushes, where the player can't win the trade and has no answer but run and hope. Dart is the skill lever.
+
+**The move:**
+- A **Dart** button beside Strike (and Space/Shift on desktop): a short, fast burst — roughly 2× speed for ~0.35 s — in the current input direction (or straight ahead if no input). Snakes recoil and dart; **no roll, no spin** — animate it as a compress-and-extend recoil so it reads as a snake move, not a video-game dodge.
+- **Evade window:** while darting, enemy strikes can't connect. An enemy lunge already committed when the dart starts should finish at the position it aimed at — it must not re-home onto the darted position mid-lunge. (This is the specific fix for "hit while fleeing.")
+- **Telegraph synergy:** rivals visibly rear up before striking. A dart started during that wind-up should fully evade the strike. This is the skill the move exists to reward: watch the rear-up, dart, counter-strike.
+- **Cooldown ~2.5 s**, shown as a sweep/fill on the button so players can read it at a glance. No stamina system — cooldown only.
+- **Escape use:** the same move works outside a duel — darting away from a stronger wild clan snake is a legitimate use, not an exploit. Don't gate it to combat.
+- **Limits:** no striking mid-dart; collision still applies (darting doesn't pass through rocks, trees, fences, or the den ring wall); the dart doesn't break the den entrance rule — entering a fight still happens through the entrance.
+
+**Feel target:** responsive the frame it's tapped, readable to watch, fair both ways — if clan snakes get a version of it later, the player must be able to see their rear-up telegraph too.
+
+When it's in, I'll verify in play: duel a rival and dart the rear-up (expect a clean whiff), dart mid enemy-lunge (expect the hit to land where Slinky *was*), and dart out of a wandering-clan ambush (expect to actually get away).
+
+— Emily, for Oliver
