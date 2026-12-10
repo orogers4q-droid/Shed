@@ -1324,7 +1324,7 @@ else {
 
   // ---------- drag to spin ----------
   let rotY=0, vel=0, drag=false, lastX=0, lastY=0, dragId=null;
-  let camOrbit=0, camPitch=.2, camZoom=1;           // play-mode view the player sets; it stays put
+  const CAM_PITCH=.34; let camOrbit=0, camPitch=CAM_PITCH, camZoom=1;           // play-mode view the player sets; it stays put
   const touches=new Map(); let pinch0=0, zoom0=1;
   const clampV=(v,a,b)=>Math.max(a,Math.min(b,v));
   stage.addEventListener('pointerdown',e=>{ if (e.target.closest('button,.joy')) return;
@@ -1462,7 +1462,7 @@ else {
     hatchT=reduce?3.3:0; stage.scrollIntoView({behavior:'smooth',block:'start'});
   };
   $('back2').onclick=()=>$('back').onclick();
-  $('resetV').onclick=()=>{ camOrbit=0; camPitch=.2; camZoom=1; };
+  $('resetV').onclick=()=>{ camOrbit=0; camPitch=CAM_PITCH; camZoom=1; camSnap=true; };
   $('back').onclick=()=>{
     if (mode==='play') saveGame();                                 // keep everything up to this moment
     mode='design'; setCamGoal(); hatchT=-1; $('over').style.display='none'; $('design').style.display='';
@@ -1475,10 +1475,10 @@ else {
   };
   // ---------- play: third-person slithering ----------
   let play=null;
-  const joy={x:0,y:0,on:false}, keys={};
+  const joy={x:0,y:0,on:false}, keys={}; let joyUpT=0;
   function showPlayUI(on){ ambience(on); ['hud','joy','hint','strikeB','lockB','denB','muteB','steerB'].forEach(id=>$(id).style.display=on?(id==='hud'?'flex':'block'):'none'); if (!on){ $('mateB').style.display='none'; $('mateEdB').style.display='none'; $('mateEd').hidden=true; $('denP').hidden=true; $('quest').style.display='none'; $('hpRow').style.display='none'; } }
   $('go').onclick=()=>{
-    $('over').style.display='none'; mode='play'; rotY=0; vel=0; camOrbit=0; camPitch=.2; camZoom=1; turntable.rotation.y=0;
+    $('over').style.display='none'; mode='play'; rotY=0; vel=0; camOrbit=0; camPitch=CAM_PITCH; camZoom=1; camSnap=true; turntable.rotation.y=0;
     const sp=snake.getSpine(4);                                    // the coil becomes the starting path
     const trail=sp.map(p=>new THREE.Vector3(p.x,0,p.z)), n=trail.length;
     const d=new THREE.Vector3().subVectors(trail[n-1],trail[n-3]);
@@ -1494,9 +1494,10 @@ else {
     const move=e=>{ const r=J.getBoundingClientRect(); let x=(e.clientX-r.left-r.width/2)/(r.width/2), y=(e.clientY-r.top-r.height/2)/(r.height/2);
       const m=Math.hypot(x,y); if (m>1){ x/=m; y/=m; } joy.x=x; joy.y=y; setK(x,y); };
     J.addEventListener('pointerdown',e=>{ e.stopPropagation(); id=e.pointerId; J.setPointerCapture(id); joy.on=true;
-      const f=new THREE.Vector3().subVectors(camNow.look,camNow.pos); joy.yaw=Math.atan2(f.x,f.z); move(e); });
+      if (!(performance.now()-joyUpT<500 && joy.yaw!=null)){ const f=new THREE.Vector3().subVectors(camNow.look,camNow.pos); joy.yaw=Math.atan2(f.x,f.z); }   // a quick re-touch keeps your aim
+      move(e); });
     J.addEventListener('pointermove',e=>{ if (e.pointerId===id) move(e); });
-    const up=e=>{ if (e.pointerId!==id) return; id=null; joy.on=false; joy.x=joy.y=0; setK(0,0); };
+    const up=e=>{ if (e.pointerId!==id) return; id=null; joyUpT=performance.now(); joy.on=false; joy.x=joy.y=0; setK(0,0); };
     J.addEventListener('pointerup',up); J.addEventListener('pointercancel',up); }
   let kbHint=false;
   addEventListener('keydown',e=>{ if (mode!=='play' || e.target.closest?.('input,textarea')) return;
@@ -1723,7 +1724,7 @@ else {
         const pd=Math.hypot(x-POND.x,z-POND.z); dirt=Math.max(dirt,clN(1-(pd-POND.r)/1.8,0,1)*.95);
         if (r<DEN_R+2.6) dirt=Math.max(dirt,clN(1-(r-DEN_R)/2.6,0,1)*.9);
         for (const c of CLANS){ const cd=Math.hypot(x-c.x,z-c.z); if (cd<c.R+3) dirt=Math.max(dirt,clN(1-(cd-c.R)/2.5,0,1)*.9); }
-        const td=trailDist(x,z); if (td<1.1) dirt=Math.max(dirt,(1-td/1.1)*.55*(.7+.3*vn3(x*.8,z*.8,7)));   // worn trails to the clan dens
+        const td=trailDist(x,z); if (td<1.5) dirt=Math.max(dirt,clN((1.5-td)*1.3,0,1)*.88*(.8+.2*vn3(x*.8,z*.8,7)));   // worn trails to the clan dens
         if (x>DEN_R-1 && x<DEN_R+9){ const w=1.1+.35*Math.sin(x*1.3)+.25*vn3(x*2,0,5), zc=Math.sin(x*.35)*.6;   // the worn path
           dirt=Math.max(dirt,clN((w-Math.abs(z-zc))*1.6,0,1)*clN((DEN_R+9-x)/3,0,1)); }
         return [Math.min(1,dirt),Math.min(1,dry)]; };
@@ -1838,7 +1839,7 @@ else {
       const want=(joy.yaw!=null?joy.yaw:P.heading)-rel, diff=wrapA(want-P.heading);              // the view as it was when you touched the stick
       P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*6)));                    // eases in as it lines up: no overshoot
       thrust=mag*(Math.abs(diff)>2?.25:Math.abs(diff)>1?.6:1);                                    // big turns happen mostly on the spot, so no coiling
-    } else if (joy.on && Math.hypot(joy.x,joy.y)>.15){
+    } else if (joy.on && Math.hypot(joy.x,joy.y)>.15 && steerMode==='wheel' && !(G.lock && !G.kill)){
       // wheel steering: turning goes by the stick's ANGLE, with a wide dead zone round straight up/down: a thumb pushing "forward"
       // always leans a little, and that used to steer the snake off to one side
       const mag=Math.min(1,Math.hypot(joy.x,joy.y)), ang=Math.atan2(joy.x,-joy.y);       // 0 = straight up
@@ -1862,6 +1863,7 @@ else {
       P.heading+=Math.max(-TURN*1.7*dt,Math.min(TURN*1.7*dt,diff*Math.min(1,dt*8)));
       if (joy.on) thrust=Math.hypot(joy.x,joy.y)>.15?Math.max(0,-joy.y,Math.abs(joy.x)*.5):0;
     }
+    if (thrust>.2 && joy.on && !drag) camOrbit*=Math.exp(-dt*1.2);   // moving: the view settles back behind the snake
     if (G.kill) thrust=0;
     if (G.court) thrust=.22;
     if (G.menu) thrust=0;                                         // courting: slither slowly side by side
@@ -1883,11 +1885,11 @@ else {
     G.head=hw;
     const wave=2*Math.PI/2.6, anchor=new THREE.Vector3(); let cnt=0;
     for (let i=n-1;i>=0 && Ltot-cum[i]<=wave;i--){ anchor.add(pts[i]); cnt++; }
-    anchor.divideScalar(cnt); snake.group.localToWorld(anchor);
+    anchor.divideScalar(cnt); snake.group.localToWorld(anchor); const snakeAt=anchor.clone();   // the real body, before any fight framing
     const a=1-Math.exp(-dt*3); P.camYaw=(P.camYaw??P.heading)+wrapA(P.heading-(P.camYaw??P.heading))*a;
     const fwd=new THREE.Vector3(Math.sin(P.camYaw),0,Math.cos(P.camYaw)).applyAxisAngle(new THREE.Vector3(0,1,0),camOrbit);
     const tgt=G.lock&&G.lock.isRival&&(G.lock.state==='fight'||G.lock.state==='roam')?G.lock:null;
-    const D=5.06*k*camZoom*(tgt?1.45:1);                               // in a fight, pull back so both snakes are in view
+    const D=5.6*k*camZoom*(tgt?1.45:1);                               // in a fight, pull back so both snakes are in view
     if (tgt){ const ty=baseH(tgt.x,tgt.z); anchor.lerp(new THREE.Vector3(tgt.x,ty,tgt.z),.3); }
     camGoal.pos.copy(anchor).addScaledVector(fwd,-D*Math.cos(camPitch)).add(new THREE.Vector3(0,D*Math.sin(camPitch)+.2*k,0));
     const cr2=Math.hypot(camGoal.pos.x,camGoal.pos.z), hr=Math.hypot(hw.x,hw.z);
@@ -1898,7 +1900,7 @@ else {
     // and only if that's blocked too, move in closer. Checked every third frame; the result is eased in.
     if (camBlockers.length){ camRayT=(camRayT+1)%3;
       const at=p=>new THREE.Vector3().copy(anchor).addScaledVector(fwd,-D*Math.cos(p)).add(new THREE.Vector3(0,D*Math.sin(p)+.2*k,0));
-      const body=anchor.clone().add(new THREE.Vector3(0,.12*k,0));         // the snake itself, not the point ahead of it
+      const body=snakeAt.clone().lerp(hw,.35).add(new THREE.Vector3(0,.3*k,0));   // the snake itself (towards its head), never the fight midpoint
       G.camBody=body;
       const clear=pos=>{ const from=body, dir=pos.clone().sub(from), dist=dir.length(); camRay.set(from,dir.divideScalar(dist)); camRay.far=dist; camRay.near=.12;
         const h=camRay.intersectObjects(camBlockers,false)[0]; return h?h.distance/dist:1; };
@@ -1909,7 +1911,7 @@ else {
       if (camLiftNow>.01) camGoal.pos.copy(at(camPitch+camLiftNow));
       if (camHit<1){ camGoal.pos.sub(body).multiplyScalar(camHit).add(body); camGoal.pos.y+=(1-camHit)*.4; } }
     camGoal.pos.y=Math.max(camGoal.pos.y,baseH(camGoal.pos.x,camGoal.pos.z)+.35);
-    camGoal.look.copy(anchor).addScaledVector(fwd,1.1*k); camGoal.look.y=hw.y*.8+anchor.y*.2+D*.09*Math.cos(camPitch);   // aim a touch high so the horizon and sky show
+    camGoal.look.copy(anchor).lerp(hw,.5).addScaledVector(fwd,1.9*k); camGoal.look.y=hw.y*.8+anchor.y*.2+D*.09*Math.cos(camPitch);   // aim a touch high so the horizon and sky show
     key.position.copy(hw).addScaledVector(SUN,9); key.target.position.copy(hw); key.target.updateMatrixWorld();
   }
 
@@ -2750,11 +2752,13 @@ else {
     for (const c of CLANS){
       const grp=new THREE.Group(); grp.position.set(c.x,baseH(c.x,c.z)-.03,c.z); outside.add(grp); c.grp=grp;
       const gapA=Math.atan2(-c.z,-c.x), n=c.king?34:24;             // the opening faces your den
-      for (let i=0;i<n;i++){ const a=i/n*Math.PI*2; if (Math.abs(wrapA(a-gapA))<.45) continue;
+      for (let i=0;i<n;i++){ const a=i/n*Math.PI*2; if (Math.abs(wrapA(a-gapA))<.62) continue;
         const sc=(c.king?1.15:.8)+h3(i,c.lvl,40)*.55, rr=c.R+h3(i,c.lvl,41)*.35;
         const m=new THREE.Mesh(geos[i%6],rockMats[(i+c.lvl)%5]); m.position.set(Math.cos(a)*rr,sc*.3,Math.sin(a)*rr);
         m.scale.set(sc,sc*(.8+h3(i,1,42)*.7),sc); m.rotation.y=h3(i,2,43)*6; m.castShadow=m.receiveShadow=true; grp.add(m);
-        solids.push({x:c.x+Math.cos(a)*rr,z:c.z+Math.sin(a)*rr,r:sc*.6}); }
+        const gb=geos[i%6]; if (!gb.boundingBox) gb.computeBoundingBox(); const bb=gb.boundingBox;
+        const vis=Math.max(-bb.min.x,bb.max.x,-bb.min.z,bb.max.z)*sc;                   // how big the rock really looks
+        solids.push({x:c.x+Math.cos(a)*rr,z:c.z+Math.sin(a)*rr,r:vis*.82}); }             // so the snake can't slide inside it
       for (let i=0;i<30;i++){ const a=i/30*Math.PI*2, L=.7+h3(i,c.lvl,44)*.5;                 // twig nest
         const st=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,L,5),tw); st.rotation.set(0,a+.7,Math.PI/2);
         st.position.set(Math.cos(a)*(c.king?1.3:.95),.05+(i%3)*.035,Math.sin(a)*(c.king?1.3:.95)); st.castShadow=true; grp.add(st); }
@@ -2915,7 +2919,10 @@ else {
     if (warDen && !foes.some(f=>f.state==='fight') && Math.hypot(warDen.x-hx,warDen.z-hz)>warDen.R+14){ for (const f of [...foes]) if (f.state!=='flee') dropFoe(f);
       if (G.raid && G.raid.den===warDen) G.raid.spawned=false;          // they'll be waiting when you get back
       if (!foes.length) warDen=null; }
-    if (warDen && foes.some(f=>f.state==='fight') && Math.hypot(warDen.x-hx,warDen.z-hz)>warDen.R+20){
+    const wd=warDen&&foes.some(f=>f.state==='fight')?Math.hypot(warDen.x-hx,warDen.z-hz):0;
+    if (wd>warDen?.R+14){ G.leaveT=(G.leaveT||0)+dt; if (!G.leaveWarn){ G.leaveWarn=true; toast('Leaving the fight! Turn back to the '+warDen.name+' den or you\'ll retreat.',2600); } }
+    else { G.leaveT=0; G.leaveWarn=false; }
+    if (warDen && wd>warDen.R+14 && G.leaveT>4){ G.leaveT=0; G.leaveWarn=false;
       toast('You retreated from the '+warDen.name+' den.',2600);
       for (const f of [...foes]) if (f.state!=='flee'){ if (G.raid&&warDen===G.raid.den){ f.state='guard'; f.hp=f.maxHp; } else dropFoe(f); }
       if (!(G.raid&&warDen===G.raid.den)) warDen=null; hpUI(); }
@@ -3205,11 +3212,13 @@ else {
     if (hatchT>=0 && mode==='nest'){ hatchT+=dt; hatchStep(hatchT,dt); }
     if (mode==='play' && play){ playStep(dt); worldStep(dt); }
     snake.update(t); familyUpdate(t);
-    const cl=1-Math.exp(-dt*(mode==='play'?7:3.6)); camNow.pos.lerp(camGoal.pos,cl); camNow.look.lerp(camGoal.look,cl);
+    const cl=camSnap&&mode==='play'?1:1-Math.exp(-dt*(mode==='play'?7:3.6)); if (mode==='play') camSnap=false; camNow.pos.lerp(camGoal.pos,cl); camNow.look.lerp(camGoal.look,cl);
     // the camera glides toward its goal, and the glide can pass through rock: check where it actually is, every frame,
     // and if anything solid is between it and the snake, put it on the snake's side of that thing at once
     if (mode==='play' && G.camBody && camBlockers.length){ const b=G.camBody, dir=camNow.pos.clone().sub(b), dist=dir.length();
-      if (dist>.2){ camRay.set(b,dir.divideScalar(dist)); camRay.far=dist; camRay.near=.08; const h=camRay.intersectObjects(camBlockers,false)[0];
+      if (dist>.2){ camRay.set(b,dir.divideScalar(dist)); camRay.far=dist; camRay.near=.08; let h=camRay.intersectObjects(camBlockers,false)[0];
+        if (!h){ camRay.set(camNow.pos,dir.clone().negate()); camRay.far=dist-.05; camRay.near=.02;                  // and back from the camera: catches rock the first ray started inside
+          const hb=camRay.intersectObjects(camBlockers,false)[0]; if (hb) h={distance:.5}; camRay.set(b,dir); camRay.far=dist; }
         if (h && h.distance>.9){ camNow.pos.copy(b).addScaledVector(dir,h.distance-.25); }
         else if (h){
           // the snake has its back right against something (a trunk, a plank): pulling in won't help and neither will going up,

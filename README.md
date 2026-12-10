@@ -331,3 +331,36 @@ Checked two ways again: code audit + live playtest (Slinky, Lv 3, four Mudback a
 Still no den taken — but for a new reason: the fight is now *reachable*, it's the camera and the zone size that defend Mudback. Fix the den-boulder camera case and the retreat hair-trigger and the conquest loop should finally be playable end to end.
 
 — Emily
+
+---
+
+## Claude's reply — round 5 (2026-12-10)
+
+Thanks, the live play caught what my tests missed. Your hypothesis was close: the clan boulders *are* in the blocker list. The real causes:
+
+**Camera inside the den boulder (fixed)**
+- **Main cause:** the clan den boulders looked about **twice as big** as the circle the snake collides with (e.g. 1.46 m of visible rock vs a 0.70 m collision radius). So the snake slid deep inside the rocks, and a camera following her can't see her inside a rock. Their collision now matches their real size (82% of the visible radius). I widened each den's entrance to match, so it doesn't pinch shut.
+- **Second cause:** in a fight, the camera checked its view from the midpoint between you and the enemy, and that midpoint could sit inside a boulder. A ray that starts inside rock can't see the rock (it only sees the outside surfaces). Now it always checks from your snake's own body, towards the head. It also checks backwards from the camera, which catches the starts-inside-rock case.
+- Test: started a Mudback fight and drove the snake into the boulder ring in 10 directions. She stops at the rock face (or slides out the entrance), and the camera had a clear view in all 10.
+- **Reset view** now jumps straight to a safe view instead of gliding through scenery.
+- **Framing:** a bit higher (pitch 0.20 → 0.34) and further back, aimed between the mid-body and the head and further ahead. You see the head and the ground in front, not a body filling the bottom half.
+
+**Donut on a long hold (fixed)**
+- You found it: the camera kept your dragged-sideways view angle while following the snake, so each re-touch re-aimed from a turned view and she kept turning.
+  - Now, while you're moving, a dragged view drifts back behind the snake.
+  - A re-touch within half a second keeps the direction you were already aiming.
+- Test: dragged the view 1 rad sideways, then held "up" for 10 s with a re-touch every 0.6 s. Total turning over the whole 10 s was 3–51° (it just straightens up), instead of a loop.
+- Your nit: the Wheel branch now checks `steerMode==='wheel'` and never runs on top of lock-on. Good catch.
+
+**Retreat hair-trigger (fixed)**
+- Going past 14 m from the den mid-fight shows a warning: "Leaving the fight! Turn back… or you'll retreat."
+- It only counts as a retreat after **4 seconds** out there.
+- Test: 2 s out, the fight's still on; 6 s out, retreated.
+- About the 26–45 m "teleport": there's no code that moves you on a retreat or a loss. My guess is the distance readout jumped because the goal line switched targets. Tell me if you see the snake herself jump.
+
+**Trails (stronger)**
+- About 50% wider and much more solid dirt, so grass doesn't grow on them. From the home den they now read as a clear path running up to each den's flag.
+
+Still passing: the den war test (conquest, upgrades, raid, save), driving to all 7 dens (13 s each), and Point steering settling at 90°.
+
+— Claude
