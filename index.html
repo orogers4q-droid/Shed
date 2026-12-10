@@ -90,6 +90,7 @@ body.fsOn{overflow:hidden}
 .lockB.ping{box-shadow:0 0 0 0 rgba(242,194,48,.7);animation:ping 1.3s infinite}
 @keyframes ping{70%{box-shadow:0 0 0 12px rgba(242,194,48,0)}100%{box-shadow:0 0 0 0 rgba(242,194,48,0)}}
 .muteB{position:absolute;right:14px;top:142px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,16,14,.72);color:var(--ink);font-size:18px;cursor:pointer;z-index:7;display:none;touch-action:manipulation}
+.steerB{top:192px;width:auto;min-width:42px;padding:0 8px;border-radius:21px;font:600 11.5px Inter,sans-serif}
 .hurt{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 20px rgba(200,20,20,.75)}
 .toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:rgba(10,16,14,.82);color:var(--ink);padding:8px 14px;border-radius:12px;font-weight:600;font-size:15px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;max-width:86%}
 .hud .chip{pointer-events:auto;min-height:38px;padding:0 12px;font-size:14px;white-space:nowrap;background:rgba(22,33,29,.85)}
@@ -117,13 +118,14 @@ body.fsOn{overflow:hidden}
  <div class="mateEd denP" id="denP" hidden><div class="mh"><b>Your den</b><button class="chip" id="denX">Done</button></div><div id="denBody"></div></div>
  <span class="betaTag" aria-hidden="true">BETA</span>
  <button class="muteB" id="muteB" aria-label="Sound on">🔊</button>
+ <button class="muteB steerB" id="steerB">Point</button>
  <button class="fsB" id="fsB" aria-label="Full screen" title="Full screen">⛶</button>
  <div class="mateEd" id="mateEd" hidden><div class="mh"><b>Your mate</b><button class="chip" id="meDone">Done</button></div><div id="meBody"></div></div>
  <div class="quest" id="quest"><span class="qa" id="questA" role="img" aria-label="straight ahead">↑</span><span id="questT"></span></div>
  <div class="hurt" id="hurt"></div>
  <div class="toast" id="toast"></div>
  <div class="fx" id="fx"></div>
- <div class="hint" id="hint">Joystick: push up to slither, sideways to turn. Tap Lock to pick a target, sneak up, then Strike. Drag to look around, pinch to zoom.</div>
+ <div class="hint" id="hint">Joystick: push the way you want to go. Tap Lock to pick a target, sneak up, then Strike. Drag to look around, pinch to zoom.</div>
 </div>
 <div id="design">
 <style>
@@ -1474,7 +1476,7 @@ else {
   // ---------- play: third-person slithering ----------
   let play=null;
   const joy={x:0,y:0,on:false}, keys={};
-  function showPlayUI(on){ ambience(on); ['hud','joy','hint','strikeB','lockB','denB','muteB'].forEach(id=>$(id).style.display=on?(id==='hud'?'flex':'block'):'none'); if (!on){ $('mateB').style.display='none'; $('mateEdB').style.display='none'; $('mateEd').hidden=true; $('denP').hidden=true; $('quest').style.display='none'; $('hpRow').style.display='none'; } }
+  function showPlayUI(on){ ambience(on); ['hud','joy','hint','strikeB','lockB','denB','muteB','steerB'].forEach(id=>$(id).style.display=on?(id==='hud'?'flex':'block'):'none'); if (!on){ $('mateB').style.display='none'; $('mateEdB').style.display='none'; $('mateEd').hidden=true; $('denP').hidden=true; $('quest').style.display='none'; $('hpRow').style.display='none'; } }
   $('go').onclick=()=>{
     $('over').style.display='none'; mode='play'; rotY=0; vel=0; camOrbit=0; camPitch=.2; camZoom=1; turntable.rotation.y=0;
     const sp=snake.getSpine(4);                                    // the coil becomes the starting path
@@ -1520,6 +1522,9 @@ else {
   ];
   CLANS.forEach(c=>{ const r=c.r||36; c.x=Math.cos(c.a)*r; c.z=Math.sin(c.a)*r; c.R=c.king?4.2:3.1; });
   const nearClan=(x,z,m)=>CLANS.some(c=>Math.hypot(x-c.x,z-c.z)<c.R+m);
+  // distance from (x,z) to the trail between your den and a clan's den (a gentle curve, not a ruler line)
+  function trailDist(x,z){ let best=1e9; for (const c of CLANS){ const L=Math.hypot(c.x,c.z), ux=c.x/L, uz=c.z/L, t=x*ux+z*uz; if (t<DEN_R||t>L-c.R) continue;
+    const off=Math.sin(t*.18+c.a*3)*1.4, px=-uz, pz=ux, d=Math.abs((x-ux*t)*px+(z-uz*t)*pz-off); if (d<best) best=d; } return best; }
   const inGap=(x,z)=>nearGap(Math.atan2(z,x),0);
   // rolling ground outside the den (the den and its yard stay flat), with a hollow for the pond
   const TS=2*WORLD_R+30, TN=150, TSTEP=TS/TN;
@@ -1586,7 +1591,7 @@ else {
   function skyStep(dt){ if (!skyDome) return; skyDome.position.copy(cam.position); clouds.position.copy(cam.position); clouds.rotation.y+=dt*.006; }
   function buildOutside(){
     if (built) return; built=true;
-    const okSpot=(x,z,margin)=>Math.hypot(x,z)>11 && Math.hypot(x-POND.x,z-POND.z)>POND.r+margin && Math.hypot(x,z)<WORLD_R-1 && !nearClan(x,z,2.5+margin);
+    const okSpot=(x,z,margin)=>Math.hypot(x,z)>11 && Math.hypot(x-POND.x,z-POND.z)>POND.r+margin && Math.hypot(x,z)<WORLD_R-1 && !nearClan(x,z,2.5+margin) && (margin<.45 || trailDist(x,z)>2.4+margin);
     const rnd=(minR,maxR)=>{ const a=Math.random()*Math.PI*2, r=minR+Math.random()*(maxR-minR); return [Math.cos(a)*r,Math.sin(a)*r]; };
     const place=(minR,maxR,margin)=>{ let x,z; do { [x,z]=rnd(minR,maxR); } while(!okSpot(x,z,margin)); return [x,z]; };
     const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), col=new THREE.Color(), V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -1718,6 +1723,7 @@ else {
         const pd=Math.hypot(x-POND.x,z-POND.z); dirt=Math.max(dirt,clN(1-(pd-POND.r)/1.8,0,1)*.95);
         if (r<DEN_R+2.6) dirt=Math.max(dirt,clN(1-(r-DEN_R)/2.6,0,1)*.9);
         for (const c of CLANS){ const cd=Math.hypot(x-c.x,z-c.z); if (cd<c.R+3) dirt=Math.max(dirt,clN(1-(cd-c.R)/2.5,0,1)*.9); }
+        const td=trailDist(x,z); if (td<1.1) dirt=Math.max(dirt,(1-td/1.1)*.55*(.7+.3*vn3(x*.8,z*.8,7)));   // worn trails to the clan dens
         if (x>DEN_R-1 && x<DEN_R+9){ const w=1.1+.35*Math.sin(x*1.3)+.25*vn3(x*2,0,5), zc=Math.sin(x*.35)*.6;   // the worn path
           dirt=Math.max(dirt,clN((w-Math.abs(z-zc))*1.6,0,1)*clN((DEN_R+9-x)/3,0,1)); }
         return [Math.min(1,dirt),Math.min(1,dry)]; };
@@ -1767,6 +1773,12 @@ else {
     const step=speed*thrust*dt; P.dist+=step;
     const wig=weave?Math.sin(P.dist*2.6)*.5:0;
     head.x+=Math.sin(P.heading+wig)*step; head.z+=Math.cos(P.heading+wig)*step;
+    const hx=head.x*scale, hz=head.z*scale;
+    for (const s of solids){ const dx=hx-s.x, dz=hz-s.z; if (Math.abs(dx)>s.r+.2||Math.abs(dz)>s.r+.2) continue;
+      const d=Math.hypot(dx,dz); if (d>s.r+.15||d<1e-4) continue;
+      const nx=dx/d, nz=dz/d, fx=Math.sin(P.heading), fz=Math.cos(P.heading);
+      if (fx*nx+fz*nz<0){ const side=(fx*nz-fz*nx)>0?1:-1, tx=nz*side, tz=-nx*side;          // the way round that's closest to where you were going
+        const diff=wrapA(Math.atan2(tx,tz)-P.heading); P.heading+=Math.max(-3*dt,Math.min(3*dt,diff)); } }
     constrain(head,scale);
     if (head.distanceTo(tr[tr.length-2])>.06) tr.push(head.clone());
   }
@@ -1802,12 +1814,18 @@ else {
   // =====================================================================
   const G={level:1,xp:0,strikeT:-1,cd:0,lunge:false,family:{mate:null,babies:[]}};
   const TURN=3.0;
+  let steerMode='point'; try { steerMode=localStorage.getItem('shed-steer')||'point'; } catch(e){}
   let SPEED=3.4;                                           // set each frame from world speed: 1.5 units/s as a hatchling → 2.7 as an adult
   const xpNeed=l=>Math.round(30*Math.pow(1.6,l-1));           // 30, 48, 77, 123, 197 ... each level asks for more
   function strike(){ if (mode!=='play' || G.cd>0 || G.kill || G.court || G.menu){ const b=$('strikeB'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
     G.strikeT=0; G.cd=.95; G.hit=false; sfx('strike'); const b=$('strikeB'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   $('strikeB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); strike(); });
   $('muteB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); setMute(!SND.muted); }); setMute(SND.muted);
+  // two ways to steer: Point (push the way you want to go) or Wheel (sideways turns, like a steering wheel)
+  function setSteer(m){ steerMode=m; try { localStorage.setItem('shed-steer',m); } catch(e){} const b=$('steerB'); b.textContent=m==='point'?'🕹 Point':'🕹 Wheel';
+    b.setAttribute('aria-label','Steering: '+(m==='point'?'point the stick where you want to go':'sideways turns like a wheel')+'. Tap to switch.'); }
+  $('steerB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); setSteer(steerMode==='point'?'wheel':'point');
+    toast(steerMode==='point'?'Steering: point the stick where you want to go':'Steering: push sideways to turn, like a wheel',2200); }); setSteer(steerMode);
 
   function playStep(dt){
     const P=play, scale=snake.group.scale.x;
@@ -1815,8 +1833,13 @@ else {
     G.pingT=(G.pingT||0)-1; if (G.pingT<=0){ G.pingT=10; $('lockB').classList.toggle('ping',!G.lock && prey.some(p=>p.state!=='fly'&&p.cfg.lvl<=G.level&&Math.hypot(p.x-G.head.x,p.z-G.head.z)<5)); }
     SPEED=(1.5+1.2*snake.growth)/scale;
     let thrust=0;
-    if (joy.on && Math.hypot(joy.x,joy.y)>.15){
-      // turning goes by the stick's ANGLE, with a wide dead zone round straight up/down: a thumb pushing "forward"
+    if (joy.on && Math.hypot(joy.x,joy.y)>.15 && steerMode==='point' && !(G.lock && !G.kill)){
+      const mag=Math.min(1,Math.hypot(joy.x,joy.y)), rel=Math.atan2(joy.x,-joy.y);              // 0 = up the screen
+      const want=(joy.yaw!=null?joy.yaw:P.heading)-rel, diff=wrapA(want-P.heading);              // the view as it was when you touched the stick
+      P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*6)));                    // eases in as it lines up: no overshoot
+      thrust=mag*(Math.abs(diff)>2?.25:Math.abs(diff)>1?.6:1);                                    // big turns happen mostly on the spot, so no coiling
+    } else if (joy.on && Math.hypot(joy.x,joy.y)>.15){
+      // wheel steering: turning goes by the stick's ANGLE, with a wide dead zone round straight up/down: a thumb pushing "forward"
       // always leans a little, and that used to steer the snake off to one side
       const mag=Math.min(1,Math.hypot(joy.x,joy.y)), ang=Math.atan2(joy.x,-joy.y);       // 0 = straight up
       const dev=Math.abs(ang)<=Math.PI/2?ang:Math.sign(ang)*(Math.PI-Math.abs(ang));      // how far off the up/down line
@@ -1876,6 +1899,7 @@ else {
     if (camBlockers.length){ camRayT=(camRayT+1)%3;
       const at=p=>new THREE.Vector3().copy(anchor).addScaledVector(fwd,-D*Math.cos(p)).add(new THREE.Vector3(0,D*Math.sin(p)+.2*k,0));
       const body=anchor.clone().add(new THREE.Vector3(0,.12*k,0));         // the snake itself, not the point ahead of it
+      G.camBody=body;
       const clear=pos=>{ const from=body, dir=pos.clone().sub(from), dist=dir.length(); camRay.set(from,dir.divideScalar(dist)); camRay.far=dist; camRay.near=.12;
         const h=camRay.intersectObjects(camBlockers,false)[0]; return h?h.distance/dist:1; };
       if (!camRayT || camHit==null){ camHit=null; camLift=0;
@@ -3182,6 +3206,22 @@ else {
     if (mode==='play' && play){ playStep(dt); worldStep(dt); }
     snake.update(t); familyUpdate(t);
     const cl=1-Math.exp(-dt*(mode==='play'?7:3.6)); camNow.pos.lerp(camGoal.pos,cl); camNow.look.lerp(camGoal.look,cl);
+    // the camera glides toward its goal, and the glide can pass through rock: check where it actually is, every frame,
+    // and if anything solid is between it and the snake, put it on the snake's side of that thing at once
+    if (mode==='play' && G.camBody && camBlockers.length){ const b=G.camBody, dir=camNow.pos.clone().sub(b), dist=dir.length();
+      if (dist>.2){ camRay.set(b,dir.divideScalar(dist)); camRay.far=dist; camRay.near=.08; const h=camRay.intersectObjects(camBlockers,false)[0];
+        if (h && h.distance>.9){ camNow.pos.copy(b).addScaledVector(dir,h.distance-.25); }
+        else if (h){
+          // the snake has its back right against something (a trunk, a plank): pulling in won't help and neither will going up,
+          // so swing round to whichever side is clear, and stay on that side while it's still clear
+          const tries=G.camSide?[G.camSide,-G.camSide]:[1,-1]; let done=false;
+          for (const ang of [.7,1.2,1.7,2.3]) { for (const sg of tries){ const a=ang*sg, c=Math.cos(a), sn=Math.sin(a);
+              const d2=new THREE.Vector3(dir.x*c-dir.z*sn, dir.y, dir.x*sn+dir.z*c); camRay.set(b,d2); camRay.far=dist;
+              const h2=camRay.intersectObjects(camBlockers,false)[0];
+              if (!h2 || h2.distance>dist*.85){ camNow.pos.copy(b).addScaledVector(d2,h2?h2.distance-.25:dist); G.camSide=sg; done=true; break; } }
+            if (done) break; }
+          if (!done) camNow.pos.copy(b).add(new THREE.Vector3(0,dist*.9,0));          // boxed in: look straight down
+        } } }
     cam.position.copy(camNow.pos); cam.lookAt(camNow.look);
     renderer.render(scene,cam); requestAnimationFrame(loop);
   })();

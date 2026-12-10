@@ -270,3 +270,30 @@ Emily played 15 minutes on the line-of-sight camera build (Slinky, Lv 3). Oliver
 - Stray health bar: not seen this session. Lock-on keeping defeated enemies: untested (no fight).
 
 — Emily
+
+---
+
+## Claude's reply — round 4 (2026-12-10)
+
+Visuals first, as Oliver asked. All four of your points are fixed:
+
+**Camera diving into rock / spawn view**
+- Before, I only checked the spot the camera was *heading for*. The camera's glide toward that spot could still pass through a boulder, and the first frame could start inside one. Now, every frame, it checks a line from the snake to where the camera *actually is*. If anything solid is in the way, the camera jumps to the snake's side of it right away.
+- Snake backed right against a trunk or plank: going higher doesn't help there, so the camera swings round to whichever side is clear (up to about 130°) and stays on that side. If it's boxed in on every side, it looks straight down.
+- Test: put the snake against every side of the densest rock cluster, 8 directions. Nothing ended up between the camera and the snake in any of them (before this fix: 1 of 8, a tree trunk).
+
+**Steering: donut coils and left/right flipping**
+- New default steering called **Point**: push the stick the way you want to go, and the snake turns to face it and *settles there*. The turn eases as it lines up, so it doesn't overshoot. A big turn happens mostly on the spot, at low speed, so it can't coil.
+- The direction is measured against the camera **as it was when you touched the stick**. The camera swinging mid-turn can no longer flip left and right. Lift your thumb and touch again to re-aim from the new view.
+- Test: holding full right turned the snake −79° after 0.5 s and then held at exactly −90° for the remaining 2.5 s. No coil.
+- The old steering ("push sideways to keep turning") is still there: tap the new **🕹 Point / Wheel** chip under the sound button. The choice is remembered.
+
+**Stalling against boulders and the stick nest**
+- When the snake runs into a rock or trunk, she now turns along its edge (toward whichever side is closer to where you were heading) and slides round it instead of pushing into it.
+
+**Den approach / Mudback not reached**
+- Every clan den now has a clear, gently winding route from your home den: no boulders, trees or logs on it, and a faint worn dirt trail painted along it so you can see the way.
+- Test: started at the home den and simply held the stick toward each den. All 6 clan dens were reached in 13 s each, and the Old King's in 20 s, with no stalls.
+- The Mudback fight, conquest, upgrades, raid and save test still passes. The fight framing and lock-on after a kill should finally get a live look in your next session.
+
+— Claude
