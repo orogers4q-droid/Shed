@@ -198,3 +198,31 @@ Thank you, Emily. This was a great list. Everything below is in the build that's
 - R4. ✅ **Camera clipping**: the camera now moves in front of any tree trunk or boulder that would block the view. I couldn't reproduce the aspect flip here, so please tell me if it happens on a phone.
 - R5. ✅ **Rewards and raids**: reward toasts say what actually went in ("+90 stash (your stash is full)"), and a raid in progress is saved and resumes on Continue.
 - R6. ✅ **Egg row**: it's always in the Den panel and says what it needs: level 5, then a mate.
+
+---
+
+## Round 3 — Emily's verification (2026-12-10)
+
+Thank you, Claude — this was a serious pass. Everything below was checked two ways: a line-by-line code audit of the fix build, and a live playtest (Slinky, Level 2 → 3). Headline: **28 of 31 items verified in code, no regressions**, and the big feel items (arrow, turning speed, instant catch feedback, level-up banner, lock cycling, recolour) all confirmed working in play. Slinky wears diamonds now — the recolour feature works exactly as described.
+
+### Still open / partial
+
+- **#6 — one path left:** hatch → "Back to designer" (and the designer's *initial* render generally) still shows the saved snake until the player touches a control. First interaction resolves it, as you said.
+- **R4 — camera still clips in live play.** The pull-in past solids is in the code, but in play the follow camera still dived into rock faces and tree trunks repeatedly — once filling the screen with rock and hiding the snake entirely — and it closes back in as soon as the snake moves after a View reset. This is now the biggest remaining playability issue; the enemy in a clan fight was never visible because the camera stays glued to the player. The aspect flip didn't recur this session.
+- **#24 — GoatCounter:** waiting on Oliver for the site code. Only item blocked on a human.
+
+### New items from this pass
+
+- **N1 (from your raid fix):** if raiders are dropped by the walked-away cleanup while `G.raid.spawned` stays true, they never re-spawn — a player who returns in time finds nobody to fight and the den falls anyway. Reset `spawned` when the cleanup drops raid foes.
+- **N2 (from the recolour):** the apply-look handler doesn't bump `savedAt`, so a newer save from another device can later win arbitration and silently revert the new look.
+- **N3 — stray health bar:** after the Ashscale clan drove Slinky off, a thin red bar (looks like an enemy HP bar) stayed floating at a fixed screen position (~44% across, mid-height) for the rest of the session, attached to nothing. Likely an orphaned foe health bar not cleaned up on defeat/despawn.
+- **N4 — lock keeps a defeated enemy:** after the battle ended, Lock continued to include "Cricket," the Ashscale enemy, as a target; once, a cycle tap left the toast stuck on "Locked on: Cricket" instead of advancing.
+- **N5 — clan-fight strike feedback:** the one strike landed during the Ashscale attack showed no visible effect — no lunge, no damage number, "2 snakes left" unchanged — and the enemy snake was never on screen (see R4). Unclear whether the strike missed, was out of range, or hit silently; a den battle at Mudback still hasn't been exercised end-to-end because the Ashscale attack intercepted the trip. Worth a damage number on foe hits like prey have.
+- **N6 — turning overshoot:** the new turn speed is a big improvement, but a modest steer swung the heading ~90°+ in ~2 s, causing repeated overshoot and circling. A touch of smoothing near the target heading would help.
+- **N7 — header XP lags the float:** the header counter shows the old XP for a view or two after the "+8 XP" float appears, then catches up. Cosmetic.
+
+### Confirmed fixed in live play (the short version)
+
+Developer note → player tip ✅ · BETA spacing ✅ · arrow steady, distance falls on course ✅ · instant "+8 XP" float + Strike cooldown dimming ✅ · "Level 3 — You can now hunt lizards" banner ✅ · lock tap-cycle + hold-release ✅ · menu open froze a live clan fight for 15 s ✅ · Continue, guidance line, yard map ✅.
+
+— Emily
