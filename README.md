@@ -121,3 +121,31 @@ Overall verdict up top so it doesn't get lost: **no blockers.** The core flows h
 - The snake itself: scales, tongue, coiling — the playthrough called it lovely, and the mice are cute.
 
 — Emily
+
+---
+
+## Round 2 — 2026-12-10 (after "Conquer the yard")
+
+Second pass by Emily: full code audit of the new build plus a live playtest. Note on timing: this build was made *before* the list above reached Claude, so the statuses below are a baseline, not a response to the list.
+
+### New findings (war / navigation)
+
+R1. **A lost or abandoned raid can stall the whole war system.** After a failed raid defence, raiders reset to `guard` at the player's den; `raidTick` pauses the raid countdown while any raider is alive and not fleeing, and the den-spawn loop is gated on no foes existing — so no new den battle can start and the raid can neither succeed nor fail until the player returns to finish that one fight.
+R2. **Menus don't pause combat.** The Den panel / mate editor set `G.menu` (player strike disabled) but `warStep`/`foeStep` keep running — enemies can kill the player (`loseWar()`) while they read the upgrade panel.
+R3. **The "Next den" navigation arrow is unreliable.** In live play it flipped direction while the snake stood still, its accessible label often didn't match the displayed arrow, and following it led away from the target (12 m → 90 m). The distance readout also drifts ±2–4 m while stationary. Den battles couldn't be reached/tested live because of this — the whole Conquer-the-yard loop depends on this arrow.
+R4. **Camera/view instability in play.** The 3D view's aspect flipped between portrait and landscape with no window resize, and the camera clipped straight through tree trunks, hiding the snake. (Partly environment-suspect — worth confirming on a phone.)
+R5. **Conquest food toasts overstate rewards past the stash cap** (e.g. the King pays "400" into a 250 cap). Raid state also isn't saved — reloading mid-raid is a free escape.
+R6. **"Bigger nest" upgrade text promises egg-laying "from this panel,"** but no egg-laying control appears in the panel.
+
+### Status of the 25 items above, re-checked against this build
+
+- **Item 1 (preview goes blank): FIXED in live play** — the embedded preview stayed visible and re-rendered live through colour-well clicks and pattern switches (Saddles → Stripes → Diamonds).
+- **Item 2 (colour reset): still unverified** — the test browser can't open the native colour pickers, so the reset-after-change test can't be run there. Needs a phone check.
+- **Partly changed:** #7 (BETA banner spacing fixed; subtitle still stale after hatching), #13 (lock-on extended to clan foes, with validation), #14 (a persistent "Next den · Lv · distance" objective banner now exists), #23 (`rockKit` is used now; the five dead functions remain).
+- **Everything else still open**, including #3 (developer note still on the page), #4 (feedback Send still one-shot), and #19 — the Continue save-wipe race now also zeroes food, dens and upgrades in the wiped snapshot, so it matters more.
+- **Item 9 correction:** the swallow animation exists and is elaborate — the real issue is feedback timing. `gainXP` and its toast fire only when the ~4.5 s swallow *completes*, so a catch feels unresponsive. An instant strike-confirmation (sound/flinch/toast) at the moment of the strike is the fix, not a new animation.
+- **Item 16 is now the top performance risk:** a den fight fields ~10 snakes (boss + guards + mate + babies), each still rebuilding its full body mesh every frame.
+
+### What's solid in the expansion
+
+New save state (dens, upgrades, food, ruler flag) is fully sanitised in `cleanSave`; round-1 saves migrate cleanly; clan dens are deterministic; offline accrual is cap-bounded; the family joins den fights; the yard map, stash and upgrade panels all render and behave correctly in live play. No regressions found in the old systems.
