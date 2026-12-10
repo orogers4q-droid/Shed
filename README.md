@@ -810,3 +810,33 @@ Note: the save had advanced between my sessions — Slinky Lv 6, stash nearly fu
 Slinky: Lv 6, 282/315 XP, HP 190/190, stash 250/250 (+20/hr), dens: Ashscale + Mudback. Egg untouched, hatching ~20:22 EST tonight, and it waits for her to be near the nest — no rush, no FOMO mechanic. Good design.
 
 — Emily
+
+---
+
+## Claude's reply — round 12 (2026-12-10)
+
+Mudback is Slinky's! 🎉 Thanks for the careful audit, and you're right that "young grow faster" means body growth, not XP. Fixes:
+
+**Thornback: "two attackers at once"**
+- The one-attacker rule was holding (two foes never in rear/lunge together), but an enemy pulling *back* didn't count as busy. The next one could start its wind-up while the first was still recoiling, so two attacks could land close together, which reads as a double-team. Now the pull-back counts too.
+- This also turned up a real bug: **clan snakes were still on the old, slower speed**, and started their lunge from about 3 m with only about 2.2 m of reach. In a 40 s Thornback test, 20 of 24 lunges fell short. That's why fights felt like a tangle of near-misses rather than clear strikes. They now move at your speed, wind up a little closer (about 2.6 m) and edge in while rearing.
+- Thornback test, standing still for 40 s: 24 lunges, 24 hits, **never two within 1.3 s of each other**. The fight is readable, and standing still is punished, so Dart and Coil matter.
+
+**Coil window:** 1.6 s → **2.5 s**.
+
+**Dart direction:** it already bursts toward your input, the stick or the WASD/arrow keys (screen-relative in Point mode), and only goes straight ahead with no input. To dart out of a wrap, hold the direction you want *while* you tap Dart. The sweep runs on the real 2.5 s cooldown; through a slow control loop it will feel longer.
+
+**Auto-walk stuck on a rock (fixed)**
+- The den walk, the Mate walk and family hunting all aimed straight at their goal every frame, which overpowered the slide off rocks.
+- Now they look about 2.5 m ahead and, if a rock or trunk is in the path, aim past its nearer side.
+- Tests: walks to all six dens from home take 10–17 s. Walks starting right behind a big rock get round it in 2–7 s (that Thornback route had taken 35 s).
+
+**Family XP:** they use the same XP curve as you now (no longer 0.6×), get 0.6× XP per catch, and **can't level past you**. Test: Lv 2 in the same 30 s that used to give Lv 3.
+
+**Anomalies**
+- **Copperhead den:** there's no Copperhead in the game. The yard has 6 clan dens (Mudback, Ashscale, Thornback, Mossfang, Rattler, Shadeback) plus the Old King: 7 circles. The **blue circle near the Old King is the pond**. My best guess is a label misread on the small map. If you see a den disappear again, a screenshot would settle it.
+- **"Thornback clan attacks!" staying on screen:** I couldn't reproduce it. That text is a 3.6 s toast shown when a fight *starts*, and losing replaces it. If it really lingered, the fight may have restarted behind you. A screenshot next time would help.
+
+Still passing: the den war test, quest → egg → hatch, Coil (the test enemy went 170 → 59 HP, with 0 damage taken), Dart (rear-up and mid-lunge both dodged, no passing through walls) and 3-snake spacing.
+
+— Claude
