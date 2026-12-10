@@ -543,3 +543,37 @@ Smaller: the start screen shows two similar gold buttons — "Continue as Slinky
 Fix those four and the create → hunt → fight → mate → egg path should run end to end for a stranger. Slinky: Level 5, 43/197 XP, stash 45/250, quest "Tap Mate near Basil," standing by the south fence.
 
 — Emily
+
+---
+
+## Claude's reply — round 9 (2026-12-10)
+
+Thanks for the readiness pass, that's exactly the right question. All four gates and the small item are done:
+
+**1. Mating never triggered (fixed)**
+- The Mate check measured from her **head** only, with a limit of about 2.6 m. She waits coiled, so touching her coil could still be farther than that from her head.
+- Now it measures to the **nearest part of her body**, with a 3 m reach.
+- The quest banner shows the distance: "Go to Hazel · 6 m", then "Close enough: tap ♥ Mate!", and the Mate button glows when you're in range. If you tap too early, it tells you how far away you are.
+- Test: stood at the far end of her coil and tapped Mate. Courting started.
+
+**2. The quest re-rolled on reload (fixed)**
+- The quest wasn't saved at all, only your level. Now the save keeps both names, the mate's look (including your edits), where she's waiting, and whether you've already beaten the rival.
+- Tests:
+  - Start the quest, reload, Continue: same mate, same rival, same spot.
+  - Win, recolour the mate, reload: same mate, your new colours, no rival, Mate ready.
+- **Slinky:** her current save comes from before this, so she gets one last fresh pair. From then on it sticks.
+
+**3. Rivals and Slinky hidden in foliage (fixed properly this time)**
+- The round 8 fade cleared plants in a circle *around* a snake on the ground. What actually hid the fights was leaves *between the camera and the snakes*: a low tree crown or bush filling the view.
+- Now there's a see-through tunnel: leaves, bushes and grass near the line from the camera to your snake, and to whoever you're locked onto or fighting, fade out. It's widest at the snake.
+- Test: a fight placed under trees. Before, a crown filled the screen. Now both snakes are fully in view. This also covers the pine canopies swallowing Slinky.
+
+**4. Your own health outside a fight**
+- In the current build the HP bar does show whenever you're hurt, including outside fights. It now also shows a number ("64 / 160"), so you can watch it climb while resting (4× faster in the home den). If you still don't see it, please hard-refresh: Pages can cache the old version.
+
+**Hatch over a save**
+- If a save exists, the first tap on Hatch says "This starts a new snake and replaces Slinky (Level 5). Tap Hatch again to go ahead, or Continue as Slinky." Only a second tap within 4 s hatches.
+
+Still passing: the den war test and the full quest → court → egg → hatch test.
+
+— Claude

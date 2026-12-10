@@ -51,6 +51,8 @@ h1{font:600 clamp(30px,7vw,44px)/1.05 Newsreader,Georgia,serif;margin:4px 0 6px}
 .hpb{position:absolute;left:0;top:0;width:46px;height:6px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden;box-shadow:0 0 0 1px rgba(124,255,106,.5)}
 .hpb i{display:block;height:100%;width:100%;background:#7cff6a}
 .lockB[aria-pressed=true]{background:var(--gold);color:#1b1305}
+.mateB.ready{background:#ff5fa8;transform:scale(1.08);box-shadow:0 0 18px 4px rgba(255,143,196,.85)}
+#hpT{font-size:10.5px;opacity:.85;margin-left:6px;font-variant-numeric:tabular-nums}
 .mateB{position:absolute;right:18px;bottom:212px;width:96px;height:54px;border-radius:27px;border:2px solid rgba(255,255,255,.4);background:rgba(214,84,140,.92);color:#fff;font:600 16px Inter,sans-serif;display:none;touch-action:manipulation;cursor:pointer;box-shadow:0 0 0 0 rgba(255,143,196,.7);animation:pulse 1.4s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 14px rgba(255,143,196,0)}100%{box-shadow:0 0 0 0 rgba(255,143,196,0)}}
 .quest{position:absolute;left:50%;top:128px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(10,16,14,.72);color:var(--ink);padding:6px 12px 6px 8px;border-radius:20px;font:600 14px Inter,sans-serif;white-space:nowrap;pointer-events:none;border:1px solid rgba(255,143,196,.5)}
@@ -108,7 +110,7 @@ body.fsOn{overflow:hidden}
   <button class="hatch" id="wGo">Continue</button><button class="chip" id="wNew">Make a new snake</button></div>
  <div class="over" id="over"><b id="overT">Hatched!</b><p id="overP">Welcome to your nest.</p>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="chip" id="go" aria-pressed="true">Start exploring</button><button class="chip" id="back">Back to designer</button></div></div>
- <div class="hud" id="hud"><span class="who"><span id="hudName"></span><span class="lv"><b id="lvN">Lv 1</b><i><em id="xpF"></em></i><small id="xpT">0 / 30 XP</small></span><span class="lv hp" id="hpRow" style="display:none"><b>HP</b><i><em id="hpF"></em></i></span></span><span style="display:flex;gap:6px"><button class="chip" id="resetV" aria-label="Reset view">View ⟲</button><button class="chip" id="back2">Designer</button></span></div>
+ <div class="hud" id="hud"><span class="who"><span id="hudName"></span><span class="lv"><b id="lvN">Lv 1</b><i><em id="xpF"></em></i><small id="xpT">0 / 30 XP</small></span><span class="lv hp" id="hpRow" style="display:none"><b>HP</b><i><em id="hpF"></em></i><small id="hpT"></small></span></span><span style="display:flex;gap:6px"><button class="chip" id="resetV" aria-label="Reset view">View ⟲</button><button class="chip" id="back2">Designer</button></span></div>
  <div class="joy" id="joy" aria-label="Movement joystick"><div class="knob" id="knob"></div></div>
  <button class="strike" id="strikeB">Strike</button>
  <button class="lockB" id="lockB" aria-pressed="false">Lock</button>
@@ -848,7 +850,8 @@ else {
   // grass sways: a small shader tweak bends each blade more the higher up it is
   const windU={value:0};
   const fadeU={value:Array.from({length:6},()=>new THREE.Vector3(0,0,0))};       // x, z, radius: grass and bushes part around these
-  function windy(mat,amt){ mat.onBeforeCompile=sh=>{ sh.uniforms.uWind=windU; sh.uniforms.uFade=fadeU;
+  const seeU={value:[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)]};     // x, y, z, radius: leaves between the camera and these fade
+  function windy(mat,amt){ mat.onBeforeCompile=sh=>{ sh.uniforms.uWind=windU; sh.uniforms.uFade=fadeU; sh.uniforms.uSee=seeU;
     sh.vertexShader='uniform float uWind;\n'+sh.vertexShader.replace('#include <begin_vertex>',
       `#include <begin_vertex>
        #ifdef USE_INSTANCING
@@ -866,10 +869,14 @@ else {
        #endif`).replace('void main() {','varying vec3 vCamFade;\nvoid main() {');
     sh.fragmentShader=sh.fragmentShader.replace('void main() {',`varying vec3 vCamFade;
     uniform vec3 uFade[6];
+    uniform vec4 uSee[2];
     void main() {
       float dn=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);
       for (int i=0;i<6;i++){ if (uFade[i].z>0.){ float fd=distance(vCamFade.xz,uFade[i].xy);
         if (fd<uFade[i].z && dn>(fd-uFade[i].z*.45)/(uFade[i].z*.55)) discard; } }
+      for (int i=0;i<2;i++){ if (uSee[i].w>0.){ vec3 sd=uSee[i].xyz-cameraPosition; float st=clamp(dot(vCamFade-cameraPosition,sd)/dot(sd,sd),0.,1.);
+        float sr=uSee[i].w*(.45+.55*st), sdist=distance(vCamFade,cameraPosition+sd*st);      // a tunnel from the camera, widest at the snake
+        if (st>.04 && sdist<sr && dn>(sdist-sr*.5)/(sr*.5)) discard; } }
       float camD=distance(vCamFade,cameraPosition);                       // a dithered fade: leaves near the camera thin out to nothing
       if (camD<1.7 && fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>(camD-.55)/1.15) discard;`); }; return mat; }
   // value noise on a grid that wraps at the edges, so a texture painted from it tiles with no seam
@@ -1454,6 +1461,9 @@ else {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   $('hatchB').onclick=()=>{
     if (!name.trim()) return;
+    if (savedGame && !G.hatchOk){ G.hatchOk=true; setTimeout(()=>G.hatchOk=false,4000);
+      toast('This starts a new snake and replaces '+savedGame.name+' (Level '+savedGame.level+'). Tap Hatch again to go ahead, or Continue as '+savedGame.name+'.',4000); return; }
+    G.hatchOk=false;
     countEvent('snake-created/'+spec.species,'Snake created: '+SPECIES[spec.species].name);   // one count per new snake, split by species
     $('welcome').hidden=true; previewing=false;
     mode='nest'; mouthGoal=0; setCamGoal();
@@ -2522,14 +2532,15 @@ else {
     a.style.display='block'; a.style.transform=`rotate(${qaShown.toFixed(3)}rad)`;
     const deg=qaShown*180/Math.PI, words=Math.abs(deg)<25?'straight ahead':Math.abs(deg)>155?'behind you':(deg>0?'to your right':'to your left')+(Math.abs(deg)<70?', a little ahead':Math.abs(deg)>110?', a little behind':'');
     if (a.getAttribute('aria-label')!==words) a.setAttribute('aria-label',words); }
-  function hpUI(){ $('hpRow').style.display=(rival&&rival.state==='fight')||foes.some(f=>f.state==='fight')||PHP.hp<PHP.max-.5?'flex':'none'; $('hpF').style.width=Math.max(0,PHP.hp/PHP.max*100)+'%'; }
+  function hpUI(){ $('hpRow').style.display=(rival&&rival.state==='fight')||foes.some(f=>f.state==='fight')||PHP.hp<PHP.max-.5?'flex':'none'; $('hpF').style.width=Math.max(0,PHP.hp/PHP.max*100)+'%'; $('hpT').textContent=Math.max(0,Math.ceil(PHP.hp))+' / '+Math.round(PHP.max); }
   function hurtFlash(){ sfx('hurt'); const h=$('hurt'); h.style.transition='none'; h.style.opacity=1; requestAnimationFrame(()=>{ h.style.transition='opacity .6s'; h.style.opacity=0; }); }
   const camYaw=()=>Math.atan2(camNow.look.x-camNow.pos.x,camNow.look.z-camNow.pos.z);   // from where the camera is actually looking, steady even when it tilts
 
   // ---------- the wild snake ----------
-  function startQuest(){
+  function startQuest(q){
     if (rival || bride || mate || mode!=='play' || !play) return;
     const hd=G.head; let x=0, z=0, best=-1e9;
+    if (q && q.bride){ x=q.bride.x; z=q.bride.z; best=0; } else {
     // neutral ground: far from every clan den (their snakes come out when you're near), off the pond, clear of rocks and trees;
     // a fair walk from where you are, but not across the whole yard
     const clanGap=(px,pz)=>Math.min(...CLANS.map(c=>Math.hypot(px-c.x,pz-c.z)-(c.wallOut||c.R)));
@@ -2538,18 +2549,22 @@ else {
       const gap=clanGap(px,pz), walk=Math.hypot(px-hd.x,pz-hd.z);
       const score=Math.min(gap,22)-Math.abs(walk-24)*.25;
       if (gap>14 && score>best){ best=score; x=px; z=pz; } }
-    if (best<-1e8){ const a=Math.atan2(-hd.z,-hd.x)+.3; x=Math.cos(a)*16; z=Math.sin(a)*16; }          // fallback: between home and the clans
+    if (best<-1e8){ const a=Math.atan2(-hd.z,-hd.x)+.3; x=Math.cos(a)*16; z=Math.sin(a)*16; } }        // fallback: between home and the clans
     // she waits curled up; he patrols round her. He's a little bigger and darker than you.
-    const bo=placeSnake(mateSpec(),snake.growth,x,z,Math.random()*6.283,true);
-    bride={...bo, spec:bo.sp, name:MATE_NAMES[Math.random()*MATE_NAMES.length|0], state:'wait', x, z, mouth:0};
+    const bo=placeSnake(q&&q.bride&&q.bride.spec?q.bride.spec:mateSpec(),snake.growth,x,z,Math.random()*6.283,true);
+    bride={...bo, spec:bo.sp, name:q&&q.bride?q.bride.name:MATE_NAMES[Math.random()*MATE_NAMES.length|0], state:'wait', x, z, mouth:0};
+    if (q && q.won){ G.quest='submit'; $('mateB').style.display='block';                            // you'd already won: she's waiting for you
+      toast(bride.name+' is still waiting for you. Follow the arrow, get close and tap ♥ Mate.',4200); saveGame(); return; }
     const rs=JSON.parse(JSON.stringify(spec)); for (const k in rs.colors) rs.colors[k]=shade(rs.colors[k],k==='belly'?.95:.82);
     const a=Math.random()*6.283, rx=x+Math.sin(a)*2.5, rz=z+Math.cos(a)*2.5;
-    const o=placeSnake(rs,Math.min(1,snake.growth+.08),rx,rz,a+Math.PI/2);
-    const nm=RIVAL_NAMES[Math.random()*RIVAL_NAMES.length|0];
+    const o=placeSnake(q&&q.rival&&q.rival.spec?q.rival.spec:rs,Math.min(1,snake.growth+.08),rx,rz,a+Math.PI/2);
+    const nm=q&&q.rival?q.rival.name:RIVAL_NAMES[Math.random()*RIVAL_NAMES.length|0];
     rival={...o, name:nm, isRival:true, state:'roam', hp:100, maxHp:100, t:0, turn:0, atk:2, phase:null, pt:0, side:1, mouth:0, x:rx, z:rz,
       cfg:{r:headR()*2.2, name:nm, lvl:0}, g:{position:{y:0}}, bar:null, poison:null};
     PHP.hp=PHP.max; G.quest='find';
-    toast('You\'re ready to mate. '+bride.name+' is out there, but a '+rivalWord()+' called '+nm+' is guarding '+mateHer()+'. Follow the arrow.',4600);
+    if (q) toast(bride.name+' is still out there, and '+nm+' is still guarding '+mateHer()+'. Follow the arrow.',4200);
+    else toast('You\'re ready to mate. '+bride.name+' is out there, but a '+rivalWord()+' called '+nm+' is guarding '+mateHer()+'. Follow the arrow.',4600);
+    saveGame();
   }
   function engage(){ const R=rival; R.state='fight'; R.atk=1.4; R.phase=null; G.quest='fight'; PHP.hp=PHP.max;
     toast(R.name+' rears up to drive you off. Beat '+rivalHim()+' to win '+bride.name+'! Strike to bite, keep moving to dodge.',4000); hpUI(); }
@@ -2560,7 +2575,7 @@ else {
     R.phase='back'; R.pt=0; R.atk=Math.max(R.atk,1.1);             // it flinches away
     if (R.hp<=0) submit();
   }
-  function submit(){ const R=rival; R.hp=0; R.state='flee'; R.flee=8; R.poison=null; R.phase=null; G.quest='submit'; setLock(null);
+  function submit(){ const R=rival; R.hp=0; R.state='flee'; R.flee=8; R.poison=null; R.phase=null; G.quest='submit'; setLock(null); setTimeout(saveGame,50);
     if (R.bar){ R.bar.remove(); R.bar=null; } hpUI();
     toast(R.name+' gives up and slithers away. '+bride.name+' is yours: get close and tap Mate. Tap ♥ Edit mate to change how '+mateShe()+' looks.',4600); $('mateB').style.display='block'; }
   function loseFight(){ const R=rival;
@@ -2624,9 +2639,12 @@ else {
   }
 
   // ---------- courting: side by side, bodies weaving together ----------
+  const MATE_REACH=3;                                                // metres from any part of her body
+  function mateDist(){ const R=bride; if (!R) return 1e9; const tr=R.P.trail, s=R.sn.group.scale.x; let b=Math.hypot(R.x-G.head.x,R.z-G.head.z);
+    for (let i=tr.length-1;i>=0;i-=2){ b=Math.min(b,Math.hypot(tr[i].x*s-G.head.x,tr[i].z*s-G.head.z)); } return b; }
   function startCourt(){
     const R=bride; if (!R || G.quest!=='submit') return;
-    if (Math.hypot(R.x-G.head.x,R.z-G.head.z)>headR()*16){ toast('Get closer to '+R.name+' first.',1800); return; }
+    const dd=mateDist(); if (dd>MATE_REACH){ toast('Get closer to '+R.name+' first ('+Math.round(dd)+' m away).',1800); return; }
     R.state='court'; court={t:0,heart:0}; G.court=true; G.quest='court'; $('mateB').style.display='none';
   }
   function courtStep(dt){
@@ -2726,7 +2744,8 @@ else {
     if (bride && !court){
       const d=Math.hypot(bride.x-G.head.x,bride.z-G.head.z), b=Math.atan2(bride.x-G.head.x,bride.z-G.head.z);
       const fighting=rival&&rival.state==='fight', won=G.quest==='submit';
-      const txt=fighting?'Beat '+rival.name+' to win '+bride.name:won?'Tap Mate near '+bride.name:'Find '+bride.name+' · '+Math.round(d)+' m';
+      const md=won?mateDist():0; const txt=fighting?'Beat '+rival.name+' to win '+bride.name:won?(md<=MATE_REACH?'Close enough: tap ♥ Mate!':'Go to '+bride.name+' · '+Math.round(md)+' m'):'Find '+bride.name+' · '+Math.round(d)+' m';
+      $('mateB').classList.toggle('ready',won&&md<=MATE_REACH);
       questUI(txt,fighting?null:-(b-camYaw()));
     } else if (court && bride) questUI('Courting '+bride.name);
     else if (eggW && !eggW.burst){
@@ -2753,7 +2772,7 @@ else {
     if (G.family.mate) spawnMate(G.family.mate.name,true,true,G.family.mate.spec);           // curled up in the nest beside you
     const t0h=play.trail[play.trail.length-1], sc=snake.group.scale.x, hx=t0h.x*sc, hz=t0h.z*sc;
     G.family.babies.forEach((b,i)=>{ const a=play.heading+2.4+i*.9; spawnBaby(b,hx+Math.sin(a)*(.6+i*.25),hz+Math.cos(a)*(.6+i*.25),true); });
-    if (G.level>=5 && !G.family.mate) setTimeout(startQuest,1500);
+    if (G.level>=5 && !G.family.mate) setTimeout(()=>startQuest(fam.q),1500);
   }
   $('mateB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); startCourt(); });
 
@@ -2768,7 +2787,7 @@ else {
       `<div class="row" style="margin-top:12px"><button class="chip" id="meRand">Surprise me</button><button class="chip" id="meReset">Match my colours</button></div>`;
     $('mateEd').hidden=false;
   }
-  function closeMateEd(){ if ($('mateEd').hidden) return; $('mateEd').hidden=true; G.menu=false; if (mate) G.family.mate={name:mate.name,spec:mate.spec}; saveGame(); }
+  function closeMateEd(){ if ($('mateEd').hidden) return; $('mateEd').hidden=true; G.menu=false; if (mate) G.family.mate={name:mate.name,spec:mate.spec}; saveGame(); }   // a bride's new look is saved with the quest
   function applyMate(){ const m=edTarget(); if (!m) return; clearTimeout(edT); edT=setTimeout(()=>m.sn.setSpec(m.spec),120); }   // repainting the skin is slow: wait for the slider to settle
   const ED_COL={meBase:'base',meBlot:'blot',meEdge:'edge',meStripe:'stripe',meBelly:'belly'};
   $('mateEd').addEventListener('input',e=>{ const m=edTarget(); if (!m) return; const id=e.target.id;
@@ -3110,6 +3129,8 @@ else {
       upg:Object.fromEntries(Object.keys(UPG).map(k=>[k,Math.round(num(o.upg&&o.upg[k],0,UPG[k].max,0))])),
       ruler:!!o.ruler, pos:o.pos&&Number.isFinite(+o.pos.x)?{x:num(o.pos.x,-WORLD_R,WORLD_R,0),z:num(o.pos.z,-WORLD_R,WORLD_R,0),h:num(o.pos.h,-99,99,0)}:null,
       raid:o.raid&&CLANS.some(c=>c.id===o.raid.den)&&CLANS.some(c=>c.id===o.raid.from)?{den:o.raid.den,from:o.raid.from,lvl:Math.round(num(o.raid.lvl,2,20,3)),left:num(o.raid.left,10,900,150)}:null,
+      q:o.q&&o.q.bride&&o.q.bride.name?{won:!!o.q.won, bride:{name:String(o.q.bride.name).slice(0,20),spec:cleanSpec(o.q.bride.spec),x:num(o.q.bride.x,-WORLD_R,WORLD_R,0),z:num(o.q.bride.z,-WORLD_R,WORLD_R,0)},
+        rival:o.q.rival&&o.q.rival.name?{name:String(o.q.rival.name).slice(0,20),spec:o.q.rival.spec?cleanSpec(o.q.rival.spec):null}:null}:null,
       savedAt:num(o.savedAt,0,9e15,0)};
   }
   function saveGame(){
@@ -3117,7 +3138,9 @@ else {
     const d={v:1, spec, name:name.trim(), sex, level:G.level, xp:G.xp, mate:G.family.mate, babies:G.family.babies, egg:G.family.egg||null,
       food:G.food||0, foodAt:G.foodAt||Date.now(), dens:G.dens||{}, upg:G.upg||{}, ruler:!!G.ruler,
       pos:play&&G.head?{x:+G.head.x.toFixed(2),z:+G.head.z.toFixed(2),h:+play.heading.toFixed(3)}:null,
-      raid:G.raid?{den:G.raid.den.id,from:G.raid.from.id,lvl:G.raid.lvl,left:Math.round(G.raid.left)}:null, savedAt:Date.now()};
+      raid:G.raid?{den:G.raid.den.id,from:G.raid.from.id,lvl:G.raid.lvl,left:Math.round(G.raid.left)}:null,
+      q:bride&&!mate?{won:G.quest==='submit'||G.quest==='court', bride:{name:bride.name,spec:bride.spec,x:+bride.x.toFixed(2),z:+bride.z.toFixed(2)},
+                     rival:rival&&rival.state!=='flee'?{name:rival.name,spec:rival.sp||null}:null}:null, savedAt:Date.now()};
     savedGame=cleanSave(d);
     try { localStorage.setItem(SAVE_KEY,JSON.stringify(d)); } catch(e){}
     writeCloud();
@@ -3177,7 +3200,7 @@ else {
       G.raid={den,from,lvl:d.raid.lvl,left:d.raid.left,spawned:false}; setTimeout(()=>toast('The raid on your '+den.name+' den is still on!',3200),3200); }
     paintFlags(); denUpgrades(); const gathered=accrue(); hudStash();
     if (gathered>=1) setTimeout(()=>toast('Your dens gathered '+Math.floor(gathered)+' stash while you were away.',3200),2600);
-    restoreFamily({mate:d.level>=5?d.mate:null, babies:d.babies||[], egg:d.egg||null});
+    restoreFamily({mate:d.level>=5?d.mate:null, babies:d.babies||[], egg:d.egg||null, q:d.level>=5&&!d.mate?d.q:null});
     toast('Welcome back, '+d.name+'!',2200);
     G.restoring=false; saveGame(); stage.scrollIntoView({behavior:'smooth',block:'start'});
   }
@@ -3235,7 +3258,11 @@ else {
       if (enemies.length) add(G.head.x,G.head.z,1.3);
       if (G.lock && !enemies.includes(G.lock)) add(G.lock.x,G.lock.z,G.lock.isRival?1.4:.8);
       for (const e of enemies.slice(0,2)){ add(e.x,e.z,1.4); const m=mid(e); add(m[0],m[1],1.3); }
-      fadeU.value.forEach((v,i)=>{ const p=pts[i]; if (p) v.set(p[0],p[1],p[2]); else v.z=0; }); }
+      fadeU.value.forEach((v,i)=>{ const p=pts[i]; if (p) v.set(p[0],p[1],p[2]); else v.z=0; });
+      // and keep a clear line of sight to your snake and to whoever you're fighting or locked onto
+      const k=snake.group.scale.x, see0=seeU.value[0], see1=seeU.value[1];
+      if (mode==='play'){ see0.set(G.head.x,G.head.y+.1*k,G.head.z,Math.max(.7,snake.rMe*k*5)); } else see0.w=0;
+      const tg=G.lock||enemies[0]; if (mode==='play' && tg){ see1.set(tg.x,baseH(tg.x,tg.z)+.15,tg.z,1.0); } else see1.w=0; }
     const headR=snake.rMe*snake.group.scale.x;
     killStep(dt); lockStep(dt); fxStep(dt);
     for (const p of [...prey]){
