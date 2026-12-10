@@ -2667,6 +2667,8 @@ else {
 // Shed feedback: posts to Web3Forms, which emails salvoserials@gmail.com.
 (function(){
    var btn=document.getElementById('fbSend'); if(!btn) return;
+   // inside Claude the page can't reach outside services, so the form only shows on the public site
+   if (window.claude && window.claude.use){ document.getElementById('fbCard').hidden=true; return; }
    btn.addEventListener('click', async function(){
     var msg=document.getElementById('fbMsg').value.trim(),
         st=document.getElementById('fbStatus');
