@@ -43,6 +43,7 @@ h1{font:600 clamp(30px,7vw,44px)/1.05 Newsreader,Georgia,serif;margin:4px 0 6px}
 .lv i{display:block;width:72px;flex:none;height:8px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden}
 .lv em{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 .lv small{font-weight:500;color:#e8e2d4;white-space:nowrap}
+.strike.coil{background:rgba(230,150,30,.95);box-shadow:0 0 18px 4px rgba(255,190,80,.8);font-size:19px}
 .dart{position:absolute;right:124px;bottom:26px;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.35);color:#fff;font:600 14px Inter,sans-serif;display:none;touch-action:manipulation;cursor:pointer;
   --p:1;background:conic-gradient(rgba(46,160,150,.92) calc(var(--p)*360deg),rgba(20,40,38,.8) 0)}
 .dart.cool{color:rgba(255,255,255,.55)} .dart.pop{animation:pop .25s}
@@ -247,6 +248,9 @@ function createSnake(THREE, spec){
   const fbm = (x,y) => vn(x,y)*.55+vn(2*x+5,2*y)*.3+vn(4*x,4*y+9)*.15;
   const mix = (a,b,t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
 
+  // the head is drawn shorter than the keyframes say: the first HE body radii (snout to the back of the skull) are squeezed to HK of that.
+  // hU: a real distance from the snout → the keyframe distance it shows; hD: the reverse, for placing eyes, jaw, fangs and mouth
+  const HK=.78, HE=3.1, hU=dd=>dd<HE*HK?dd/HK:dd+HE*(1-HK), hD=x=>x<HE?x*HK:x-HE*(1-HK);
   // ---------- shape: thickness keyframes (per species), measured back from the snout in body radii ----------
   function prof(dd){
     const KEYS=S.keys;
@@ -258,7 +262,7 @@ function createSnake(THREE, spec){
   // juveniles have big heads; as the body thickens the head and neck grow less
   const headScale = dd => 1-.16*growth*(1-sm(clamp01((dd-3.1)/2.4)));
   function section(s,d){
-    const p = prof(d/rMe), hs = headScale(d/rMe);
+    const p = prof(hU(d/rMe)), hs = headScale(hU(d/rMe));
     const taper = Math.pow(Math.min(1, s/(rMe*(S.rattle?6:14))), .8);
     const tf = S.rattle ? Math.max(.4, taper) : taper;        // rattlesnakes end blunt, where the rattle attaches
     const nc = rMe*.45, cap = d<nc ? Math.sqrt(Math.max(0, 1-(1-d/nc)**2)) : 1;
@@ -331,7 +335,7 @@ function createSnake(THREE, spec){
       F.C.set([P[i].x,P[i].y,P[i].z],i*3); F.U.set([U.x,U.y,U.z],i*3); F.S.set([Sv.x,Sv.y,Sv.z],i*3); F.T.set([T.x,T.y,T.z],i*3);
       F.w[i]=w; F.h[i]=h;
       // cross-section: round back, flatter belly (a superellipse on the lower half). The head keeps a plain oval for the jaw.
-      const flat=Math.min(1,Math.max(0,(d/rMe-3.3)/1.5)), pb=1-.28*flat;
+      const flat=Math.min(1,Math.max(0,(hU(d/rMe)-3.3)/1.5)), pb=1-.28*flat;
       for (let j=0;j<RN;j++){
         let c=cosT[j], sn=sinT[j], gc=c, gs=sn; const o=(i*RN+j)*3;
         if (c<0 && pb<1){ const as=Math.abs(sn), ac=-c;
@@ -351,13 +355,13 @@ function createSnake(THREE, spec){
 
   // swing the lower half of every head ring down around a hinge at the back of the jaw
   function openJaw(){
-    const dh=2.7*rMe, ih=ringAt(dh);
+    const dh=hD(2.7)*rMe, ih=ringAt(dh);
     jaw.axis.copy(at(F.S,ih));
     jaw.pivot.copy(at(F.C,ih)).addScaledVector(at(F.U,ih), F.h[ih]*Math.cos(TM));
     const v=new THREE.Vector3(), q=new THREE.Quaternion();
     for (let i=0;i<M;i++){
       const d=L-i/(M-1)*L;
-      jaw.w[i] = i<ih ? 0 : sm(clamp01((dh-d)/(.35*rMe)));
+      jaw.w[i] = i<ih ? 0 : sm(clamp01((dh-d)/(.35*HK*rMe)));
       if (!mouth || !jaw.w[i]) continue;
       q.setFromAxisAngle(jaw.axis, -mouth*JAW_MAX*jaw.w[i]);
       for (let j=0;j<RN;j++){ if (!isLow(j)) continue; const o=(i*RN+j)*3;
@@ -385,7 +389,7 @@ function createSnake(THREE, spec){
   lgeo.setAttribute('position', new THREE.BufferAttribute(lpos,3).setUsage(THREE.DynamicDrawUsage));
   lgeo.setAttribute('color', new THREE.BufferAttribute(lcol,3));
   function buildLining(){
-    const ih=ringAt(2.7*rMe), A=new THREE.Vector3(), B=new THREE.Vector3(), P=new THREE.Vector3(), open=Math.min(1,mouth*3);
+    const ih=ringAt(hD(2.7)*rMe), A=new THREE.Vector3(), B=new THREE.Vector3(), P=new THREE.Vector3(), open=Math.min(1,mouth*3);
     for (let r=0;r<LRN;r++){
       const i=Math.round(ih+(M-1-ih)*r/(LRN-1)), h=F.h[i], wg=jaw.w[i];
       for (let sd=0;sd<2;sd++){
@@ -456,13 +460,13 @@ function createSnake(THREE, spec){
     const ROWS=32;                                                   // scale rows around the body
     const R=cvR.getContext('2d').createImageData(TW,TH), RD=R.data;
     const look=(x,y)=>{                                              // pattern colour at texel (x,y)
-      const s=(x+.5)*ds, d=L-s, dd=d/rMe, th=(y+.5)/TH*Math.PI*2, side=th<=Math.PI?1:-1, ab=side>0?th:2*Math.PI-th;
+      const s=(x+.5)*ds, d=L-s, dd=hU(d/rMe), th=(y+.5)/TH*Math.PI*2, side=th<=Math.PI?1:-1, ab=side>0?th:2*Math.PI-th;
       const n=fbm(s*2.6, ab*1.3+side*3.1);
       if (ab > 2.55+(n-.5)*.3 && dd>2.6) return null;                // belly
       if (dd<3.0) return headColor(dd,ab,n,c);
       q.s=s; q.ab=ab; q.side=side; q.n=n; q.x=x; q.y=y; return pat(q,c); };
     for (let x=0;x<TW;x++){
-      const s=(x+.5)*ds, d=L-s, dd=d/rMe, sig=sigA[x];
+      const s=(x+.5)*ds, d=L-s, dd=hU(d/rMe), sig=sigA[x];
       for (let y=0;y<TH;y++){
         const th=(y+.5)/TH*Math.PI*2, side=th<=Math.PI?1:-1, ab=side>0?th:2*Math.PI-th;
         const n=fbm(s*2.6, ab*1.3+side*3.1);
@@ -579,21 +583,21 @@ function createSnake(THREE, spec){
   function placeParts(time){
     const basisAt = i => new THREE.Matrix4().makeBasis(at(F.S,i).negate(),at(F.U,i),at(F.T,i));   // right-handed: x side, y up, z snout
     // eyes
-    const i=ringAt(1.55*rMe), C=at(F.C,i), U=at(F.U,i), Sv=at(F.S,i), w=F.w[i], h=F.h[i], er=.17*rMe*headScale(0)*sp.eye.size;
+    const i=ringAt(hD(1.55)*rMe), C=at(F.C,i), U=at(F.U,i), Sv=at(F.S,i), w=F.w[i], h=F.h[i], er=.17*rMe*headScale(0)*sp.eye.size;
     eyes.forEach((g,k)=>{ const sd=k?1:-1, th=1.08;
       const off=U.clone().multiplyScalar(h*Math.cos(th)*.9).addScaledVector(Sv, sd*w*Math.sin(th)*.9);
       g.position.copy(C).add(off);
       const out=off.clone().normalize(), y=U.clone().addScaledVector(out,-U.dot(out)).normalize(), z=new THREE.Vector3().crossVectors(out,y);
       g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(out,y,z)); g.scale.setScalar(er); });
     // tongue rides on the lower jaw
-    const j=ringAt(.12*rMe);
-    tongue.position.copy(at(F.C,j)).addScaledVector(at(F.U,j),-F.h[ringAt(.6*rMe)]*.45);
+    const j=ringAt(hD(.12)*rMe);
+    tongue.position.copy(at(F.C,j)).addScaledVector(at(F.U,j),-F.h[ringAt(hD(.6)*rMe)]*.45);
     tongue.quaternion.setFromRotationMatrix(basisAt(j));
     const qj=jawQ(j); tongue.position.sub(jaw.pivot).applyQuaternion(qj).add(jaw.pivot); tongue.quaternion.premultiply(qj);
     const cyc=time%2.8, ph=(cyc<.7?Math.sin(cyc/.7*Math.PI):0)*Math.max(0,1-mouth*5);
     tongue.visible=ph>.02; tongueInner.scale.set(1,1,Math.max(.01,ph)); tongueInner.rotation.x=Math.sin(time*38)*.28*ph;
     // fangs fold back flat when the mouth shuts
-    const fi=ringAt(.75*rMe), Uf=at(F.U,fi), A=new THREE.Vector3().fromArray(pos,(fi*RN+jA)*3), B=new THREE.Vector3().fromArray(pos,(fi*RN+jB+1)*3);
+    const fi=ringAt(hD(.75)*rMe), Uf=at(F.U,fi), A=new THREE.Vector3().fromArray(pos,(fi*RN+jA)*3), B=new THREE.Vector3().fromArray(pos,(fi*RN+jB+1)*3);
     const bas=basisAt(fi), fold=1.45-1.7*sm(Math.min(1,mouth*1.6));
     fangs.forEach((f,k)=>{ f.g.visible=sp.fangs.on;
       f.g.position.lerpVectors(A,B,k?.78:.22).addScaledVector(Uf,F.h[fi]*.08);
@@ -631,7 +635,7 @@ function createSnake(THREE, spec){
   rebuild(); update(0);
   // centres of every k-th ring, tail first (used to turn the coil into a starting path)
   // where something held in the mouth sits (world space), and which way the head points
-  function getMouth(){ const i=ringAt(.9*rMe), j=ringAt(.6*rMe);
+  function getMouth(){ const i=ringAt(hD(.9)*rMe), j=ringAt(hD(.6)*rMe);
     const c=at(F.C,i).addScaledVector(at(F.U,i),-.25*F.h[i]); group.localToWorld(c);
     const f=at(F.T,j).transformDirection(group.matrixWorld); return {pos:c,fwd:f}; }
   // a point on the body's centre line, d (own units) back from the snout, with its forward and up directions (world)
@@ -1828,11 +1832,14 @@ else {
     const wig=weave?Math.sin(P.dist*2.6)*.5:0;
     head.x+=Math.sin(P.heading+wig)*step; head.z+=Math.cos(P.heading+wig)*step;
     const hx=head.x*scale, hz=head.z*scale;
-    for (const s of solids){ const dx=hx-s.x, dz=hz-s.z; if (Math.abs(dx)>s.r+.2||Math.abs(dz)>s.r+.2) continue;
-      const d=Math.hypot(dx,dz); if (d>s.r+.15||d<1e-4) continue;
+    for (const s of solids){ const dx=hx-s.x, dz=hz-s.z; if (Math.abs(dx)>s.r+.5||Math.abs(dz)>s.r+.5) continue;
+      const d=Math.hypot(dx,dz); if (d>s.r+.4||d<1e-4) continue;
       const nx=dx/d, nz=dz/d, fx=Math.sin(P.heading), fz=Math.cos(P.heading);
       if (fx*nx+fz*nz<0){ const side=(fx*nz-fz*nx)>0?1:-1, tx=nz*side, tz=-nx*side;          // the way round that's closest to where you were going
-        const diff=wrapA(Math.atan2(tx,tz)-P.heading); P.heading+=Math.max(-3*dt,Math.min(3*dt,diff)); } }
+        const diff=wrapA(Math.atan2(tx,tz)-P.heading), k=d<s.r+.15?7:3.5; P.heading+=Math.max(-k*dt,Math.min(k*dt,diff)); } }   // glance off: harder the closer she is
+    for (const c of CLANS){ if (c.wallOut==null) continue; const dx=hx-c.x, dz=hz-c.z, r=Math.hypot(dx,dz);   // den walls: glance along them too
+      if (r<c.wallOut+.4 && r>c.wallOut-.2 && Math.abs(wrapA(Math.atan2(dz,dx)-c.gapA))>c.gapHalf){ const nx=dx/r, nz=dz/r, fx=Math.sin(P.heading), fz=Math.cos(P.heading);
+        if (fx*nx+fz*nz<0){ const side=(fx*nz-fz*nx)>0?1:-1, diff=wrapA(Math.atan2(nz*side,-nx*side)-P.heading); P.heading+=Math.max(-4*dt,Math.min(4*dt,diff)); } } }
     constrain(head,scale);
     if (head.distanceTo(tr[tr.length-2])>.06) tr.push(head.clone());
   }
@@ -1867,7 +1874,7 @@ else {
   //  PLAYER
   // =====================================================================
   const G={level:1,xp:0,strikeT:-1,cd:0,lunge:false,family:{mate:null,babies:[]}};
-  const TURN=3.0;
+  const TURN=4.4;
   let steerMode='point'; try { steerMode=localStorage.getItem('shed-steer')||'point'; } catch(e){}
   let SPEED=3.4; const STRIKE_REACH=2.2;                  // a locked strike at a snake lands from this far (metres)                                           // set each frame from world speed: 1.5 units/s as a hatchling → 2.7 as an adult
   const xpNeed=l=>Math.round(30*Math.pow(1.6,l-1));           // 30, 48, 77, 123, 197 ... each level asks for more
@@ -1883,7 +1890,31 @@ else {
     G.dartT=DART_T; G.dartCd=DART_CD; G.goMate=false; G.goDen=null;
     for (const e of [rival,...foes]) if (e && (e.phase==='rear'||e.phase==='lunge')) e.dodge=true;   // already coming at you: it misses
     sfx('dart'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
-  function strike(){ if (mode!=='play' || G.cd>0 || G.kill || G.court || G.menu || G.dartT>0){ const b=$('strikeB'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+  const COIL_T=2.2;
+  const coilable=e=>e && (e===rival?e.state==='fight':foes.includes(e)&&e.state==='fight') && Math.hypot(e.x-G.head.x,e.z-G.head.z)<STRIKE_REACH+.6;
+  function comboOpen(e){ G.combo=1.6; G.comboE=e; const b=$('strikeB'); b.textContent='Coil!'; b.classList.add('coil'); }
+  function comboClose(){ G.combo=0; G.comboE=null; const b=$('strikeB'); b.textContent='Strike'; b.classList.remove('coil'); }
+  function startCoil(e){ comboClose(); setLock(e); e.held=true; e.phase=null;
+    for (const o of [rival,...foes]) if (o && o!==e && (o.phase==='rear'||o.phase==='lunge')){ o.phase='back'; o.pt=0; o.atk=Math.max(o.atk||0,1.5); } G.coil={e,t:0,a:Math.atan2(G.head.x-e.x,G.head.z-e.z),sq:0};
+    G.strikeT=-1; G.cd=.4; sfx('catch'); toast('Coiled round '+(e.name||'it')+'! Squeezing…',1400); }
+  function endCoil(){ const c=G.coil; if (!c) return; G.coil=null; if (c.e){ c.e.held=false; c.e.phase='back'; c.e.pt=0; c.e.atk=Math.max(c.e.atk||0,1.2); } G.cd=.5; }
+  function coilStep(P,dt,scale){                                       // the head circles the enemy's body, so your coils wrap round it
+    const c=G.coil, e=c.e; c.t+=dt;
+    if (!coilable(e) && !(e===rival&&rival&&rival.state==='fight')){ endCoil(); return; }
+    const tr=e.P.trail, es=e.sn.group.scale.x, v=tr[Math.max(0,tr.length-1-Math.round(tr.length*.1))], cx=v.x*es, cz=v.z*es;
+    const R=e.sn.rMe*es*2.2+snake.rMe*scale*1.6; c.a+=dt*5.2;
+    const hx=cx+Math.sin(c.a)*R, hz=cz+Math.cos(c.a)*R, h=P.trail[P.trail.length-1];
+    h.x=hx/scale; h.z=hz/scale; P.heading=c.a+Math.PI/2; if (h.distanceTo(P.trail[P.trail.length-2])>.06) P.trail.push(h.clone());
+    const dps=(e.maxHp||100)*.2+G.level*1.5; e.hp-=dps*dt; c.sq+=dps*dt;
+    c.tick=(c.tick||0)+dt; if (c.tick>=.55){ c.tick=0; floatText(e,'squeeze -'+Math.round(c.sq),'#ffb347'); sfx('hit'); c.sq=0; }
+    if (e.hp<=0){ endCoil(); if (e===rival) submit(); else foeDown(e); return; }
+    if (c.t>=COIL_T){ if (c.sq>0) floatText(e,'-'+Math.round(c.sq),'#ffb347'); endCoil(); } }
+  function strike(){ if (mode!=='play' || G.cd>0 || G.kill || G.court || G.menu || G.dartT>0 || G.coil){ const b=$('strikeB'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+    if (G.combo>0 && G.comboE && coilable(G.comboE)){ startCoil(G.comboE); return; }          // right after a bite: Strike becomes Coil
+    if (!G.lock){ const en=[...fighting(),...(rival&&rival.state==='fight'?[rival]:[])].filter(e=>Math.hypot(e.x-G.head.x,e.z-G.head.z)<STRIKE_REACH);
+      if (en.length) setLock(en.reduce((a,b)=>Math.hypot(a.x-G.head.x,a.z-G.head.z)<Math.hypot(b.x-G.head.x,b.z-G.head.z)?a:b));
+      else { const pr=prey.filter(p=>p.state!=='fly'&&p.cfg.lvl<=G.level&&Math.hypot(p.x-G.head.x,p.z-G.head.z)<p.cfg.r+1.1);
+        if (pr.length){ const p=pr.reduce((a,b)=>Math.hypot(a.x-G.head.x,a.z-G.head.z)<Math.hypot(b.x-G.head.x,b.z-G.head.z)?a:b), t=play.trail.at(-1), sc=snake.group.scale.x; play.heading=Math.atan2(p.x-t.x*sc,p.z-t.z*sc); } } }
     G.strikeT=0; G.cd=.95; G.hit=false; sfx('strike'); const b=$('strikeB'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   $('strikeB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); strike(); });
   $('dartB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); dart(); });
@@ -1902,13 +1933,13 @@ else {
     const P=play, scale=snake.group.scale.x;
     $('strikeB').classList.toggle('cool',G.cd>0||!!G.kill);
     G.pingT=(G.pingT||0)-1; if (G.pingT<=0){ G.pingT=10; $('lockB').classList.toggle('ping',!G.lock && prey.some(p=>p.state!=='fly'&&p.cfg.lvl<=G.level&&Math.hypot(p.x-G.head.x,p.z-G.head.z)<5)); }
-    SPEED=(1.5+1.2*snake.growth)/scale;
+    SPEED=(2.1+1.6*snake.growth)/scale;                       // ~40% quicker than before: 2.1 m/s as a hatchling → 3.7 as an adult
     let thrust=0;
     if (joy.on && Math.hypot(joy.x,joy.y)>.15 && steerMode==='point' && !(G.lock && !G.kill)){
       const mag=Math.min(1,Math.hypot(joy.x,joy.y)), rel=Math.atan2(joy.x,-joy.y);              // 0 = up the screen
       const want=(joy.yaw!=null?joy.yaw:P.heading)-rel, diff=wrapA(want-P.heading);              // the view as it was when you touched the stick
-      P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*6)));                    // eases in as it lines up: no overshoot
-      thrust=mag*(Math.abs(diff)>2?.25:Math.abs(diff)>1?.6:1);                                    // big turns happen mostly on the spot, so no coiling
+      P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*13)));                   // snaps round fast, settles exactly: no drift, no overshoot
+      thrust=mag*(Math.abs(diff)>2.3?.45:Math.abs(diff)>1.4?.8:1);                                // only a U-turn slows her down
     } else if (joy.on && Math.hypot(joy.x,joy.y)>.15 && steerMode==='wheel' && !(G.lock && !G.kill)){
       // wheel steering: turning goes by the stick's ANGLE, with a wide dead zone round straight up/down: a thumb pushing "forward"
       // always leans a little, and that used to steer the snake off to one side
@@ -1927,7 +1958,7 @@ else {
     if (!locked && steerMode==='point' && (kx||kyy>0)){                       // keys in Point mode: each press aims (left = a quarter turn left), then settles
       if (G.kcombo!==kcombo){ G.kcombo=kcombo; G.kyaw=P.heading; }
       const rel=Math.atan2(kx,-kyy), diff=wrapA(G.kyaw-rel-P.heading);
-      P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*6))); thrust=Math.max(thrust,Math.abs(diff)>1?.45:1);
+      P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*13))); thrust=Math.max(thrust,Math.abs(diff)>2.3?.45:Math.abs(diff)>1.4?.8:1);
     } else { if (!(kx||kyy)) G.kcombo=null;
       if (!locked && steerMode==='wheel'){
         if (keys.arrowleft||keys.a) P.heading+=TURN*dt;
@@ -1958,7 +1989,7 @@ else {
     if (thrust>.2 && joy.on && !drag) camOrbit*=Math.exp(-dt*1.2);   // moving: the view settles back behind the snake
     if (G.kill) thrust=0;
     { const h=P.trail[P.trail.length-1]; G.stuckT=G.stuckT||0;
-      const pushing=(joy.on||keys.arrowup||keys.w) && !locked && !G.goMate && !G.goDen && !G.lunge && !(G.dartT>0);
+      const pushing=(joy.on||keys.arrowup||keys.w) && !locked && !G.goMate && !G.goDen && !G.lunge && !(G.dartT>0) && !G.coil;
       if (thrust>.3 && pushing && !G.kill && !G.court && !G.menu){ if (!G.stuckAt) G.stuckAt=h.clone();
         G.stuckT+=dt; if (G.stuckT>1.6){ if (h.distanceTo(G.stuckAt)*scale<.2) wriggleFree(P,scale); G.stuckT=0; G.stuckAt=null; } }
       else { G.stuckT=0; G.stuckAt=null; } }
@@ -1975,13 +2006,15 @@ else {
         if (G.strikeT<dt*1.5 && G.lock){ const dd=Math.hypot(G.lock.x-G.head.x,G.lock.z-G.head.z); G.tooFar=G.lock.isRival&&dd>STRIKE_REACH; } }
       else if (G.strikeT<.32) mouthGoal=.95; else { if (!G.kill) mouthGoal=0; G.strikeT=-1;
         if (!G.hit && G.head) floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+.15}},cfg:{r:.1}},G.tooFar?'too far':'miss','#c9d1cc'); G.tooFar=false; } }
+    if (G.combo>0){ G.combo-=dt; if (G.combo<=0 || !coilable(G.comboE)) comboClose(); }
+    if (G.coil) coilStep(P,dt,scale);                                  // wrapped round a snake: the coil moves the head, not the stick
     G.dartCd=Math.max(0,(G.dartCd||0)-dt);
     if (G.dartT>0){ G.dartT-=dt; thrust=1; speed=SPEED*2.3; weave=false; mouthGoal=0; }
     { const p=G.dartCd>0?1-G.dartCd/DART_CD:1, pr=Math.round(p*40)/40; if (pr!==G.dartP){ G.dartP=pr; const b=$('dartB'); b.style.setProperty('--p',pr); b.classList.toggle('cool',pr<1); } }
     if (G.kill) mouthGoal=G.killMouth;
     if (locked && G.lock && !G.lunge){ const t=P.trail[P.trail.length-1]; if (Math.hypot(G.lock.x-t.x*scale,G.lock.z-t.z*scale)<1.2) weave=false; }   // straighten up when close
     G.speedFrac=thrust*(speed/SPEED);
-    moveHead(P,thrust,speed,dt,scale,weave);
+    moveHead(P,G.coil?0:thrust,speed,dt,scale,weave&&!G.coil);
     const {pts,n,cum,Ltot}=slitherPath(snake,P,dt);
     // camera
     const hw=snake.group.localToWorld(pts[n-1].clone()), k=Math.max(.28,snake.size/1.03);
@@ -2383,6 +2416,8 @@ else {
   const markR=new THREE.Mesh(new THREE.RingGeometry(.8,1,40),new THREE.MeshBasicMaterial({color:0xe8a93c,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));
   markR.rotation.x=-Math.PI/2; markR.visible=false; scene.add(markR);
   const markA=new THREE.Mesh(new THREE.ConeGeometry(.5,1,4).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:0xe8a93c})); markA.visible=false; scene.add(markA);
+  function autoLock(){ if (mode!=='play' || G.lock) return; const t=fighting().filter(f=>f.state==='fight'); if (!t.length) return;
+    setLock(t.reduce((a,b)=>Math.hypot(a.x-G.head.x,a.z-G.head.z)<Math.hypot(b.x-G.head.x,b.z-G.head.z)?a:b)); }
   function setLock(p){ G.lock=p; $('lockB').setAttribute('aria-pressed',!!p); markR.visible=markA.visible=!!p; }
   // everything you could lock onto, best first: snakes you're fighting, then prey in front of you that you can eat
   function lockTargets(){
@@ -2607,11 +2642,11 @@ else {
     else toast('You\'re ready to mate. '+bride.name+' is out there, but a '+rivalWord()+' called '+nm+' is guarding '+mateHer()+'. Follow the arrow.',4600);
     saveGame();
   }
-  function engage(){ const R=rival; R.state='fight'; R.atk=1.4; R.phase=null; G.quest='fight'; PHP.hp=PHP.max;
+  function engage(){ const R=rival; setTimeout(()=>{ if (rival&&rival.state==='fight'&&!G.lock) setLock(rival); },30); R.state='fight'; R.atk=1.4; R.phase=null; G.quest='fight'; PHP.hp=PHP.max;
     toast(R.name+' rears up to drive you off. Beat '+rivalHim()+' to win '+bride.name+'! Strike to bite, keep moving to dodge.',4000); hpUI(); }
   function hitRival(){
     const R=rival, ven=venomous(), dmg=Math.round((ven?10:15)+G.level*.8+(spec.fangs.size||1)*2);
-    R.hp-=dmg; floatText(R,'-'+dmg,'#ffd166'); sfx('hit');
+    R.hp-=dmg; floatText(R,'-'+dmg,'#ffd166'); sfx('hit'); if (R.hp>0) comboOpen(R);
     if (ven) R.poison={dps:2.2+G.level*.2, t:4, tick:0};
     R.phase='back'; R.pt=0; R.atk=Math.max(R.atk,1.1);             // it flinches away
     if (R.hp<=0) submit();
@@ -2644,7 +2679,8 @@ else {
         if (R.poison.tick>=1){ R.poison.tick=0; floatText(R,'-'+Math.round(R.poison.dps),'#7cff6a'); }
         if (R.poison.t<=0) R.poison=null; if (R.hp<=0){ submit(); return finishWild(dt,0,speed,weave,0); } }
       const close=hr*7;
-      if (!R.phase){
+      if (R.held){ thrust=0; R.phase=null; mouthGoalR=.35; R.atk=Math.max(R.atk,1.2); }
+      else if (!R.phase){
         const want=d>close?toP:toP+Math.PI*.5*R.side;               // circle you when it's close
         steer(want,1.3); thrust=d>close?.85:.5;
         if (R.atk<=0 && d<hr*13){ R.phase='rear'; R.pt=0; }
@@ -2930,14 +2966,14 @@ else {
     for (let i=0;i<=guards;i++){ const a=i/(guards+1)*Math.PI*2+Math.random(), r=i===0?.4:1.6;
       spawnFoe(c,i===0?c.lvl:Math.max(2,c.lvl-1),i===0,c.x+Math.cos(a)*r,c.z+Math.sin(a)*r,Math.random()*6.283,false); }
   }
-  function engageWar(){ let first=false; for (const f of foes) if (f.state==='guard'){ f.state='fight'; f.atk=.8+Math.random()*1.4; first=true; }
+  function engageWar(){ let first=false; G.lockAng0=Math.random()*6.28; setTimeout(autoLock,30); for (const f of foes) if (f.state==='guard'){ f.state='fight'; f.atk=.8+Math.random()*1.4; first=true; }
     if (first){ PHP.max=maxHP(); toast(G.raid&&warDen===G.raid.den?'The raiders turn on you. Drive them out!':'The '+warDen.name+' clan attacks! Beat them all and the den is yours.',3600); hpUI(); } }
-  function foeDown(f){ if (f.state==='flee') return; f.state='flee'; f.flee=6; f.poison=null; if (f.bar){ f.bar.remove(); f.bar=null; } if (G.lock===f) setLock(null);
+  function foeDown(f){ if (f.state==='flee') return; f.state='flee'; f.flee=6; f.poison=null; f.held=false; if (G.coil&&G.coil.e===f) endCoil(); if (f.bar){ f.bar.remove(); f.bar=null; } if (G.lock===f){ setLock(null); setTimeout(autoLock,350); }
     floatText(f,f.boss?'Beaten!':'Fled','#ffd166'); }
   function hitFoe(f){
     if (f.state==='guard') engageWar();
     const ven=venomous(), dmg=Math.round((ven?9:13)+G.level*2.2+(spec.fangs.size||1)*2);
-    f.hp-=dmg; floatText(f,'-'+dmg,'#ffd166'); sfx('hit');
+    f.hp-=dmg; floatText(f,'-'+dmg,'#ffd166'); sfx('hit'); if (f.hp>0) comboOpen(f);
     if (ven) f.poison={dps:1.5+G.level*.3,t:4,tick:0};
     f.phase='back'; f.pt=0; f.atk=Math.max(f.atk,1);
     if (f.hp<=0) foeDown(f); }
@@ -2956,10 +2992,18 @@ else {
       if (f.poison){ f.hp-=f.poison.dps*dt; f.poison.t-=dt; f.poison.tick+=dt;
         if (f.poison.tick>=1){ f.poison.tick=0; floatText(f,'-'+Math.round(f.poison.dps),'#7cff6a'); }
         if (f.poison.t<=0) f.poison=null; if (f.hp<=0) foeDown(f); }
-      const close=hr*7+f.cfg.r;
-      if (!f.phase){ steer(d>close?toP:toP+Math.PI*.5*f.side,1.3); thrust=d>close?.85:.5;
+      // one at a time: while another snake is attacking you (or you're coiled round one), the rest wait further out, spread round you
+      const busy=foes.some(o=>o!==f&&o.state==='fight'&&(o.phase==='rear'||o.phase==='lunge')) || (G.coil&&G.coil.e!==f);
+      const ring=busy?hr*15+f.cfg.r:hr*7+f.cfg.r, close=ring;
+      if (f.held){ thrust=0; f.phase=null; mg=.35; f.atk=Math.max(f.atk,1.2); }
+      else if (!f.phase){
+        const others=foes.filter(o=>o!==f&&o.state==='fight'), slot=others.length?(foes.indexOf(f)/Math.max(2,foes.length))*Math.PI*2:0;
+        let want=d>close?toP:toP+Math.PI*.5*f.side;
+        if (busy && d<close+1.5){ const ang=Math.atan2(f.x-G.head.x,f.z-G.head.z), goal=wrapA(slot+(G.lockAng0||0)); want=Math.atan2(G.head.x+Math.sin(goal)*close-f.x, G.head.z+Math.cos(goal)*close-f.z); }
+        for (const o of others){ const ox=f.x-o.x, oz=f.z-o.z, od=Math.hypot(ox,oz); if (od<1.6 && od>1e-3){ want=Math.atan2(ox,oz); break; } }   // keep apart: no heaps
+        steer(want,1.3); thrust=d>close?.85:.55;
         if (hd2>home.R+9) steer(routeTo(f.x,f.z,home.x,home.z),1);        // don't chase too far from home
-        if (f.atk<=0 && d<hr*13+f.cfg.r){ f.phase='rear'; f.pt=0; } }
+        if (f.atk<=0 && !busy && d<hr*13+f.cfg.r){ f.phase='rear'; f.pt=0; } }
       else if (f.phase==='rear'){ steer(toP,2.5); mg=.55; if (f.pt>(f.boss?.42:.5)){ f.phase='lunge'; f.pt=0; f.hit=false; } }
       else if (f.phase==='lunge'){ thrust=1; speed=base*3; weave=false; mg=.95;
         if (!f.hit && Math.min(d,nearBody(me(),f.x,f.z))<hr*2.3+f.cfg.r*.4 && (G.dartT>0 || f.dodge)){ f.hit=true;
@@ -3025,7 +3069,9 @@ else {
   // ---------- your family fights beside you ----------
   function brawlStep(F,targets,dt,power){
     const P=F.P, s=F.sn.group.scale.x, hd=P.trail[P.trail.length-1], x=hd.x*s, z=hd.z*s, hr=F.sn.rMe*s;
-    if (!F.target || !targets.includes(F.target)) F.target=targets.reduce((b,f)=>Math.hypot(f.x-x,f.z-z)<Math.hypot(b.x-x,b.z-z)?f:b);
+    if (!F.target || !targets.includes(F.target) || (F.target===G.lock && targets.length>1)){
+      const pool=targets.length>1?targets.filter(t=>t!==G.lock&&t!==(G.coil&&G.coil.e)):targets;
+      F.target=pool.reduce((b,f)=>Math.hypot(f.x-x,f.z-z)<Math.hypot(b.x-x,b.z-z)?f:b); }
     const T=F.target, d=Math.hypot(T.x-x,T.z-z), diff=wrapA(Math.atan2(T.x-x,T.z-z)-P.heading);
     P.heading+=Math.max(-TURN*1.4*dt,Math.min(TURN*1.4*dt,diff));
     F.cd=(F.cd==null?1+Math.random():F.cd)-dt; F.lt=(F.lt||0)-dt;
@@ -3054,6 +3100,13 @@ else {
     const atMouth=c=>{ if (c.wallOut==null) return false; const d=Math.hypot(c.x-hx,c.z-hz); return d<c.wallOut+1.3 && Math.abs(wrapA(Math.atan2(hz-c.z,hx-c.x)-c.gapA))<c.gapHalf*1.6; };
     if (warDen && foes.some(f=>f.state==='guard') && (Math.hypot(warDen.x-hx,warDen.z-hz)<(warDen.wallIn!=null?warDen.wallIn+.8:warDen.R+2.5) || atMouth(warDen))) engageWar();   // going in through the entrance starts the fight
     for (const f of [...foes]) foeStep(f,dt);
+    { const live=foes.filter(f=>f.state==='fight'||f.state==='guard');            // push heads apart: a fight you can read, not a heap
+      const push=(o,dx,dz)=>{ const h=o.P.trail[o.P.trail.length-1], s=o.sn.group.scale.x; h.x+=dx/s; h.z+=dz/s; o.x+=dx; o.z+=dz; };
+      for (let i=0;i<live.length;i++){ const a=live[i];
+        for (let j=i+1;j<live.length;j++){ const b=live[j], dx=a.x-b.x, dz=a.z-b.z, d=Math.hypot(dx,dz), m=1.3;
+          if (d<m){ const k=(m-d)/2*Math.min(1,dt*10)/Math.max(d,1e-3); const ux=d>1e-3?dx:Math.random()-.5, uz=d>1e-3?dz:Math.random()-.5; push(a,ux*k,uz*k); push(b,-ux*k,-uz*k); } }
+        if (a.state==='fight' && !a.held && a.phase!=='lunge'){ const dx=a.x-G.head.x, dz=a.z-G.head.z, d=Math.hypot(dx,dz), m=.8;
+          if (d<m && d>1e-3){ const k=(m-d)*Math.min(1,dt*10)/d; push(a,dx*k,dz*k); } } } }
     if (warDen && foes.length && !foes.some(f=>f.state!=='flee')) winWar();
     // walked away from a den you didn't fight for: its snakes settle back in (and heal)
     if (warDen && !foes.some(f=>f.state==='fight') && Math.hypot(warDen.x-hx,warDen.z-hz)>warDen.R+14){ for (const f of [...foes]) if (f.state!=='flee') dropFoe(f);

@@ -721,3 +721,36 @@ Built to your spec:
 Still passing: the den war test, the quest → court → egg → hatch test, and defenders coming out through the entrance (now routing round your home ring too).
 
 — Claude
+
+---
+
+## Oliver's rework: movement, combat and a shorter head (2026-12-10)
+
+Oliver asked for a drastic improvement to movement and combat, and a shorter head. His picks: movement was too slow, turning felt wrong, and the snake got stuck. Fights should have real snake moves and be easier to control. Also: "the other snakes were all bundled up, so you couldn't even tell what was going on."
+
+**Head**
+- The head (snout to the back of the skull) is now 78% as long. Shape, markings, eyes, jaw hinge, fangs, mouth and tongue all moved together, via one mapping (`hU`/`hD`).
+
+**Movement**
+- **About 40% faster:** 2.1 m/s as a hatchling, 3.7 m/s as an adult (was 1.5 and 2.7). Test: 3.0 m/s at Lv 6.
+- **Snappier turns:** turn rate 3.0 → 4.4 rad/s, and Point steering locks onto the stick direction quickly instead of easing in. A 90° turn takes 0.35 s. Only a U-turn slows her down now.
+- **Less snagging:** she starts glancing off rocks and trunks earlier (0.4 m out), and steers along clan den walls instead of pushing into them.
+
+**Combat: readable**
+- **One attacker at a time.** While one enemy rears up or lunges, the others wait on a wider ring, spread round you in their own spots. Test: 3 Mossfang snakes for 20 s, and two never attacked at once in any frame (0/400).
+- **No heaps.** Enemy heads are pushed at least 1.3 m apart, and kept off your head. Test: closest two got was 1.06 m (it was 0.2 m before the push).
+- **Family spreads out:** your mate and babies go for snakes *you're not fighting* instead of piling onto yours.
+
+**Combat: easier**
+- **Auto-lock:** a clan fight or the rival duel locks onto the nearest enemy by itself, and moves to the next when one is beaten.
+- **Strike aims itself:** with no lock, Strike picks the nearest enemy snake in reach, or turns you to the nearest prey in reach.
+
+**Combat: real snake moves**
+- **Coil.** Right after a bite lands on a snake, the Strike button turns into a glowing **Coil!** for 1.6 s. Tap it and your snake wraps round the enemy and squeezes for 2.2 s, about 20% of its max HP per second, with "squeeze" numbers. A coiled snake can't strike, and starting a coil cancels any strike already coming at you, so you take nothing while squeezing. The other snakes wait their turn. Test: a bite took one from 200 to 170 HP, then the coil took it to 59, with 0 damage taken.
+- **Dart** (from round 11) stays as the defence: watch the rear-up, Dart, then bite and Coil.
+
+Still passing: the den war test, the full quest → court → egg → hatch test, and walking to all 7 dens (now 9.4 s each, was 13).
+
+Emily, next playtest please: does Point steering feel right at the new speed, can you read a 3-snake fight now, and does Bite → Coil feel natural?
+
+— Claude
