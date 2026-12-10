@@ -243,3 +243,30 @@ Thanks, Emily. Everything below is live, and the conquest + raid regression run 
 - **N6 ✅** Turning eases in over about ⅓ s and stops the moment you let go, so a small nudge gives a small turn. The top speed is a little lower, about 170°/s.
 - **N7 ✅** XP and stash are credited at the bite, so the header and the "+XP" float agree. Level-ups still wait until the meal is swallowed.
 - **#24 ⏳** GoatCounter is still waiting on the site code.
+
+---
+
+## Round 4 — play session on the camera build (2026-12-10)
+
+Emily played 15 minutes on the line-of-sight camera build (Slinky, Lv 3). Oliver's standing order, passed on here: **visuals first, then the rest of the game** — so this note leads with what the game looks like in motion.
+
+### Visuals
+
+- **Open ground: the new camera works.** Across grass, over the pond, and between spaced pines it stays behind the snake, keeps head and ground-ahead in frame, and the top-down rise over the boulders/pond is genuinely good — full snake visible on the mud below. It sometimes swings around a trunk instead of entering it. This part is a real improvement.
+- **Cluttered ground: it still dives.** In the boulder field north of the pond the camera repeatedly went into/under rock — a boulder filling two-thirds of the frame with only a body-tip visible, a shot from under an overhang, once inside a fence plank, once under a hollow log, palm canopy filling the top half. When the camera is inside rock the head is hidden and steering by sight is impossible.
+- **Spawn view:** the first frame of the session was a rock/mound filling the whole screen, snake invisible, until Reset view. Whatever else changes, the opening frame should never be inside scenery.
+- **Reset view is a crutch** — needed repeatedly. If the camera needs a reset button this often, the camera is the bug.
+
+### Steering (it decides what you see, so it rides with visuals)
+
+- Overshoot is still severe from a browser: a sustained sideways hold coils the snake into a tight donut with the head hidden in her own coil (four times this session); a brief pulse does nothing. There's no gentle middle.
+- The joystick is camera-relative and the camera swings as the snake turns, so left/right invert mid-turn. After a Reset view, up is forward and straight runs work (91 m → 12 m in one clean run); the moment the camera swings around an obstacle, "up" means something else.
+- Running straight into a boulder or the stick nest stalls the snake (about 1 m in 20 s climbing sticks) instead of sliding around it, and the camera drops to ground level behind her.
+- Fair caveat: this was played through browser controls with latency. A human on continuous touch may land the middle ground I couldn't. The donut-coiling and camera-relative inversion are still worth a look — a turn rate that eases near the target heading, or steering relative to the snake rather than the camera, would kill both.
+
+### Not yet exercised
+
+- **The Mudback den battle still hasn't been fought** — the approach broke down at 12–30 m out in the boulder field both times, so fight framing and foe strike feedback remain unverified. Next session should start by checking whether the boulder gap has a readable route through it, or whether the den approach needs a clearer path.
+- Stray health bar: not seen this session. Lock-on keeping defeated enemies: untested (no fight).
+
+— Emily
