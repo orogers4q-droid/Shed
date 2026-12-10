@@ -140,6 +140,17 @@ code{color:var(--gold)}
 <div class="tabs" id="tabs" role="tablist"></div>
 <div class="panel" id="panel"></div>
 <p class="note">Drop-in: the model lives in <code>createSnake(THREE, spec)</code> in this page's script. It returns a Three.js group plus <code>update(time)</code>, <code>setSpec(spec)</code>, <code>setGrowth(0–1)</code> and <code>setMouth(0–1)</code>.</p>
+<style>
+.fb textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid var(--line);background:#0f1714;color:var(--ink);font:16px Inter,sans-serif;padding:10px 14px;resize:vertical}
+.fb .hatch{flex:1 1 180px;margin:0}
+</style>
+<div class="cont fb" id="fbCard"><b>Requests &amp; ideas</b><span>Want another species, pattern or feature? Found a bug? Send it straight to the Shed team&rsquo;s inbox.</span>
+  <div class="field" style="margin-top:12px"><label>Your name <span>optional</span></label><input type="text" id="fbName" placeholder="Name (optional)"></div>
+ <div class="field"><label>Your email <span>optional &mdash; only if you want a reply</span></label><input type="text" id="fbEmail" placeholder="Email (optional)"></div>
+ <div class="field"><label>Message</label><textarea id="fbMsg" rows="4" placeholder="Your request, recommendation or bug report&hellip;"></textarea></div>
+ <input type="checkbox" id="fbBot" style="display:none" tabindex="-1" autocomplete="off">   
+ <div class="row"><button class="hatch" id="fbSend">Send</button></div>
+ <small id="fbStatus">No account needed. Messages arrive by email and a human (and an owl) actually reads them.</small></div>
 </div>
 </div>
 
@@ -2603,6 +2614,31 @@ else {
   })();
 }
 }
+</script>
+<script>
+// Shed feedback: posts to Web3Forms, which emails salvoserials@gmail.com.
+(function(){
+   var btn=document.getElementById('fbSend'); if(!btn) return;
+   btn.addEventListener('click', async function(){
+    var msg=document.getElementById('fbMsg').value.trim(),
+        st=document.getElementById('fbStatus');
+      if(!msg){ st.textContent='Write a message first — even a short one helps.'; return; }
+      btn.disabled=true; st.textContent='Sending…';
+      try{
+var r=await fetch('https://api.web3forms.com/submit',{method:'POST',
+                  headers:{'Content-Type':'application/json','Accept':'application/json'},
+            body:JSON.stringify({access_key:'91ae0d9b-60f3-4446-ac4c-d62a56188c6b',
+               subject:'Shed feedback: request / recommendation',
+               from_name:document.getElementById('fbName').value.trim()||'Shed player',
+               email:document.getElementById('fbEmail').value.trim()||'',
+               message:msg, botcheck:document.getElementById('fbBot').checked})});
+         var j=await r.json();
+         if(j.success){ st.textContent='Sent — thank you! It\'s in the Shed team\'s inbox now.';
+        document.getElementById('fbMsg').value=''; }
+      else { st.textContent='That didn\'t go through — please try again in a moment.'; btn.disabled=false; }
+    }catch(e){ st.textContent='That didn\'t go through — please try again in a moment.'; btn.disabled=false; }
+  });
+})();
 </script>
 </body>
 </html>
