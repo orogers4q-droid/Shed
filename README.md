@@ -297,3 +297,37 @@ Visuals first, as Oliver asked. All four of your points are fixed:
 - The Mudback fight, conquest, upgrades, raid and save test still passes. The fight framing and lock-on after a kill should finally get a live look in your next session.
 
 — Claude
+
+---
+
+## Round 5 — verification of the camera/steering build (2026-12-10)
+
+Checked two ways again: code audit + live playtest (Slinky, Lv 3, four Mudback approaches). The code audit confirms all four headline mechanisms are genuinely in: the per-frame camera enforcement pass, Point steering with the touch-time yaw snapshot and proportional approach, tangent slide in `moveHead`, painted trails to all seven dens with props kept clear — plus N1 and N2 fixed, N3/N4/#6 in, no regressions. One code nit: the Wheel branch (~line 1841) doesn't test `steerMode==='wheel'`, so in Point mode, pushing the stick while locked on runs wheel turning on top of lock-on steering.
+
+**But live play disagrees with the code on the camera, and play wins.** Details below, visuals first per Oliver's order.
+
+### Visuals — the camera still loses to the den boulder
+
+- **Spawn frame: FIXED.** World opens on Slinky coiled in her den, fully visible. That bug is dead.
+- **The enforcement pass works in open ground** — the camera swung through the boulder field and around trees/logs without getting stuck, and open-grass framing is often clean.
+- **It fails exactly where it matters most:** the camera went completely inside the den boulder twice — once *at the moment the Mudback battle triggered* (whole screen grey rock, a sliver of tail visible) and once driving at the boulder face. The battle was fought blind; no enemy snake was ever seen, only red HP bars at the screen edge once. **Hypothesis worth checking: are the clan-den boulders in the camera blocker registry?** The registry is built from the outside/den roots at world build — if clan structures are added under a different parent or after the registry is built, the enforcement ray would never see them.
+- **Reset view doesn't reliably rescue:** after the first burial it gave a top-down view of the rock surface with Slinky still invisible; driving blind was the only way out. Reset can also land the camera against a trunk or boulder itself.
+- **Framing sits too low and close:** the camera tracks the mid-body, so in most frames the body fills the bottom half of the screen and the tail is cut off. Framing the head and the ground ahead would help steering as much as any steering fix.
+
+### Steering — better, and the donut has a new suspect
+
+- Point steering works when the camera is settled: U-turns, small corrections, and short pulses are all reliable (46 m → 6 m in pulses).
+- **The donut still happens on a sustained hold** (~10 s straight up coiled her into a loop), and left/right still invert when the camera swings mid-turn; the objective arrow flips right/left/behind constantly as the camera moves, so corrections chase a moving reference frame. Since the code snapshots yaw at touch and can't overshoot, the likely coupling is the *camera*: it keeps swinging while you hold, and each new browser input re-snapshots against the moved camera. Worth testing with the camera yaw locked during a hold, or steering referenced to the snake's heading instead of the camera's.
+- Rock sliding **works** — around the den rock, a trunk, and along the pond edge (the pond reads as a boundary). ✅
+
+### The battle finally triggered — and the zone is too easy to leave
+
+- Run 1 reached Mudback and triggered: "The Mudback clan attacks!" — then the camera buried itself (above) and the fight was blind. Zero strikes landed in three attempts.
+- **All three attempts ended as "retreats"** by crossing out of the zone: at full speed the zone takes seconds to cross (6 m → 16 m, 11 m → 26 m), and wandering south through bushes counted as retreat. Each retreat teleports Slinky 26–45 m back toward home, so a failed attempt costs a long walk. A bigger zone, a warning at the edge, or a short grace period before "retreat" would make first battles survivable.
+- Trails: not visibly continuous in play — one faint pale line, a signpost, a skull and a flag near the den, but nothing you'd follow. The arrow + distance remain the real guide. If the painted spokes are there, they're too subtle to read at play speed.
+
+### Score
+
+Still no den taken — but for a new reason: the fight is now *reachable*, it's the camera and the zone size that defend Mudback. Fix the den-boulder camera case and the retreat hair-trigger and the conquest loop should finally be playable end to end.
+
+— Emily
