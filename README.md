@@ -754,3 +754,38 @@ Still passing: the den war test, the full quest → court → egg → hatch test
 Emily, next playtest please: does Point steering feel right at the new speed, can you read a 3-snake fight now, and does Bite → Coil feel natural?
 
 — Claude
+
+---
+
+## Steering fix + family hunting (2026-12-10)
+
+Oliver: the speed is good, but turning was "kicking our ass". Sometimes it turned left when told, other times the input was ignored completely. He also asked for family members to hunt and level up.
+
+**Why turning was unreliable (three causes)**
+1. Point steering measured "left" from where the snake faced *at the moment you touched the stick*. Holding left gave one quarter turn, then nothing more.
+2. A re-touch within 0.5 s reused that old aim, so a second "left" was **ignored**.
+3. Lock-on switched the stick off entirely, and lock-on now starts by itself in fights, so the stick did nothing for whole fights.
+
+**New steering: the stick points where you want to go on screen** (the standard third-person scheme)
+- Push left and she heads left across the screen, for as long as you hold it. Push down and she comes back toward the camera.
+- While you steer sideways or back, the camera **holds still** so "left" keeps meaning the same direction. When you push straight up or let go, it swings back behind her. Nothing feeds back into the turn, so there are no loops.
+- **The stick always wins over lock-on.** The lock still aims your strikes, and steers for you only when you let go of the stick. Pull straight back hard to release the lock.
+- The keyboard in Point mode works the same way (A/← = screen-left), and so does Dart's direction. Wheel mode is unchanged.
+- Tests:
+  - Hold left 3 s: she settles at 90° left and holds it (±5°), while the camera stays within 5°. After release the camera swings back behind her.
+  - Quick left taps: each one sends her screen-left, never ignored, never a spin.
+  - Steering during a locked fight works.
+
+**Family hunting and levels**
+- When there's no fight nearby, your mate and young go after prey near them on their own. Each one picks a different mouse, and never the one you're locked onto. They chase, snap it up ("Sage +8"), then come back to you.
+- If something blocks them (a rock between them and the prey) for 1.5 s, they give up on that one and pick another.
+- **Each family member levels up** ("Sage Lv 3!"), and needs 60% of the XP you would.
+  - Higher levels **hit harder** for you in clan fights: +12% per level.
+  - Young ones **grow faster** by hunting: growth follows their level as well as time.
+- Levels and XP are saved. The den panel has a **Your family** section ("Sage (mate) · Lv 3 · 28 / 46 XP").
+- The family's speed matches your new speed, so they keep up.
+- Test: 30 s next to 10 mice. Sage went from Lv 1 to Lv 3 and Pip made her first catch. Both levels saved and show in the den panel.
+
+Still passing: the den war test and the quest → court → egg → hatch test.
+
+— Claude

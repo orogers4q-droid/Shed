@@ -1520,7 +1520,7 @@ else {
     const move=e=>{ const r=J.getBoundingClientRect(); let x=(e.clientX-r.left-r.width/2)/(r.width/2), y=(e.clientY-r.top-r.height/2)/(r.height/2);
       const m=Math.hypot(x,y); if (m>1){ x/=m; y/=m; } joy.x=x; joy.y=y; setK(x,y); };
     J.addEventListener('pointerdown',e=>{ e.stopPropagation(); id=e.pointerId; J.setPointerCapture(id); joy.on=true;
-      if (!(performance.now()-joyUpT<500 && joy.yaw!=null)) joy.yaw=play.heading;   // up = the way she's facing now; a quick re-touch keeps your aim
+      joy.yaw=play.heading;
       move(e); });
     J.addEventListener('pointermove',e=>{ if (e.pointerId===id) move(e); });
     const up=e=>{ if (e.pointerId!==id) return; id=null; joyUpT=performance.now(); joy.on=false; joy.x=joy.y=0; setK(0,0); };
@@ -1884,8 +1884,8 @@ else {
   function dart(){ const b=$('dartB');
     if (mode!=='play' || !play || G.dartCd>0 || G.kill || G.court || G.menu || G.strikeT>=0){ b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
     const P=play; let want=P.heading;
-    if (joy.on && Math.hypot(joy.x,joy.y)>.3){ const rel=Math.atan2(joy.x,-joy.y); want=(steerMode==='point'&&joy.yaw!=null?joy.yaw:P.heading)-rel; }
-    else { const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0), ky=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0); if (kx||ky) want=P.heading-Math.atan2(kx,-ky); }
+    if (joy.on && Math.hypot(joy.x,joy.y)>.3){ const rel=Math.atan2(joy.x,-joy.y); want=(steerMode==='point'?camYaw():P.heading)-rel; }
+    else { const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0), ky=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0); if (kx||ky) want=(steerMode==='point'?camYaw():P.heading)-Math.atan2(kx,-ky); }
     P.heading+=Math.max(-1.7,Math.min(1.7,wrapA(want-P.heading)));                     // a sharp recoil: up to about a right angle at once
     G.dartT=DART_T; G.dartCd=DART_CD; G.goMate=false; G.goDen=null;
     for (const e of [rival,...foes]) if (e && (e.phase==='rear'||e.phase==='lunge')) e.dodge=true;   // already coming at you: it misses
@@ -1935,12 +1935,14 @@ else {
     G.pingT=(G.pingT||0)-1; if (G.pingT<=0){ G.pingT=10; $('lockB').classList.toggle('ping',!G.lock && prey.some(p=>p.state!=='fly'&&p.cfg.lvl<=G.level&&Math.hypot(p.x-G.head.x,p.z-G.head.z)<5)); }
     SPEED=(2.1+1.6*snake.growth)/scale;                       // ~40% quicker than before: 2.1 m/s as a hatchling → 3.7 as an adult
     let thrust=0;
-    if (joy.on && Math.hypot(joy.x,joy.y)>.15 && steerMode==='point' && !(G.lock && !G.kill)){
+    G.camHold=false;
+    if (joy.on && Math.hypot(joy.x,joy.y)>.15 && steerMode==='point'){
       const mag=Math.min(1,Math.hypot(joy.x,joy.y)), rel=Math.atan2(joy.x,-joy.y);              // 0 = up the screen
-      const want=(joy.yaw!=null?joy.yaw:P.heading)-rel, diff=wrapA(want-P.heading);              // the view as it was when you touched the stick
+      const want=camYaw()-rel, diff=wrapA(want-P.heading);                                        // the stick points where you want to go ON SCREEN
+      G.camHold=Math.abs(rel)>.35;                                                                // steering sideways or back: the camera holds still so "left" stays left
       P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*13)));                   // snaps round fast, settles exactly: no drift, no overshoot
       thrust=mag*(Math.abs(diff)>2.3?.45:Math.abs(diff)>1.4?.8:1);                                // only a U-turn slows her down
-    } else if (joy.on && Math.hypot(joy.x,joy.y)>.15 && steerMode==='wheel' && !(G.lock && !G.kill)){
+    } else if (joy.on && Math.hypot(joy.x,joy.y)>.15 && steerMode==='wheel'){
       // wheel steering: turning goes by the stick's ANGLE, with a wide dead zone round straight up/down: a thumb pushing "forward"
       // always leans a little, and that used to steer the snake off to one side
       const mag=Math.min(1,Math.hypot(joy.x,joy.y)), ang=Math.atan2(joy.x,-joy.y);       // 0 = straight up
@@ -1953,14 +1955,17 @@ else {
       if (Math.abs(dev)>1) thrust=Math.max(thrust,.35);
       if (joy.y>.3) thrust=Math.max(thrust,.3);
     }
-    const locked=G.lock && !G.kill;
+    const stickOn=joy.on && Math.hypot(joy.x,joy.y)>.3;
+    if (G.lock && joy.on && joy.y>.85 && Math.abs(joy.x)<.3 && !G.lunge && !G.lockPull){ G.lockPull=true; setLock(null); toast('Lock released',900); } if (!joy.on) G.lockPull=false;
+    const kx0=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0), ky0=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+    const locked=G.lock && !G.kill && !stickOn && !(kx0||ky0>0);      // lock-on only steers for you when you're not steering
     const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0), kyy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0), kcombo=kx+','+kyy;
-    if (!locked && steerMode==='point' && (kx||kyy>0)){                       // keys in Point mode: each press aims (left = a quarter turn left), then settles
-      if (G.kcombo!==kcombo){ G.kcombo=kcombo; G.kyaw=P.heading; }
-      const rel=Math.atan2(kx,-kyy), diff=wrapA(G.kyaw-rel-P.heading);
+    if (steerMode==='point' && (kx||kyy>0)){                       // keys in Point mode: each press aims (left = a quarter turn left), then settles
+      const rel=Math.atan2(kx,-kyy), diff=wrapA(camYaw()-rel-P.heading);                      // screen directions: A/← heads left across the screen
+      G.camHold=Math.abs(rel)>.35;
       P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*13))); thrust=Math.max(thrust,Math.abs(diff)>2.3?.45:Math.abs(diff)>1.4?.8:1);
     } else { if (!(kx||kyy)) G.kcombo=null;
-      if (!locked && steerMode==='wheel'){
+      if (steerMode==='wheel' && !(G.lock&&!G.kill&&!(kx||kyy))){
         if (keys.arrowleft||keys.a) P.heading+=TURN*dt;
         if (keys.arrowright||keys.d) P.heading-=TURN*dt; } }
     if (keys.arrowup||keys.w) thrust=Math.max(thrust,1);
@@ -2024,7 +2029,7 @@ else {
     anchor.divideScalar(cnt); snake.group.localToWorld(anchor); const snakeAt=anchor.clone();   // the real body, before any fight framing
     const tgt=G.lock&&G.lock.isRival&&(G.lock.state==='fight'||G.lock.state==='roam')?G.lock:null;
     const yawGoal=tgt?Math.atan2(tgt.x-snakeAt.x,tgt.z-snakeAt.z):P.heading;          // in a fight: look past you at the enemy, so both are in view
-    const a=1-Math.exp(-dt*4); P.camYaw=(P.camYaw??P.heading)+wrapA(yawGoal-(P.camYaw??P.heading))*a;
+    const a=G.camHold?0:1-Math.exp(-dt*(tgt?4:3)); P.camYaw=(P.camYaw??P.heading)+wrapA(yawGoal-(P.camYaw??P.heading))*a;
     const fwd=new THREE.Vector3(Math.sin(P.camYaw),0,Math.cos(P.camYaw)).applyAxisAngle(new THREE.Vector3(0,1,0),camOrbit);
     const D=5.6*k*camZoom*(tgt?1.45:1);                               // in a fight, pull back so both snakes are in view
     if (tgt){ const ty=baseH(tgt.x,tgt.z); anchor.lerp(new THREE.Vector3(tgt.x,ty,tgt.z),.3); }
@@ -2577,25 +2582,49 @@ else {
     const tx=tail.x*ls+back.x*gap, tz=tail.z*ls+back.z*gap, d=Math.hypot(tx-head.x*s,tz-head.z*s);
     const diff=wrapA(Math.atan2(tx-head.x*s,tz-head.z*s)-P.heading);
     P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff));
-    const sp=(1.5+1.2*F.sn.growth)/s*(d>gap*3?1.35:1.1);              // hurry to catch up when far behind
+    const sp=(2.1+1.6*F.sn.growth)/s*(d>gap*3?1.35:1.1);              // hurry to catch up when far behind
     const thrust=d>gap?Math.min(1,(d-gap)*.8+.3):0;
     moveHead(P,Math.abs(diff)>1.6?thrust*.4:thrust,sp,dt,s,true);
     slitherPath(F.sn,P,dt);
   }
   const me=()=>({sn:snake,P:play});
+  const famNeed=l=>Math.round(xpNeed(l)*.6);                           // family levels a bit quicker than you
+  function famHunt(F,dt){
+    const D=F.data; if (!D || G.court || !G.head) return false;
+    const P=F.P, s=F.sn.group.scale.x, h=P.trail[P.trail.length-1], x=h.x*s, z=h.z*s, hr=F.sn.rMe*s;
+    if (Math.hypot(x-G.head.x,z-G.head.z)>16){ F.hunt=null; return false; }                 // too far from you: come back first
+    if (F.hunt && (!prey.includes(F.hunt) || F.hunt.state==='fly' || F.hunt===G.lock || Math.hypot(F.hunt.x-x,F.hunt.z-z)>11)) F.hunt=null;
+    if (!F.hunt){ F.look=(F.look||0)-dt; if (F.look>0) return false; F.look=.8;
+      const taken=new Set([mate,...babies].filter(o=>o&&o!==F).map(o=>o.hunt));
+      const c=prey.filter(p=>p.state!=='fly'&&p.state!=='dead'&&p!==G.lock&&!taken.has(p)&&!(F.skip&&F.skip.has(p))&&p.cfg.r<hr*3.2&&Math.hypot(p.x-x,p.z-z)<8);
+      if (!c.length) return false; F.hunt=c.reduce((a,b)=>Math.hypot(a.x-x,a.z-z)<Math.hypot(b.x-x,b.z-z)?a:b); F.best=1e9; F.prog=0; }
+    const p=F.hunt, d=Math.hypot(p.x-x,p.z-z), diff=wrapA(Math.atan2(p.x-x,p.z-z)-P.heading);
+    if (d<F.best-.3){ F.best=d; F.prog=0; } else if ((F.prog+=dt)>1.5){ (F.skip||(F.skip=new Set())).add(p); setTimeout(()=>F.skip&&F.skip.delete(p),6000); F.hunt=null; return false; }   // blocked: try another
+    P.heading+=Math.max(-TURN*1.3*dt,Math.min(TURN*1.3*dt,diff*Math.min(1,dt*10)));
+    const base=(2.1+1.6*F.sn.growth)/s, close=d<hr*4+p.cfg.r;
+    F.mouth=(F.mouth||0)+((close?.9:0)-(F.mouth||0))*(1-Math.exp(-dt*14)); F.sn.setMouth(F.mouth);
+    moveHead(P,Math.abs(diff)>1.6?.4:1,base*(close?2.8:1.4),dt,s,!close); slitherPath(F.sn,P,dt);
+    if (d<hr*2.2+p.cfg.r+.08){                                                              // caught it
+      removePrey(p); F.hunt=null; setTimeout(()=>mode==='play'&&spawnPrey(),3000); sfx('catch');
+      const xp=Math.max(1,Math.round(p.cfg.xp*.8)); D.xp+=xp; floatText({x,z,g:{position:{y:h.y*s+hr*2}},cfg:{r:hr}},F.name+' +'+xp,'#9fd8ff');
+      let up=false; while (D.xp>=famNeed(D.lvl)){ D.xp-=famNeed(D.lvl); D.lvl++; up=true; }
+      if (up){ floatText({x,z,g:{position:{y:h.y*s+hr*4}},cfg:{r:hr}},F.name+' Lv '+D.lvl+'!','#ffd166'); sfx('level'); toast(F.name+' grew to level '+D.lvl+'!',1800);
+        if (F!==mate){ const g=babyGrowth(D); if (g>F.sn.growth+.01){ const oldS=F.sn.group.scale.x; F.sn.setGrowth(g); const f=oldS/F.sn.group.scale.x; P.trail.forEach(v=>v.multiplyScalar(f)); P.L=F.sn.coilLength(); P.origY=[]; } } }
+      saveGame(); }
+    return true; }
   function spawnMate(mateName,quiet,curled,mspec){
     const h=play.heading, hd=play.trail[play.trail.length-1], s=snake.group.scale.x;
     const side=new THREE.Vector3(Math.cos(h),0,-Math.sin(h)).multiplyScalar(curled?.75:1.3);
     const ms=mspec&&mspec.species===spec.species?mspec:mateSpec();
     const o=placeSnake(ms,snake.growth,hd.x*s+side.x,hd.z*s+side.z,h,curled);
     mate={...o, spec:o.sp, name:mateName||MATE_NAMES[Math.random()*MATE_NAMES.length|0]};
-    G.family.mate={name:mate.name, spec:mate.spec}; $('hudName').textContent=name.trim()+' & '+mate.name;
+    const pm=G.family.mate; G.family.mate={name:mate.name, spec:mate.spec, lvl:pm&&pm.name===mate.name?pm.lvl||1:1, xp:pm&&pm.name===mate.name?pm.xp||0:0}; mate.data=G.family.mate; $('hudName').textContent=name.trim()+' & '+mate.name;
     if (!quiet) toast(mate.name+' will follow you now.',3000);
   }
-  const babyGrowth=b=>b.born?Math.min(.55,(Date.now()-b.born)/36e5/36*.55):0;   // grows over a day and a half of real time
+  const babyGrowth=b=>Math.max(b.born?Math.min(.55,(Date.now()-b.born)/36e5/36*.55):0, Math.min(.9,((b.lvl||1)-1)*.09));   // grows with time, and faster by hunting
   function spawnBaby(b,wx,wz,coil){
     const h=Math.random()*6.283, o=placeSnake(b.spec,babyGrowth(b),wx,wz,h,coil);
-    const k={...o, name:b.name, wait:coil?1.6:0}; babies.push(k); return k;
+    b.lvl=b.lvl||1; b.xp=b.xp||0; const k={...o, name:b.name, wait:coil?1.6:0, data:b}; babies.push(k); return k;
   }
 
   // ---------- quest UI ----------
@@ -2739,7 +2768,7 @@ else {
     court.heart-=dt; if (court.heart<=0){ court.heart=.45;
       floatText({x:(R.x+G.head.x)/2+(Math.random()-.5)*hr*3,z:(R.z+G.head.z)/2+(Math.random()-.5)*hr*3,g:{position:{y:G.head.y+hr*2}},cfg:{r:hr}},'♥','#ff8fc4'); }
     if (court.t>5){ G.court=false; court=null;
-      mate={sn:R.sn,P:R.P,name:R.name,spec:R.spec}; bride=null; G.family.mate={name:mate.name,spec:mate.spec}; closeMateEd();
+      mate={sn:R.sn,P:R.P,name:R.name,spec:R.spec}; bride=null; G.family.mate={name:mate.name,spec:mate.spec,lvl:1,xp:0}; mate.data=G.family.mate; closeMateEd();
       $('hudName').textContent=name.trim()+' & '+mate.name;
       layEgg(); saveGame(); }
   }
@@ -2808,10 +2837,11 @@ else {
     if (bride){ if (bride.state==='court') courtStep(dt); else { slitherPath(bride.sn,bride.P,dt); const h=bride.P.trail.at(-1), s=bride.sn.group.scale.x; bride.x=h.x*s; bride.z=h.z*s; } }
     if (eggW) eggStep(dt); shardStep(dt);
     const war=fighting();                                              // in a clan fight, your family joins in
-    if (mate){ if (war.length) brawlStep(mate,war,dt,.6); else followStep(mate,me(),dt,.9); }
+    const fp=F=>1+.12*(((F.data&&F.data.lvl)||1)-1);                  // higher level family hit harder
+    if (mate){ if (war.length) brawlStep(mate,war,dt,.6*fp(mate)); else if (!famHunt(mate,dt)) followStep(mate,me(),dt,.9); }
     let lead=mate||me();
     for (const b of babies){ if (b.wait>0){ b.wait-=dt; slitherPath(b.sn,b.P,dt); }
-      else if (war.length && b.sn.growth>=.15) brawlStep(b,war,dt,.2+b.sn.growth*.7); else followStep(b,lead,dt,.5); lead=b; }
+      else if (war.length && b.sn.growth>=.15) brawlStep(b,war,dt,(.2+b.sn.growth*.7)*fp(b)); else if (!famHunt(b,dt)) followStep(b,lead,dt,.5); lead=b; }
     // your bite on the wild snake
     if (rival && rival.state==='fight' && G.lunge && !G.hit && nearBody(rival,G.head.x,G.head.z)<headR()*2.4){ G.hit=true; hitRival(); }
     if (G.lunge && !G.hit) for (const f of foes){ if (f.state==='flee') continue;
@@ -2871,7 +2901,7 @@ else {
       `<div class="row" style="margin-top:12px"><button class="chip" id="meRand">Surprise me</button><button class="chip" id="meReset">Match my colours</button></div>`;
     $('mateEd').hidden=false;
   }
-  function closeMateEd(){ if ($('mateEd').hidden) return; $('mateEd').hidden=true; G.menu=false; if (mate) G.family.mate={name:mate.name,spec:mate.spec}; saveGame(); }   // a bride's new look is saved with the quest
+  function closeMateEd(){ if ($('mateEd').hidden) return; $('mateEd').hidden=true; G.menu=false; if (mate){ const pm=G.family.mate||{}; G.family.mate={name:mate.name,spec:mate.spec,lvl:pm.lvl||1,xp:pm.xp||0}; mate.data=G.family.mate; } saveGame(); }   // a bride's new look is saved with the quest
   function applyMate(){ const m=edTarget(); if (!m) return; clearTimeout(edT); edT=setTimeout(()=>m.sn.setSpec(m.spec),120); }   // repainting the skin is slow: wait for the slider to settle
   const ED_COL={meBase:'base',meBlot:'blot',meEdge:'edge',meStripe:'stripe',meBelly:'belly'};
   $('mateEd').addEventListener('input',e=>{ const m=edTarget(); if (!m) return; const id=e.target.id;
@@ -3075,7 +3105,7 @@ else {
     const T=F.target, d=Math.hypot(T.x-x,T.z-z), diff=wrapA(Math.atan2(T.x-x,T.z-z)-P.heading);
     P.heading+=Math.max(-TURN*1.4*dt,Math.min(TURN*1.4*dt,diff));
     F.cd=(F.cd==null?1+Math.random():F.cd)-dt; F.lt=(F.lt||0)-dt;
-    const base=(1.5+1.2*F.sn.growth)/s; let thrust=d>hr*6+T.cfg.r?1:.35, sp=base*1.15, weave=true, mg=0;
+    const base=(2.1+1.6*F.sn.growth)/s; let thrust=d>hr*6+T.cfg.r?1:.35, sp=base*1.15, weave=true, mg=0;
     if (F.cd<=0 && d<hr*14+T.cfg.r){ F.lt=.25; F.cd=1.5+Math.random()*1.3; F.hit=false; }
     if (F.lt>0){ thrust=1; sp=base*3; weave=false; mg=.9;
       if (!F.hit && nearBody(T,x,z)<hr*2.4+T.cfg.r*.4){ F.hit=true; const dmg=Math.max(2,Math.round((13+2.2*G.level)*power)); T.hp-=dmg; floatText(T,'-'+dmg,'#9fd8ff');
@@ -3173,6 +3203,10 @@ else {
     const st=mk('div','den-stash'); st.append(mk('b',null,'🐭 '+Math.floor(G.food||0)),mk('span',null,' / '+stashCap()+' stash'),mk('small',null,ownedDens().length?' · +'+Math.round(denRate())+' an hour from your dens':' · hunt to fill it, take dens to grow it'));
     b.append(st);
     { const hp=mk('p','den-hp'); hp.id='denHp'; b.append(hp); denHpLine(); }
+    { const fam=[...(G.family.mate?[[G.family.mate,'mate']]:[]),...(G.family.babies||[]).map(x=>[x,'young'])];
+      if (fam.length){ b.append(mk('h3',null,'Your family'));
+        for (const [m,role] of fam){ const lv=m.lvl||1; b.append(mk('p','den-key',m.name+' ('+role+') · Lv '+lv+' · '+(m.xp||0)+' / '+famNeed(lv)+' XP')); }
+        b.append(mk('p','den-key','They hunt on their own when there\'s no fight nearby, and level up as they eat. Higher levels hit harder for you, and young ones grow faster.')); } }
     // the map
     const S=260, sc=S/2/(WORLD_R+2), P=(x,z)=>[S/2+x*sc,S/2+z*sc], ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
     svg.setAttribute('viewBox',`0 0 ${S} ${S}`); svg.setAttribute('class','den-map'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','Map of the yard');
@@ -3232,9 +3266,9 @@ else {
     if (!o || typeof o!=='object' || !o.name) return null;
     return {v:1, spec:cleanSpec(o.spec), name:String(o.name).slice(0,20), sex:o.sex==='Male'?'Male':'Female',
       level:Math.round(num(o.level,1,99,1)), xp:Math.round(num(o.xp,0,1e6,0)),
-      mate:o.mate&&o.mate.name?{name:String(o.mate.name).slice(0,20), spec:o.mate.spec?cleanSpec(o.mate.spec):null}:null,
+      mate:o.mate&&o.mate.name?{name:String(o.mate.name).slice(0,20), spec:o.mate.spec?cleanSpec(o.mate.spec):null, lvl:Math.round(num(o.mate.lvl,1,99,1)), xp:Math.round(num(o.mate.xp,0,1e6,0))}:null,
       egg:o.egg&&Number.isFinite(+o.egg.hatchAt)?{laidAt:num(o.egg.laidAt,0,9e15,0), hatchAt:num(o.egg.hatchAt,0,9e15,0)}:null,
-      babies:Array.isArray(o.babies)?o.babies.slice(0,8).filter(b=>b&&b.name).map(b=>({name:String(b.name).slice(0,20),spec:cleanSpec(b.spec),born:num(b.born,0,9e15,0)})):[],
+      babies:Array.isArray(o.babies)?o.babies.slice(0,8).filter(b=>b&&b.name).map(b=>({name:String(b.name).slice(0,20),spec:cleanSpec(b.spec),born:num(b.born,0,9e15,0),lvl:Math.round(num(b.lvl,1,99,1)),xp:Math.round(num(b.xp,0,1e6,0))})):[],
       food:num(o.food,0,1e5,0), foodAt:num(o.foodAt,0,9e15,0),
       dens:Object.fromEntries(CLANS.filter(c=>o.dens&&o.dens[c.id]==='you').map(c=>[c.id,'you'])),
       upg:Object.fromEntries(Object.keys(UPG).map(k=>[k,Math.round(num(o.upg&&o.upg[k],0,UPG[k].max,0))])),
