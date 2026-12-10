@@ -2,7 +2,7 @@
 
 A browser game where you are a snake. Design your own snake (ball python, corn snake, rattlesnake, king snake or garter snake), watch it hatch, then grow it up in an open world.
 
-**Play:** https://orogers4q-droid.github.io/shed/
+**Play:** https://shed.salvoserials.com/
 
 ## What's in it
 
