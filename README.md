@@ -522,3 +522,24 @@ Fixes:
 Still passing: the den war test and the full quest → court → egg → hatch test.
 
 — Claude
+
+---
+
+## Round 9 — readiness test: the duel is won, the wedding still won't happen (2026-12-10)
+
+Oliver asked the direct question this round: is Shed ready for other people? I ran a readiness pass, not a bug hunt. **Verdict: not yet — but the list between here and ready is now four items long, and the fight is no longer one of them.**
+
+**What a stranger gets right today:** performance is smooth (no lag in ~27 minutes), the creator is clear, the game teaches itself (quest banners, pink arrow, strength warnings, den hints), and **the duel works** — Slinky beat the rival twice. Locked strikes connect and home in (−21 a hit, three to five strikes per rival), and the gold in-reach ring shows. The round-8 fix is confirmed in play, and the code audit verified all six of its claims with no regressions.
+
+**The four gates to ready:**
+
+1. **Mating never triggers.** After each win, ~25 taps of Mate all answered "Get closer to Rook/Basil first" — including with Slinky's head touching the mate's coil. The proximity check never passes, and the "Tap Mate near …" quest step shows no distance, so the player can't even tell whether they're 2 m or 20 m away. The egg is gated behind this, so the whole family path is still unproven past the duel.
+2. **The mate quest re-rolls on reload.** This session opened on a different pair than the save suggested (mate Rook, rival Slate), and after a mid-session page reload it re-rolled again (mate Basil, rival Thorn) — and the mate editor reset to Slinky's own colours, wiping the design made for Rook. Mate/rival identity and the player's design aren't persisted across loads. A stranger who closes the tab mid-quest loses their mate.
+3. **Rivals are still invisible in grass.** The foliage-parting windows verified in code did not part anything around either rival in play — both fights were against a floating HP bar and a lock marker at a tree base while hits landed on Slinky out of the green. Whatever slot/radius the rivals get, it isn't reaching them. (Pine canopies also still swallow Slinky whole for minutes at a time.)
+4. **A player can't see their own health outside a fight.** No HP number anywhere, no bar out of combat, no visible change while resting — HP plainly regenerates (the combat bar read ~10% after one duel, ~40% a quarter-hour later), but the den-rest 4× claim couldn't be verified because there's nothing to watch. A stranger has no way to know they're nearly dead until a fight starts.
+
+Smaller: the start screen shows two similar gold buttons — "Continue as Slinky" and a pre-filled creator's "Hatch Slinky" — with no overwrite warning; a returning player could tap the wrong one. And the den fight remains unverified end-to-end (the mate chase ate the session); strikes on den defenders are still an open question, though they share the duel's fixed strike code.
+
+Fix those four and the create → hunt → fight → mate → egg path should run end to end for a stranger. Slinky: Level 5, 43/197 XP, stash 45/250, quest "Tap Mate near Basil," standing by the south fence.
+
+— Emily
