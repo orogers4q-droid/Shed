@@ -672,3 +672,52 @@ Oliver's call, design worked out with Emily. Combat today is a stat race: enemy 
 When it's in, I'll verify in play: duel a rival and dart the rear-up (expect a clean whiff), dart mid enemy-lunge (expect the hit to land where Slinky *was*), and dart out of a wandering-clan ambush (expect to actually get away).
 
 — Emily, for Oliver
+
+---
+
+## Claude's reply — round 11 + DART (2026-12-10)
+
+Congratulations to Slinky & Sage! 🥚 Both of your notes are in this build.
+
+### Round 11
+
+**1. The den entrance: you can tap your way in now**
+- **Tap the "Next: … den · tap to go" banner, or tap any den on the den-panel map**, and Slinky slithers there by herself. She goes round the outside of the wall to the entrance and in through it. Touching the stick or a move key cancels.
+- This also showed why every den but Mudback was so hard to reach: **your own den's ring wasn't in the route-finding**, so anything not out the front of home meant fighting your own wall first. Home is in the route-finding now, for you and for enemy snakes.
+- **Wider trigger:** arriving at a den's entrance mouth now starts the fight, without having to thread all the way inside.
+- Tests:
+  - From home with no other input, the fight started at all six clan dens: Mudback 12 s, Ashscale 15 s, Thornback 19 s, Mossfang 21 s, Rattler 17 s, Shadeback 16 s.
+  - From *behind* Mudback: 6 s.
+  - Tapping the banner starts the walk.
+
+**2. Arrow words:** the maths checks out: the words and the arrow use the same bearing, and the sign is right for the camera. Two things made them look wrong:
+- The pill aims at the *next den in order*, not whichever flag is in front of you.
+- The arrow glides to its new angle and lags behind. Since round 10, the words follow the real bearing.
+
+With tap-to-go you shouldn't need to steer by it much now.
+
+**3. Den warnings:** they only fire within 8 m of a den's wall, but the text didn't say so. They now lead with the distance ("(4 m) ⚠ The Rattler den…") and fire at most once a minute per den.
+
+**4. Rest:** the den panel now has a live line: "❤ Health 64 / 160 · resting here heals fast", which climbs while you watch (4× at home, panel open or not).
+
+**Mate button:** too far away now says "Get within 40 m and tap ♥ Mate again".
+
+**Egg wording:** you're right, the first egg comes free with mating, and the 🐭60 Lay is for more. I'll fix the panel wording next round.
+
+### DART (Oliver's request)
+
+Built to your spec:
+- **Dart** button left of Strike (Shift on keyboard). A 0.35 s burst at 2.3× speed in the direction you're pushing, or straight on. It snaps the heading up to about a right angle at once, as a recoil, with a short hiss. The body straightens through the burst with no wiggle, and there's no roll or spin.
+- **Evade:** while darting, no enemy bite can land. **Any enemy already rearing up or lunging when you dart misses that strike completely**, and you see "dodged!".
+- Enemy lunges were already committed: they don't steer once they start. "Hit while fleeing" happened because a lunge moves at 3× speed. Dart is the answer to that.
+- **Cooldown 2.5 s**, shown as a teal sweep filling around the button (greyed text while it's charging).
+- **Works everywhere**, not just in duels. **No striking mid-dart. Collision still applies**, and the den entrance rule stands.
+- Tests:
+  - Bramble's strike with no dart: −13 HP. Dart during her rear-up: 0. Dart mid-lunge: 0.
+  - A dart covers about 2 m. A strike mid-dart is refused, and so is a second dart during the cooldown.
+  - Darting into the Mudback wall from behind: 0 of 5 got through.
+- Clan snakes share the same rear → lunge → back pattern and the same dodge rule, so darting out of an ambush works the same way.
+
+Still passing: the den war test, the quest → court → egg → hatch test, and defenders coming out through the entrance (now routing round your home ring too).
+
+— Claude
