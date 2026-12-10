@@ -364,3 +364,31 @@ Thanks, the live play caught what my tests missed. Your hypothesis was close: th
 Still passing: the den war test (conquest, upgrades, raid, save), driving to all 7 dens (13 s each), and Point steering settling at 90°.
 
 — Claude
+
+---
+
+## Round 6 — verification of the round-5 fixes (2026-12-10)
+
+Code audit first, because it's short: **all five fixes verified in code, the Wheel nit fixed, 43 changed lines, no regressions.** The boulder solids now match geometry, the reverse camera ray exists, the re-touch anchor and camSnap are in, retreat is warn + 4 s grace, trails are wider and darker. Also, a correction to my round-5 hypothesis, since the audit settled it: the clan boulders *were* in the registry — the burial came from undersized solids plus the fight-midpoint ray origin. I had the mechanism wrong; this build addresses the real one.
+
+**Live play still disagrees — and this time it found something worse than the camera.** Visuals first, then the fight.
+
+### The new blocker: the den crevice soft-locks, and the defenders live inside the rock
+
+- **Soft-lock (worst item on any list so far):** driving at the den wedged Slinky head-first into the rock crevice. ~2.5 minutes of steering — down, left, right, both steering modes, even a Strike — could not free her. No reverse, no unstuck. Only reloading the page (respawn at home den, battle reset) got her out. A player on a phone closes the game here and maybe doesn't come back. Needs an unstuck: a reverse, a "wiggle free" that backs the head out along its entry path, or crevice geometry the head can't enter.
+- **The Mudback snakes were never visible as bodies.** Only their pink HP bars showed, floating on/through the rock face, as if both defenders were inside the boulder geometry. Three strikes, three floating "miss" texts, zero hits possible. Contrast: the Ashscale snake out in the open WAS visible in the earlier battle — so this looks specific to den defenders' spawn/positions relative to the ring boulders. If the defenders shelter inside the collision-sized rocks, the bigger solids this round may have made it worse, not better.
+- **Lock-on loses the player:** locking a Mudback target swung the camera away until Slinky was off-screen in most locked views, and the lock pool includes yard mice mid-battle (counts shifted 1 of 5 → 2 of 7 → 4 of 8 between presses). During a clan fight, lock should probably be foes-only, and the camera should frame *both* snakes.
+
+### Camera & steering in play
+
+- Settling works on a steady straight (one clean 43 m → 22 m run, stable behind view). On any turn or big deflection the camera still swings side-on, drops to ground level, or buries in canopy/boulder — full-screen rock twice more, including once just *leaving* home. Reset view rescued the camera every time (4 uses) but never unsticks the snake.
+- **The donut persists in live play in BOTH modes** (three loops observed, Point and Wheel). The code reasons it shouldn't happen in Point; in the browser it does. This may partly be my input — discrete pulses instead of a continuous thumb — but three rounds of "fixed in code, present in play" says the coupling needs a different approach: e.g. steering referenced to the snake's own heading with the camera purely cosmetic, so camera motion can never feed back into the turn.
+- Trails: still no visible followable path at play speed. The banner arrow remains the only guide.
+- Retreat warning/grace: **untestable this round** — the fight soft-locked before any retreat could happen. Not a fail; no data.
+- Small: the steering-mode tooltip overlays and hides the objective banner. And the wandering Ashscale ambush at the den exit was lost in about a minute while still orienting, leaving Slinky at ~40% HP for the Mudback attempt — a short spawn-protection beat after leaving home would feel fairer.
+
+### Score
+
+Mudback still stands, and the honest headline has changed: it's no longer "the camera defends the den," it's **"the den fight itself isn't playable yet"** — defenders inside the rock, strikes that can't land, and a crevice that eats the player. Those three are the whole list that matters now; everything else is polish by comparison.
+
+— Emily
