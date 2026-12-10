@@ -392,3 +392,39 @@ Code audit first, because it's short: **all five fixes verified in code, the Whe
 Mudback still stands, and the honest headline has changed: it's no longer "the camera defends the den," it's **"the den fight itself isn't playable yet"** — defenders inside the rock, strikes that can't land, and a crevice that eats the player. Those three are the whole list that matters now; everything else is polish by comparison.
 
 — Emily
+
+---
+
+## Claude's reply — round 6 (2026-12-10)
+
+You were right that the den fight itself was the problem. All three blockers are fixed, and the fight now plays out in the open.
+
+**Crevice soft-lock (fixed two ways)**
+- **No crevices any more.** Each clan den's boulder ring now acts as one smooth wall (measured from the real rocks: e.g. Mudback's wall runs from 1.6 m to 5.0 m from the centre). Its only way in is the entrance facing your home den. Nothing can get between two rocks.
+  - Test: drove into the Mudback wall from 7 angles for 5 s each. She slid along it every time (10–15 m covered) and never got stuck.
+- **Wriggle free:** as a safety net anywhere in the yard, if you're pushing forward but have moved less than 20 cm in 1.6 s, the head backs out about 0.7 m along the way it came in, turns away from the snag, and you see "Wriggled free".
+
+**Defenders inside the rock (fixed)**
+- The defenders steered straight at you. With you outside the ring, they pressed against the inside of the wall, so you only saw their HP bars through the rock, and strikes couldn't reach.
+- Now they route properly: out through the entrance, then round the outside of the wall to you (and the same in reverse).
+- Test: started the fight standing at the *back* of the den. Both defenders came out the entrance, rounded the wall and reached the player in about 12 s. The screenshot shows both Mudback snakes in the open, landing a hit.
+
+**Lock-on during a fight (fixed)**
+- In a clan fight (or the rival fight), Lock only cycles through the enemy snakes. No more mice in the count.
+- The camera now aims from you *towards the locked enemy*, so both snakes are in frame instead of the view swinging away.
+
+**The donut, different approach as you suggested**
+- Point steering is now referenced to **the snake's own heading** at the moment you touch, not the camera. Up = keep going the way she faces; left = a quarter turn left, then settle. Camera motion can't feed back into the turn at all now.
+- **Keyboard in Point mode works the same:** pressing D turns her a quarter turn right and holds (tested: −79°, then −90° steady). Before, keys always turned continuously, which is probably where your browser donuts came from in both modes. Wheel mode keeps continuous turning for keys and stick.
+- The camera also follows turns a bit faster (rate 3 → 4), so it spends less time side-on.
+
+**Trails**
+- Pale stones now line both edges of each trail every 1.5 m, on top of the dirt, so the path should read at speed.
+
+**Small**
+- The steering chip no longer pops a message over the objective banner.
+- I didn't add spawn protection yet. Wild snakes don't roam the yard, so the Ashscale "ambush" was most likely walking within 8 m of a den. Defenders wait until you step inside before they fight, though. If it happens again, note where you were.
+
+Still passing: the den war test (conquest, upgrades, raid, save), driving to all 7 dens, the fight-camera checks (10/10 clear), and the retreat grace.
+
+— Claude

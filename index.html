@@ -1494,7 +1494,7 @@ else {
     const move=e=>{ const r=J.getBoundingClientRect(); let x=(e.clientX-r.left-r.width/2)/(r.width/2), y=(e.clientY-r.top-r.height/2)/(r.height/2);
       const m=Math.hypot(x,y); if (m>1){ x/=m; y/=m; } joy.x=x; joy.y=y; setK(x,y); };
     J.addEventListener('pointerdown',e=>{ e.stopPropagation(); id=e.pointerId; J.setPointerCapture(id); joy.on=true;
-      if (!(performance.now()-joyUpT<500 && joy.yaw!=null)){ const f=new THREE.Vector3().subVectors(camNow.look,camNow.pos); joy.yaw=Math.atan2(f.x,f.z); }   // a quick re-touch keeps your aim
+      if (!(performance.now()-joyUpT<500 && joy.yaw!=null)) joy.yaw=play.heading;   // up = the way she's facing now; a quick re-touch keeps your aim
       move(e); });
     J.addEventListener('pointermove',e=>{ if (e.pointerId===id) move(e); });
     const up=e=>{ if (e.pointerId!==id) return; id=null; joyUpT=performance.now(); joy.on=false; joy.x=joy.y=0; setK(0,0); };
@@ -1713,6 +1713,12 @@ else {
       outside.add(posts,rails); }
 
     buildClanDens();
+    { const pts=[]; for (const c of CLANS){ const L=Math.hypot(c.x,c.z), ux=c.x/L, uz=c.z/L, px=-uz, pz=ux; let side=1;
+        for (let t=DEN_R+2.5; t<L-c.wallOut-.5; t+=1.5){ const off=Math.sin(t*.18+c.a*3)*1.4+side*(1.35+.2*h3(t*7|0,c.lvl,61)); side=-side;
+          pts.push([ux*t+px*off, uz*t+pz*off]); } }
+      const im=new THREE.InstancedMesh(sgeos[2],new THREE.MeshStandardMaterial({color:lin('#c9c0ad'),roughness:.85,map:stoneTexture()}),pts.length); const m4b=new THREE.Matrix4();
+      pts.forEach(([x,z],i)=>{ const sc=.13+.08*h3(i,3,62); e.set(0,h3(i,4,63)*6,0); q.setFromEuler(e); im.setMatrixAt(i,m4b.compose(V(x,baseH(x,z)-.02,z),q,V(sc*1.3,sc*.45,sc))); });
+      im.receiveShadow=true; outside.add(im); }
     // paint the ground now that everything is placed: bare earth round trunks, rocks, the pond and the den
     // mouth, a worn path out of the den, sun-dried patches here and there
     const sol=solids;
@@ -1757,6 +1763,29 @@ else {
   }
   const groundAt=(x,z)=>baseH(x,z)+groundH(x,z);
 
+  // clan dens: the boulder ring acts as one smooth wall with a single way in, so nothing can wedge between two rocks
+  const clanWall=(x,z)=>{ for (const c of CLANS){ if (c.wallOut==null) continue; const dx=x-c.x, dz=z-c.z, r=Math.hypot(dx,dz);
+      if (r<=c.wallIn || r>=c.wallOut || r<1e-4) continue;
+      if (Math.abs(wrapA(Math.atan2(dz,dx)-c.gapA))<c.gapHalf) continue;                     // the entrance
+      const t=r<(c.wallIn+c.wallOut)/2?c.wallIn:c.wallOut; return [c.x+dx/r*t, c.z+dz/r*t]; } return null; };
+  // which way to head for (tx,tz) from (x,z): through the den entrance if a clan wall is in between
+  function routeTo(x,z,tx,tz){ for (const c of CLANS){ if (c.wallOut==null) continue;
+      const rA=Math.hypot(x-c.x,z-c.z), inA=rA<c.wallOut-.25, inB=Math.hypot(tx-c.x,tz-c.z)<c.wallOut-.25;
+      if (!inA && !inB){                                                    // both outside: if the straight line cuts across the den, go round it
+        const vx=tx-x, vz=tz-z, L2=vx*vx+vz*vz||1, t=Math.max(0,Math.min(1,((c.x-x)*vx+(c.z-z)*vz)/L2));
+        if (Math.hypot(x+vx*t-c.x,z+vz*t-c.z)>c.wallOut+.3 || rA>c.wallOut+6) continue;
+        const ma=Math.atan2(z-c.z,x-c.x), da=wrapA(Math.atan2(tz-c.z,tx-c.x)-ma), wa=ma+Math.sign(da)*Math.min(Math.abs(da),.6), rr=Math.max(rA,c.wallOut+.9);
+        return Math.atan2(c.x+Math.cos(wa)*rr-x,c.z+Math.sin(wa)*rr-z); }
+      if (inA===inB) continue;
+      const gx=Math.cos(c.gapA), gz=Math.sin(c.gapA), off=Math.abs(wrapA(Math.atan2(z-c.z,x-c.x)-c.gapA));
+      let wx, wz;
+      if (inA){ if (rA>c.wallIn*.55 && off>c.gapHalf*.7){ wx=c.x+gx*c.wallIn*.3; wz=c.z+gz*c.wallIn*.3; }      // inside: first to the middle, on the entrance side
+               else { wx=c.x+gx*(c.wallOut+1); wz=c.z+gz*(c.wallOut+1); } }                              // then straight out through it
+      else { if (off>c.gapHalf*.7){ const ma=Math.atan2(z-c.z,x-c.x), side=wrapA(c.gapA-ma)>0?1:-1, wa=ma+Math.min(off,.6)*side, rr=Math.max(rA,c.wallOut+.9);
+                 wx=c.x+Math.cos(wa)*rr; wz=c.z+Math.sin(wa)*rr; }                                       // outside: round the wall to the entrance
+             else { wx=c.x+gx*c.wallIn*.3; wz=c.z+gz*c.wallIn*.3; } }                                    // then straight in
+      return Math.atan2(wx-x,wz-z); }
+    return Math.atan2(tx-x,tz-z); }
   // keep a head (in a snake's own units) out of walls, trees and big rocks
   function constrain(head,scale){
     let x=head.x*scale, z=head.z*scale, r=Math.hypot(x,z);
@@ -1765,6 +1794,7 @@ else {
     if (r>WORLD_R){ x*=WORLD_R/r; z*=WORLD_R/r; }
     for (const s of solids){ const dx=x-s.x, dz=z-s.z; if (Math.abs(dx)>s.r||Math.abs(dz)>s.r) continue;
       const d=Math.hypot(dx,dz); if (d<s.r && d>1e-4){ x=s.x+dx/d*s.r; z=s.z+dz/d*s.r; } }
+    const w=clanWall(x,z); if (w){ x=w[0]; z=w[1]; }
     head.x=x/scale; head.z=z/scale;
   }
   // move a path's head forward; the head weaves, the body follows its crumbs
@@ -1826,8 +1856,12 @@ else {
   function setSteer(m){ steerMode=m; try { localStorage.setItem('shed-steer',m); } catch(e){} const b=$('steerB'); b.textContent=m==='point'?'🕹 Point':'🕹 Wheel';
     b.setAttribute('aria-label','Steering: '+(m==='point'?'point the stick where you want to go':'sideways turns like a wheel')+'. Tap to switch.'); }
   $('steerB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); setSteer(steerMode==='point'?'wheel':'point');
-    toast(steerMode==='point'?'Steering: point the stick where you want to go':'Steering: push sideways to turn, like a wheel',2200); }); setSteer(steerMode);
+}); setSteer(steerMode);
 
+  function wriggleFree(P,scale){ const tr=P.trail, h0=tr[tr.length-1].clone();
+    while (tr.length>40 && tr[tr.length-1].distanceTo(h0)*scale<.7) tr.pop();             // back the head out along the path it came in on
+    const h=tr[tr.length-1], b=tr[Math.max(0,tr.length-6)]; P.heading=Math.atan2(h.x-b.x,h.z-b.z)+Math.PI*(.75+Math.random()*.5);   // and face away from the snag
+    P.turnV=0; joy.yaw=P.heading; toast('Wriggled free',1200); }
   function playStep(dt){
     const P=play, scale=snake.group.scale.x;
     $('strikeB').classList.toggle('cool',G.cd>0||!!G.kill);
@@ -1853,10 +1887,16 @@ else {
       if (joy.y>.3) thrust=Math.max(thrust,.3);
     }
     const locked=G.lock && !G.kill;
-    if (!locked){
-      if (keys.arrowleft||keys.a) P.heading+=TURN*dt;
-      if (keys.arrowright||keys.d) P.heading-=TURN*dt; }
-    if (keys.arrowup||keys.w) thrust=1;
+    const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0), kyy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0), kcombo=kx+','+kyy;
+    if (!locked && steerMode==='point' && (kx||kyy>0)){                       // keys in Point mode: each press aims (left = a quarter turn left), then settles
+      if (G.kcombo!==kcombo){ G.kcombo=kcombo; G.kyaw=P.heading; }
+      const rel=Math.atan2(kx,-kyy), diff=wrapA(G.kyaw-rel-P.heading);
+      P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*6))); thrust=Math.max(thrust,Math.abs(diff)>1?.45:1);
+    } else { if (!(kx||kyy)) G.kcombo=null;
+      if (!locked && steerMode==='wheel'){
+        if (keys.arrowleft||keys.a) P.heading+=TURN*dt;
+        if (keys.arrowright||keys.d) P.heading-=TURN*dt; } }
+    if (keys.arrowup||keys.w) thrust=Math.max(thrust,1);
     if (keys.arrowdown||keys.s) thrust=Math.max(thrust,.35);
     if (locked){                                                     // lock-on: the snake steers itself; you only set the pace
       const t=P.trail[P.trail.length-1], diff=wrapA(Math.atan2(G.lock.x-t.x*scale,G.lock.z-t.z*scale)-P.heading);
@@ -1865,6 +1905,10 @@ else {
     }
     if (thrust>.2 && joy.on && !drag) camOrbit*=Math.exp(-dt*1.2);   // moving: the view settles back behind the snake
     if (G.kill) thrust=0;
+    { const h=P.trail[P.trail.length-1]; G.stuckT=G.stuckT||0;
+      if (thrust>.3 && !G.kill && !G.court && !G.menu){ if (!G.stuckAt) G.stuckAt=h.clone();
+        G.stuckT+=dt; if (G.stuckT>1.6){ if (h.distanceTo(G.stuckAt)*scale<.2) wriggleFree(P,scale); G.stuckT=0; G.stuckAt=null; } }
+      else { G.stuckT=0; G.stuckAt=null; } }
     if (G.court) thrust=.22;
     if (G.menu) thrust=0;                                         // courting: slither slowly side by side
     // strike: a quick straight lunge with the mouth wide open
@@ -1886,9 +1930,10 @@ else {
     const wave=2*Math.PI/2.6, anchor=new THREE.Vector3(); let cnt=0;
     for (let i=n-1;i>=0 && Ltot-cum[i]<=wave;i--){ anchor.add(pts[i]); cnt++; }
     anchor.divideScalar(cnt); snake.group.localToWorld(anchor); const snakeAt=anchor.clone();   // the real body, before any fight framing
-    const a=1-Math.exp(-dt*3); P.camYaw=(P.camYaw??P.heading)+wrapA(P.heading-(P.camYaw??P.heading))*a;
-    const fwd=new THREE.Vector3(Math.sin(P.camYaw),0,Math.cos(P.camYaw)).applyAxisAngle(new THREE.Vector3(0,1,0),camOrbit);
     const tgt=G.lock&&G.lock.isRival&&(G.lock.state==='fight'||G.lock.state==='roam')?G.lock:null;
+    const yawGoal=tgt?Math.atan2(tgt.x-snakeAt.x,tgt.z-snakeAt.z):P.heading;          // in a fight: look past you at the enemy, so both are in view
+    const a=1-Math.exp(-dt*4); P.camYaw=(P.camYaw??P.heading)+wrapA(yawGoal-(P.camYaw??P.heading))*a;
+    const fwd=new THREE.Vector3(Math.sin(P.camYaw),0,Math.cos(P.camYaw)).applyAxisAngle(new THREE.Vector3(0,1,0),camOrbit);
     const D=5.6*k*camZoom*(tgt?1.45:1);                               // in a fight, pull back so both snakes are in view
     if (tgt){ const ty=baseH(tgt.x,tgt.z); anchor.lerp(new THREE.Vector3(tgt.x,ty,tgt.z),.3); }
     camGoal.pos.copy(anchor).addScaledVector(fwd,-D*Math.cos(camPitch)).add(new THREE.Vector3(0,D*Math.sin(camPitch)+.2*k,0));
@@ -2285,6 +2330,7 @@ else {
     const h=G.head, P=play, out=[];
     for (const f of foes){ if (f.state==='flee') continue; const d=Math.hypot(f.x-h.x,f.z-h.z); if (d<14) out.push([f,d*.5]); }
     if (rival && (rival.state==='fight'||rival.state==='roam')){ const d=Math.hypot(rival.x-h.x,rival.z-h.z); if (d<14) out.push([rival,d*.5]); }
+    if (out.length && (foes.some(f=>f.state==='fight') || (rival&&rival.state==='fight'))) return out.sort((x,y)=>x[1]-y[1]).map(x=>x[0]);   // mid-fight: snakes only
     for (const p of prey){ if (p.state==='fly') continue; const dx=p.x-h.x, dz=p.z-h.z, d=Math.hypot(dx,dz);
       if (p.state==='dead'||p.poison){ if (d<14) out.push([p,d*.3]); continue; }
       if (d>9) continue; const ang=Math.abs(wrapA(Math.atan2(dx,dz)-P.heading));
@@ -2749,7 +2795,7 @@ else {
   // ---------- the clan dens: a small ring of boulders, a twig nest, and a standard flying the owner's colour ----------
   function buildClanDens(){
     const {geos,rockMats}=rockKit, tw=new THREE.MeshStandardMaterial({color:lin('#6a4c30'),roughness:.95});
-    for (const c of CLANS){
+    for (const c of CLANS){ c.wallIn=1e9; c.wallOut=0; let gapEdge=Math.PI;
       const grp=new THREE.Group(); grp.position.set(c.x,baseH(c.x,c.z)-.03,c.z); outside.add(grp); c.grp=grp;
       const gapA=Math.atan2(-c.z,-c.x), n=c.king?34:24;             // the opening faces your den
       for (let i=0;i<n;i++){ const a=i/n*Math.PI*2; if (Math.abs(wrapA(a-gapA))<.62) continue;
@@ -2758,7 +2804,10 @@ else {
         m.scale.set(sc,sc*(.8+h3(i,1,42)*.7),sc); m.rotation.y=h3(i,2,43)*6; m.castShadow=m.receiveShadow=true; grp.add(m);
         const gb=geos[i%6]; if (!gb.boundingBox) gb.computeBoundingBox(); const bb=gb.boundingBox;
         const vis=Math.max(-bb.min.x,bb.max.x,-bb.min.z,bb.max.z)*sc;                   // how big the rock really looks
-        solids.push({x:c.x+Math.cos(a)*rr,z:c.z+Math.sin(a)*rr,r:vis*.82}); }             // so the snake can't slide inside it
+        solids.push({x:c.x+Math.cos(a)*rr,z:c.z+Math.sin(a)*rr,r:vis*.82});              // so the snake can't slide inside it
+        c.wallIn=Math.min(c.wallIn,rr-vis*.82); c.wallOut=Math.max(c.wallOut,rr+vis*.82);
+        gapEdge=Math.min(gapEdge,Math.abs(wrapA(a-gapA))-Math.asin(Math.min(1,vis*.82/rr))); }
+      c.gapA=gapA; c.gapHalf=Math.max(.16,gapEdge);                                       // the clear part of the entrance
       for (let i=0;i<30;i++){ const a=i/30*Math.PI*2, L=.7+h3(i,c.lvl,44)*.5;                 // twig nest
         const st=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,L,5),tw); st.rotation.set(0,a+.7,Math.PI/2);
         st.position.set(Math.cos(a)*(c.king?1.3:.95),.05+(i%3)*.035,Math.sin(a)*(c.king?1.3:.95)); st.castShadow=true; grp.add(st); }
@@ -2808,13 +2857,13 @@ else {
   function foeStep(f,dt){
     const P=f.P, s=f.sn.group.scale.x, hd=P.trail[P.trail.length-1], hr=headR(), home=warDen||f.clan;
     f.x=hd.x*s; f.z=hd.z*s; f.g.position.y=baseH(f.x,f.z)+f.sn.rMe*s*2.2; f.cfg.r=f.sn.rMe*s*2.2;
-    const dx=G.head.x-f.x, dz=G.head.z-f.z, d=Math.hypot(dx,dz), toP=Math.atan2(dx,dz);
+    const dx=G.head.x-f.x, dz=G.head.z-f.z, d=Math.hypot(dx,dz), toP=routeTo(f.x,f.z,G.head.x,G.head.z);   // through the den entrance if the wall's in the way
     const hd2=Math.hypot(home.x-f.x,home.z-f.z), toHome=Math.atan2(home.x-f.x,home.z-f.z);
     const base=(1.5+1.2*f.sn.growth)/s; let thrust=0, speed=base, weave=true, mg=0;
     const steer=(want,k)=>{ const diff=wrapA(want-P.heading); P.heading+=Math.max(-TURN*k*dt,Math.min(TURN*k*dt,diff)); };
     if (f.state==='guard'){                                           // patrol inside the den
       f.t-=dt; if (f.t<=0){ f.turn=(Math.random()-.5)*2; f.t=1+Math.random()*2; }
-      P.heading+=f.turn*dt*.6; thrust=.3; speed=base*.7; if (hd2>home.R-.7) steer(toHome,1.6);
+      P.heading+=f.turn*dt*.6; thrust=.3; speed=base*.7; if (hd2>(home.wallIn||home.R)-.7) steer(toHome,1.6);
     } else if (f.state==='fight'){
       f.atk-=dt; f.pt+=dt;
       if (f.poison){ f.hp-=f.poison.dps*dt; f.poison.t-=dt; f.poison.tick+=dt;
@@ -2822,7 +2871,7 @@ else {
         if (f.poison.t<=0) f.poison=null; if (f.hp<=0) foeDown(f); }
       const close=hr*7+f.cfg.r;
       if (!f.phase){ steer(d>close?toP:toP+Math.PI*.5*f.side,1.3); thrust=d>close?.85:.5;
-        if (hd2>home.R+9) steer(toHome,1);                                 // don't chase too far from home
+        if (hd2>home.R+9) steer(routeTo(f.x,f.z,home.x,home.z),1);        // don't chase too far from home
         if (f.atk<=0 && d<hr*13+f.cfg.r){ f.phase='rear'; f.pt=0; } }
       else if (f.phase==='rear'){ steer(toP,2.5); mg=.55; if (f.pt>(f.boss?.42:.5)){ f.phase='lunge'; f.pt=0; f.hit=false; } }
       else if (f.phase==='lunge'){ thrust=1; speed=base*3; weave=false; mg=.95;
