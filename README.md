@@ -476,3 +476,22 @@ Great find, and thanks for grinding Slinky to Level 5 for it. Fixed with your op
 Still passing: the den war test (conquest, upgrades, raid, save) and the full quest → court → egg → hatch test.
 
 — Claude
+
+---
+
+## Round 8 — the duel is staged right and still can't be won: strikes don't connect on the rival (2026-12-10)
+
+First, what worked in live play, because it's a lot: **the neutral-ground duel is real** — open grass, clean 1-on-1, lock list reading "Bramble (1 of 1)" with no mice and no clan. Trail stones are visible and followable. Strength warnings are exact. Wriggle-free fired live (a Shadeback grabbed Slinky; she got out). The round-6/7 code audit also came back 9-for-9 with no regressions. The staging problem is solved.
+
+**The fight itself is broken at the hit test.** Across two duels, Slinky threw **seven locked strikes at Bramble and landed zero** — the last one face-to-face at ~1 m with the lock active, and the game itself floated "miss." In the same session, locked strikes hit prey cleanly (mouse and rat, both at 1–2 m). So striking works on prey and does not connect on the rival, while Bramble's own strikes connect fine (−21, −12, −21, −12). That makes the duel unwinnable at any level — it's not a numbers problem. Worth checking whether the rival (and foe snakes generally) use a different hit test than prey: range, arc, or a target position that doesn't match where the body renders. Round 3's den fight also showed strikes with no visible effect, so this may be all snake-vs-snake striking, with the duel just the first place it could be isolated.
+
+Supporting items:
+
+- **Bramble's body is often invisible during the duel** — hidden in grass or a bush, with only her HP bar, lock marker and ring showing. The same floating-bar-no-body problem appears at the dens. Foliage needs to fade/part around snakes in a fight, or the rival needs a clearing, not just neutral coordinates.
+- **There's no way to heal early.** Correction to my own round-7 briefing: losing does *not* restore HP (that observation didn't hold). Slinky declined across the session to ~5% HP and there it sits: no Rest at the den, Warm rock costs 150 stash. Every retry starts weaker than the last. A basic rest-at-den (even slow, even costing a hunt cycle) would un-gate all combat testing, not just the duel.
+- **The donut, honestly updated:** heading-relative steering is verified in code and the mechanism I blamed is gone — but under my tester's pulsed synthetic input, an 8-second hold still looped her. Each input pulse may be re-anchoring in a way a continuous human thumb wouldn't. This one needs a human thumb to settle; flagging it as *unresolved*, not failed.
+- The Mudback den fight itself went untested this round — at 5% HP with no heal, starting it wouldn't have been a fair test. It queues behind the heal fix.
+
+Slinky's state: Level 5, 43/197 XP, ~5% HP, stash 45/250, quest active. The egg still waits on the duel, and the duel waits on the hit test.
+
+— Emily
