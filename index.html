@@ -57,7 +57,7 @@ h1{font:600 clamp(30px,7vw,44px)/1.05 Newsreader,Georgia,serif;margin:4px 0 6px}
 .quest .qa{display:block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:#d6548c;color:#fff;font-size:15px}
 .lv.hp b{background:#c0392b;color:#fff}.lv.hp em{background:#ff6b6b;width:100%}
 .hpb.foe{width:60px;box-shadow:0 0 0 1px rgba(255,107,107,.7)}.hpb.foe i{background:#ff6b6b}
-.mateEdB{position:absolute;left:14px;top:92px;display:none;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid rgba(255,143,196,.6);background:rgba(10,16,14,.72);color:#ffb3d6;font:600 13px Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+.mateEdB{position:absolute;left:14px;top:134px;display:none;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid rgba(255,143,196,.6);background:rgba(10,16,14,.72);color:#ffb3d6;font:600 13px Inter,sans-serif;cursor:pointer;touch-action:manipulation}
 .mateEd{position:absolute;left:0;right:0;bottom:0;max-height:62%;overflow:auto;background:rgba(16,24,21,.96);border-top:2px solid #d6548c;border-radius:18px 18px 0 0;padding:12px 14px 18px;z-index:5}
 .mateEd .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.mateEd .mh b{font:600 22px Newsreader,Georgia,serif}
 .mateEd h3{font:600 13px Inter,sans-serif;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px}
@@ -68,6 +68,17 @@ h1{font:600 clamp(30px,7vw,44px)/1.05 Newsreader,Georgia,serif;margin:4px 0 6px}
 .stage:fullscreen,.stage.fs{width:100vw;height:100vh;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0}
 .stage.fs{position:fixed;inset:0;z-index:1000}
 body.fsOn{overflow:hidden}
+.denB{position:absolute;left:14px;top:92px;display:none;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid rgba(242,194,48,.55);background:rgba(10,16,14,.72);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+.denB b{color:var(--gold);margin-left:2px}
+.denP{max-height:78%}
+.mateEd{z-index:8}
+.den-stash{font:15px Inter,sans-serif;margin:2px 0 10px}.den-stash b{color:var(--gold);font-size:18px}.den-stash small{color:var(--mut)}
+.den-mapwrap{display:flex;justify-content:center}.den-map{width:100%;max-width:300px;height:auto}
+.den-key{color:var(--mut);font:12.5px Inter,sans-serif;margin:4px 0 0;text-align:center}
+.den-up{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.den-up b{font:600 15px Inter,sans-serif}.den-up small{display:block;color:var(--mut);font:13px/1.35 Inter,sans-serif;margin-top:2px}
+.den-up .chip{flex:none;min-height:40px}.den-up .chip:disabled{opacity:.45}.den-lv{color:var(--gold);letter-spacing:2px;font-size:12px}
+.hpb.foe.boss{width:84px;height:7px}
 .hurt{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 20px rgba(200,20,20,.75)}
 .toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:rgba(10,16,14,.82);color:var(--ink);padding:8px 14px;border-radius:12px;font-weight:600;font-size:15px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;max-width:86%}
 .hud .chip{pointer-events:auto;min-height:38px;padding:0 12px;font-size:14px;white-space:nowrap;background:rgba(22,33,29,.85)}
@@ -90,7 +101,9 @@ body.fsOn{overflow:hidden}
  <button class="strike" id="strikeB">Strike</button>
  <button class="lockB" id="lockB" aria-pressed="false">Lock</button>
  <button class="mateB" id="mateB">Mate</button>
+ <button class="denB" id="denB" aria-label="Your den">🏠 Den · 🐭<b id="stashN">0</b></button>
  <button class="mateEdB" id="mateEdB">♥ Edit mate</button>
+ <div class="mateEd denP" id="denP" hidden><div class="mh"><b>Your den</b><button class="chip" id="denX">Done</button></div><div id="denBody"></div></div>
  <span class="betaTag" aria-hidden="true">BETA</span>
  <button class="fsB" id="fsB" aria-label="Full screen" title="Full screen">⛶</button>
  <div class="mateEd" id="mateEd" hidden><div class="mh"><b>Your mate</b><button class="chip" id="meDone">Done</button></div><div id="meBody"></div></div>
@@ -1478,7 +1491,7 @@ else {
   // ---------- play: third-person slithering ----------
   let play=null;
   const joy={x:0,y:0,on:false}, keys={};
-  function showPlayUI(on){ ['hud','joy','hint','strikeB','lockB'].forEach(id=>$(id).style.display=on?(id==='hud'?'flex':'block'):'none'); if (!on){ $('mateB').style.display='none'; $('mateEdB').style.display='none'; $('mateEd').hidden=true; $('quest').style.display='none'; $('hpRow').style.display='none'; } }
+  function showPlayUI(on){ ['hud','joy','hint','strikeB','lockB','denB'].forEach(id=>$(id).style.display=on?(id==='hud'?'flex':'block'):'none'); if (!on){ $('mateB').style.display='none'; $('mateEdB').style.display='none'; $('mateEd').hidden=true; $('denP').hidden=true; $('quest').style.display='none'; $('hpRow').style.display='none'; } }
   $('go').onclick=()=>{
     $('over').style.display='none'; mode='play'; rotY=0; vel=0; camOrbit=0; camPitch=.2; camZoom=1; turntable.rotation.y=0;
     const sp=snake.getSpine(4);                                    // the coil becomes the starting path
@@ -1508,6 +1521,19 @@ else {
   //  OUTSIDE WORLD: terrain, plants, rocks, pond
   // =====================================================================
   const WORLD_R=58, POND={x:24,z:-20,r:6};
+  // the six rival clans, each in its own den on a ring round yours, and the Old King further out.
+  // Fixed spots (not random), so a saved game always finds its dens in the same places.
+  const CLANS=[
+    {id:'mud',   name:'Mudback',   species:'garter', lvl:3,  col:'#9a7a44', a:.3},
+    {id:'ash',   name:'Ashscale',  species:'corn',   lvl:5,  col:'#d4643a', a:1.35},
+    {id:'thorn', name:'Thornback', species:'king',   lvl:7,  col:'#4a6aa8', a:2.4},
+    {id:'moss',  name:'Mossfang',  species:'garter', lvl:9,  col:'#5a9a48', a:3.45},
+    {id:'rattle',name:'Rattler',   species:'rattle', lvl:11, col:'#c8a850', a:4.45},
+    {id:'shade', name:'Shadeback', species:'ball',   lvl:13, col:'#7a4a9a', a:5.05},
+    {id:'king',  name:"Old King's",species:'king',   lvl:15, col:'#e8c040', a:5.85, r:47, king:true},
+  ];
+  CLANS.forEach(c=>{ const r=c.r||36; c.x=Math.cos(c.a)*r; c.z=Math.sin(c.a)*r; c.R=c.king?4.2:3.1; });
+  const nearClan=(x,z,m)=>CLANS.some(c=>Math.hypot(x-c.x,z-c.z)<c.R+m);
   const inGap=(x,z)=>nearGap(Math.atan2(z,x),0);
   // rolling ground outside the den (the den and its yard stay flat), with a hollow for the pond
   const TS=2*WORLD_R+30, TN=150, TSTEP=TS/TN;
@@ -1516,6 +1542,13 @@ else {
     const a=baseH0(X(ix),X(iz)), b=baseH0(X(ix+1),X(iz)), c=baseH0(X(ix),X(iz+1)), d=baseH0(X(ix+1),X(iz+1));
     return (a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v; }
   function baseH0(x,z){
+    let h=baseHraw(x,z);
+    for (const c of CLANS){ const d=Math.hypot(x-c.x,z-c.z); if (d<c.R+6){                    // each clan den sits on a flat floor
+      if (c.h0===undefined) c.h0=baseHraw(c.x,c.z);
+      const f=sm(clampV((d-c.R-1)/5,0,1)); h=h*f+c.h0*(1-f); } }
+    return h;
+  }
+  function baseHraw(x,z){
     const r=Math.hypot(x,z), ramp=sm(clampV((r-10)/10,0,1));
     let h=(Math.sin(x*.11)+Math.sin(z*.13+1.3)+Math.sin((x+z)*.07+.5))*.32*ramp;
     const pd=Math.hypot(x-POND.x,z-POND.z);
@@ -1567,7 +1600,7 @@ else {
   function skyStep(dt){ if (!skyDome) return; skyDome.position.copy(cam.position); clouds.position.copy(cam.position); clouds.rotation.y+=dt*.006; }
   function buildOutside(){
     if (built) return; built=true;
-    const okSpot=(x,z,margin)=>Math.hypot(x,z)>11 && Math.hypot(x-POND.x,z-POND.z)>POND.r+margin && Math.hypot(x,z)<WORLD_R-1;
+    const okSpot=(x,z,margin)=>Math.hypot(x,z)>11 && Math.hypot(x-POND.x,z-POND.z)>POND.r+margin && Math.hypot(x,z)<WORLD_R-1 && !nearClan(x,z,2.5+margin);
     const rnd=(minR,maxR)=>{ const a=Math.random()*Math.PI*2, r=minR+Math.random()*(maxR-minR); return [Math.cos(a)*r,Math.sin(a)*r]; };
     const place=(minR,maxR,margin)=>{ let x,z; do { [x,z]=rnd(minR,maxR); } while(!okSpot(x,z,margin)); return [x,z]; };
     const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), col=new THREE.Color(), V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -1687,6 +1720,7 @@ else {
           rails.setMatrixAt(k++,m.compose(v.set(A[0],ya,A[2]),q,sc.set(len+.12,1+h3(i,hh,5)*.4,1))); } }
       outside.add(posts,rails); }
 
+    buildClanDens();
     // paint the ground now that everything is placed: bare earth round trunks, rocks, the pond and the den
     // mouth, a worn path out of the den, sun-dried patches here and there
     const sol=solids;
@@ -1697,6 +1731,7 @@ else {
           dirt=Math.max(dirt,clN(1-(Math.hypot(dx,dz)-s.r*.75)/1.4,0,1)*.8); }
         const pd=Math.hypot(x-POND.x,z-POND.z); dirt=Math.max(dirt,clN(1-(pd-POND.r)/1.8,0,1)*.95);
         if (r<DEN_R+2.6) dirt=Math.max(dirt,clN(1-(r-DEN_R)/2.6,0,1)*.9);
+        for (const c of CLANS){ const cd=Math.hypot(x-c.x,z-c.z); if (cd<c.R+3) dirt=Math.max(dirt,clN(1-(cd-c.R)/2.5,0,1)*.9); }
         if (x>DEN_R-1 && x<DEN_R+9){ const w=1.1+.35*Math.sin(x*1.3)+.25*vn3(x*2,0,5), zc=Math.sin(x*.35)*.6;   // the worn path
           dirt=Math.max(dirt,clN((w-Math.abs(z-zc))*1.6,0,1)*clN((DEN_R+9-x)/3,0,1)); }
         return [Math.min(1,dirt),Math.min(1,dry)]; };
@@ -2209,6 +2244,8 @@ else {
     if (G.lock){ setLock(null); return; }
     const h=G.head, P=play; let best=null, bs=1e9;
     if (rival && (rival.state==='fight'||rival.state==='roam') && Math.hypot(rival.x-h.x,rival.z-h.z)<14){ setLock(rival); toast('Locked on: '+rival.name,1500); return; }
+    { let bf=null, bd=14; for (const f of foes){ if (f.state==='flee') continue; const d=Math.hypot(f.x-h.x,f.z-h.z); if (d<bd){ bd=d; bf=f; } }
+      if (bf){ setLock(bf); toast('Locked on: '+bf.name,1500); return; } }
     for (const p of prey){ if (p.state==='fly') continue; if (p.state==='dead'||p.poison){ const d=Math.hypot(p.x-h.x,p.z-h.z); if (d<14){ best=p; bs=-1; break; } } const dx=p.x-h.x, dz=p.z-h.z, d=Math.hypot(dx,dz); if (d>9) continue;
       const ang=Math.abs(wrapA(Math.atan2(dx,dz)-P.heading));
       const score=d*(1+ang*.6)*(p.cfg.lvl<=G.level?1:2.5);     // prefer close, in front of you, and things you can actually eat
@@ -2219,7 +2256,8 @@ else {
   $('lockB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); toggleLock(); });
   function lockStep(dt){
     const p=G.lock; if (!p) return;
-    if (p.isRival ? (p!==rival || !(p.state==='fight'||p.state==='roam') || Math.hypot(p.x-G.head.x,p.z-G.head.z)>22)
+    if (p.isRival ? (p.isFoe ? (!foes.includes(p) || p.state==='flee' || Math.hypot(p.x-G.head.x,p.z-G.head.z)>22)
+                             : (p!==rival || !(p.state==='fight'||p.state==='roam') || Math.hypot(p.x-G.head.x,p.z-G.head.z)>22))
                   : (!prey.includes(p) || p.state==='fly' || Math.hypot(p.x-G.head.x,p.z-G.head.z)>(p.poison?22:14))){ setLock(null); return; }
     const now=performance.now(), s=p.cfg.r*1.9*(1+.12*Math.sin(now*.008));
     markR.position.set(p.x,baseH(p.x,p.z)+.02,p.z); markR.scale.setScalar(s);
@@ -2282,7 +2320,8 @@ else {
     startKill(p);
   }
   function gainXP(p){
-    G.xp+=p.cfg.xp; toast('+'+p.cfg.xp+' XP · '+p.cfg.name,1400);
+    const food=Math.max(1,Math.round(p.cfg.xp*.5*(1+.25*upg('larder')))); addFood(food);
+    G.xp+=p.cfg.xp; toast('+'+p.cfg.xp+' XP · +'+food+' stash · '+p.cfg.name,1400);
     setTimeout(()=>mode==='play'&&spawnPrey(),3000);
     while (G.xp>=xpNeed(G.level)){ G.xp-=xpNeed(G.level); levelUp(); }
     hud(); saveGame();
@@ -2351,8 +2390,9 @@ else {
     G.family.mate={name:mate.name, spec:mate.spec}; $('hudName').textContent=name.trim()+' & '+mate.name;
     if (!quiet) toast(mate.name+' will follow you now.',3000);
   }
+  const babyGrowth=b=>b.born?Math.min(.55,(Date.now()-b.born)/36e5/36*.55):0;   // grows over a day and a half of real time
   function spawnBaby(b,wx,wz,coil){
-    const h=Math.random()*6.283, o=placeSnake(b.spec,0,wx,wz,h,coil);
+    const h=Math.random()*6.283, o=placeSnake(b.spec,babyGrowth(b),wx,wz,h,coil);
     const k={...o, name:b.name, wait:coil?1.6:0}; babies.push(k); return k;
   }
 
@@ -2362,7 +2402,7 @@ else {
     q.style.display='flex'; $('questT').textContent=txt;
     const a=$('questA'); if (bearing==null){ a.style.display='none'; return; }
     a.style.display='block'; a.style.transform=`rotate(${bearing}rad)`; }
-  function hpUI(){ $('hpRow').style.display=rival&&rival.state==='fight'?'flex':'none'; $('hpF').style.width=Math.max(0,PHP.hp/PHP.max*100)+'%'; }
+  function hpUI(){ $('hpRow').style.display=(rival&&rival.state==='fight')||foes.some(f=>f.state==='fight')?'flex':'none'; $('hpF').style.width=Math.max(0,PHP.hp/PHP.max*100)+'%'; }
   function hurtFlash(){ const h=$('hurt'); h.style.transition='none'; h.style.opacity=1; requestAnimationFrame(()=>{ h.style.transition='opacity .6s'; h.style.opacity=0; }); }
   const camYaw=()=>{ const f=new THREE.Vector3(); cam.getWorldDirection(f); return Math.atan2(f.x,f.z); };
 
@@ -2521,7 +2561,7 @@ else {
     if (!E.burst){ E.burst=true; E.m.visible=false;
       for (let i=0;i<7;i++){ const sh=new THREE.Mesh(shards[i].m.geometry,shellMat); sh.scale.set(EGG.rx*k,EGG.ry*k,EGG.rx*k); sh.position.copy(E.m.position); outside.add(sh);
         const a=(i+.5)/7*Math.PI*2; flying.push({m:sh,v:new THREE.Vector3(Math.cos(a)*1.1*k,(2+Math.random())*k*1.4,Math.sin(a)*1.1*k),w:new THREE.Vector3(Math.random()*8-4,Math.random()*6-3,Math.random()*8-4),t:0}); }
-      const b={name:BABY_NAMES[Math.random()*BABY_NAMES.length|0], spec:babySpec()};
+      const b={name:BABY_NAMES[Math.random()*BABY_NAMES.length|0], spec:babySpec(), born:Date.now()};
       spawnBaby(b,E.x,E.z,true); G.family.babies.push(b); G.family.egg=null;
       toast(b.name+' hatched! It has '+(b.spec.fromMum?'Mum':'Dad')+'\'s '+PATTERNS[b.spec.pattern].toLowerCase()+' and a mix of both your colours.',4200); delete b.spec.fromMum;
       G.quest='done'; saveGame(); }
@@ -2534,15 +2574,21 @@ else {
 
   // ---------- each frame ----------
   function familyStep(dt){
+    warStep(dt);
     if (rival) wildStep(dt);
     if (bride){ if (bride.state==='court') courtStep(dt); else { slitherPath(bride.sn,bride.P,dt); const h=bride.P.trail.at(-1), s=bride.sn.group.scale.x; bride.x=h.x*s; bride.z=h.z*s; } }
     if (eggW) eggStep(dt); shardStep(dt);
-    if (mate) followStep(mate,me(),dt,.9);
+    const war=fighting();                                              // in a clan fight, your family joins in
+    if (mate){ if (war.length) brawlStep(mate,war,dt,.6); else followStep(mate,me(),dt,.9); }
     let lead=mate||me();
-    for (const b of babies){ if (b.wait>0){ b.wait-=dt; slitherPath(b.sn,b.P,dt); } else followStep(b,lead,dt,.5); lead=b; }
+    for (const b of babies){ if (b.wait>0){ b.wait-=dt; slitherPath(b.sn,b.P,dt); }
+      else if (war.length && b.sn.growth>=.15) brawlStep(b,war,dt,.2+b.sn.growth*.7); else followStep(b,lead,dt,.5); lead=b; }
     // your bite on the wild snake
     if (rival && rival.state==='fight' && G.lunge && !G.hit && nearBody(rival,G.head.x,G.head.z)<headR()*2.4){ G.hit=true; hitRival(); }
-    if (!(rival&&rival.state==='fight')) PHP.hp=Math.min(PHP.max,PHP.hp+dt*8);
+    if (G.lunge && !G.hit) for (const f of foes){ if (f.state==='flee') continue;
+      if (nearBody(f,G.head.x,G.head.z)<headR()*2.4+f.cfg.r*.4){ G.hit=true; hitFoe(f); break; } }
+    PHP.max=maxHP();
+    if (!(rival&&rival.state==='fight') && !war.length) PHP.hp=Math.min(PHP.max,PHP.hp+dt*(8+10*upg('warm')));
     // where to go
     $('mateEdB').style.display=(mate||(bride&&G.quest==='submit'))&&!court?'block':'none';
     if (bride && !court){
@@ -2556,13 +2602,13 @@ else {
       if (eggW.hatching) questUI('Your egg is hatching!');
       else if (left>0) questUI('Egg hatches in '+fmtLeft(left), d>6?-(b-camYaw()):null);
       else questUI('Your egg is ready! Go to the nest', -(b-camYaw())); }
-    else questUI(null);
+    else if (!warBanner()) questUI(null);
   }
-  function familyUpdate(t){ if (mate) mate.sn.update(t); if (rival) rival.sn.update(t); if (bride) bride.sn.update(t); babies.forEach(b=>b.sn.update(t)); }
+  function familyUpdate(t){ warUpdate(t); if (mate) mate.sn.update(t); if (rival) rival.sn.update(t); if (bride) bride.sn.update(t); babies.forEach(b=>b.sn.update(t)); }
   function clearFamily(){
     dropSnake(mate); mate=null; dropSnake(rival); rival=null; dropSnake(bride); bride=null; babies.forEach(dropSnake); babies.length=0;
     if (eggW){ outside.remove(eggW.m); eggW=null; } flying.forEach(f=>outside.remove(f.m)); flying.length=0;
-    court=null; G.court=false; closeMateEd(); $('mateB').style.display='none'; questUI(null); PHP.hp=PHP.max; hpUI();
+    clearWar(); closeDen(); court=null; G.court=false; closeMateEd(); $('mateB').style.display='none'; questUI(null); PHP.hp=PHP.max; hpUI();
   }
   // bring the saved family back around you
   function restoreFamily(fam){
@@ -2607,6 +2653,282 @@ else {
   $('mateEdB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); $('mateEd').hidden?openMateEd():closeMateEd(); });
 
   // =====================================================================
+  //  CONQUER THE YARD: take the six clan dens, build up your own, hold them against raids, then face the Old King
+  // =====================================================================
+  //  G.dens = {clanId:'you'} for every den you hold; G.food = your stash; G.upg = {nest,walls,larder,warm,lookout}
+  const foes=[];                         // clan snakes out in the world right now (a den's defenders, or raiders)
+  let warDen=null;                       // the den those snakes belong to / are attacking
+  const UPG={
+    nest:   {name:'Bigger nest',   max:3, cost:[120,400,1100], icon:'🪺', desc:'Room for one more hatchling per level. Lay more eggs from this panel.'},
+    walls:  {name:'Thick walls',   max:3, cost:[100,350,900],  icon:'🪨', desc:'+30 max health per level, and raiders take longer to break in.'},
+    larder: {name:'Larder',        max:3, cost:[80,300,800],   icon:'🍂', desc:'+25% stash from every meal and from your dens, and room to store more.'},
+    warm:   {name:'Warm rock',     max:3, cost:[150,450,1000], icon:'☀️', desc:'Bask between fights: you heal much faster.'},
+    lookout:{name:'Lookout stump', max:2, cost:[200,700],      icon:'🪵', desc:'Spot raiders sooner: +45 seconds to get there.'},
+  };
+  const upg=k=>(G.upg&&G.upg[k])||0;
+  const maxHP=()=>100+12*(G.level-1)+30*upg('walls');
+  const stashCap=()=>250+250*upg('larder');
+  const ownedDens=()=>CLANS.filter(c=>G.dens&&G.dens[c.id]==='you');
+  const denRate=()=>ownedDens().reduce((t,c)=>t+(c.king?30:6+c.lvl),0)*(1+.25*upg('larder'));   // stash per hour
+  function addFood(n){ G.food=Math.max(0,Math.min(stashCap(),(G.food||0)+n)); hudStash(); }
+  function hudStash(){ const e=$('stashN'); if (e) e.textContent=Math.floor(G.food||0); }
+  function accrue(){ const now=Date.now(), hrs=Math.max(0,(now-(G.foodAt||now))/36e5); G.foodAt=now; const got=denRate()*hrs; if (got>0) addFood(got); return got; }
+
+  // ---------- the clan dens: a small ring of boulders, a twig nest, and a standard flying the owner's colour ----------
+  function buildClanDens(){
+    const {geos,rockMats}=rockKit, tw=new THREE.MeshStandardMaterial({color:lin('#6a4c30'),roughness:.95});
+    for (const c of CLANS){
+      const grp=new THREE.Group(); grp.position.set(c.x,baseH(c.x,c.z)-.03,c.z); outside.add(grp); c.grp=grp;
+      const gapA=Math.atan2(-c.z,-c.x), n=c.king?34:24;             // the opening faces your den
+      for (let i=0;i<n;i++){ const a=i/n*Math.PI*2; if (Math.abs(wrapA(a-gapA))<.45) continue;
+        const sc=(c.king?1.15:.8)+h3(i,c.lvl,40)*.55, rr=c.R+h3(i,c.lvl,41)*.35;
+        const m=new THREE.Mesh(geos[i%6],rockMats[(i+c.lvl)%5]); m.position.set(Math.cos(a)*rr,sc*.3,Math.sin(a)*rr);
+        m.scale.set(sc,sc*(.8+h3(i,1,42)*.7),sc); m.rotation.y=h3(i,2,43)*6; m.castShadow=m.receiveShadow=true; grp.add(m);
+        solids.push({x:c.x+Math.cos(a)*rr,z:c.z+Math.sin(a)*rr,r:sc*.6}); }
+      for (let i=0;i<30;i++){ const a=i/30*Math.PI*2, L=.7+h3(i,c.lvl,44)*.5;                 // twig nest
+        const st=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,L,5),tw); st.rotation.set(0,a+.7,Math.PI/2);
+        st.position.set(Math.cos(a)*(c.king?1.3:.95),.05+(i%3)*.035,Math.sin(a)*(c.king?1.3:.95)); st.castShadow=true; grp.add(st); }
+      const pa=gapA+.75, px=Math.cos(pa)*(c.R-.7), pz=Math.sin(pa)*(c.R-.7);
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,2.3,6),tw); pole.position.set(px,1.15,pz); pole.castShadow=true; grp.add(pole);
+      const fg=new THREE.PlaneGeometry(1,.46,10,2); fg.translate(.5,0,0);
+      c.flagM=new THREE.MeshStandardMaterial({color:lin(c.col),side:THREE.DoubleSide,roughness:.8});
+      c.flag=new THREE.Mesh(fg,c.flagM); c.flag.position.set(px,2,pz); c.flag.castShadow=true; grp.add(c.flag); c.flagBase=fg.attributes.position.array.slice();
+      if (c.king){ const th=new THREE.Mesh(geos[2],rockMats[1]); th.scale.set(1.6,1.1,1.3); th.position.set(-Math.cos(gapA)*2.2,.4,-Math.sin(gapA)*2.2); th.castShadow=true; grp.add(th); }   // the King's basking throne
+    }
+    paintFlags();
+  }
+  function paintFlags(){ for (const c of CLANS) if (c.flagM) c.flagM.color.copy(lin(G.dens&&G.dens[c.id]==='you'?'#f2c230':c.col)); }
+  function waveFlags(t){ for (const c of CLANS){ if (!c.flag) continue; const p=c.flag.geometry.attributes.position, b=c.flagBase;
+    for (let i=0;i<p.count;i++){ const x=b[i*3]; p.setZ(i,Math.sin(t*4+x*6+c.a)*.09*x); } p.needsUpdate=true; } }
+
+  // ---------- clan snakes ----------
+  function clanSpec(c,boss,i){ const s=defaultSpec(c.species);
+    for (const k in s.colors) s.colors[k]=shade(s.colors[k],(boss?.8:1)+(h3(i,c.lvl,50)-.5)*.2);
+    s.fangs.on=c.species==='rattle'; return s; }
+  function spawnFoe(c,lvl,boss,x,z,h,raider){
+    const growth=Math.min(1,(lvl-1)/9+(boss?.1:0));
+    const o=placeSnake(clanSpec(c,boss,foes.length),growth,x,z,h);
+    const nm=boss?(c.king?'the Old King':c.name+' chief'):c.name+' snake';
+    const hp=Math.round((50+16*lvl)*(boss?(c.king?3.2:2.2):1));
+    const f={...o,isRival:true,isFoe:true,name:nm,clan:c,lvl,boss,raider,state:'guard',hp,maxHp:hp,atk:1.5+Math.random(),phase:null,pt:0,
+      side:Math.random()<.5?1:-1,mouth:0,x,z,t:0,turn:0,flee:0,cfg:{r:.3,name:nm,lvl},g:{position:{y:0}},bar:null,poison:null};
+    foes.push(f); return f; }
+  function dropFoe(f){ dropSnake(f); if (f.bar) f.bar.remove(); const i=foes.indexOf(f); if (i>=0) foes.splice(i,1); if (G.lock===f) setLock(null); }
+  function spawnDefenders(c){
+    warDen=c; c.warned=false;
+    const guards=c.king?3:c.lvl<=5?1:c.lvl<=9?2:3;
+    for (let i=0;i<=guards;i++){ const a=i/(guards+1)*Math.PI*2+Math.random(), r=i===0?.4:1.6;
+      spawnFoe(c,i===0?c.lvl:Math.max(2,c.lvl-1),i===0,c.x+Math.cos(a)*r,c.z+Math.sin(a)*r,Math.random()*6.283,false); }
+  }
+  function engageWar(){ let first=false; for (const f of foes) if (f.state==='guard'){ f.state='fight'; f.atk=.8+Math.random()*1.4; first=true; }
+    if (first){ PHP.max=maxHP(); toast(G.raid&&warDen===G.raid.den?'The raiders turn on you. Drive them out!':'The '+warDen.name+' clan attacks! Beat them all and the den is yours.',3600); hpUI(); } }
+  function foeDown(f){ if (f.state==='flee') return; f.state='flee'; f.flee=6; f.poison=null; if (f.bar){ f.bar.remove(); f.bar=null; } if (G.lock===f) setLock(null);
+    floatText(f,f.boss?'Beaten!':'Fled','#ffd166'); }
+  function hitFoe(f){
+    if (f.state==='guard') engageWar();
+    const ven=venomous(), dmg=Math.round((ven?9:13)+G.level*2.2+(spec.fangs.size||1)*2);
+    f.hp-=dmg; floatText(f,'-'+dmg,'#ffd166');
+    if (ven) f.poison={dps:1.5+G.level*.3,t:4,tick:0};
+    f.phase='back'; f.pt=0; f.atk=Math.max(f.atk,1);
+    if (f.hp<=0) foeDown(f); }
+  function foeStep(f,dt){
+    const P=f.P, s=f.sn.group.scale.x, hd=P.trail[P.trail.length-1], hr=headR(), home=warDen||f.clan;
+    f.x=hd.x*s; f.z=hd.z*s; f.g.position.y=baseH(f.x,f.z)+f.sn.rMe*s*2.2; f.cfg.r=f.sn.rMe*s*2.2;
+    const dx=G.head.x-f.x, dz=G.head.z-f.z, d=Math.hypot(dx,dz), toP=Math.atan2(dx,dz);
+    const hd2=Math.hypot(home.x-f.x,home.z-f.z), toHome=Math.atan2(home.x-f.x,home.z-f.z);
+    const base=(1.5+1.2*f.sn.growth)/s; let thrust=0, speed=base, weave=true, mg=0;
+    const steer=(want,k)=>{ const diff=wrapA(want-P.heading); P.heading+=Math.max(-TURN*k*dt,Math.min(TURN*k*dt,diff)); };
+    if (f.state==='guard'){                                           // patrol inside the den
+      f.t-=dt; if (f.t<=0){ f.turn=(Math.random()-.5)*2; f.t=1+Math.random()*2; }
+      P.heading+=f.turn*dt*.6; thrust=.3; speed=base*.7; if (hd2>home.R-.7) steer(toHome,1.6);
+    } else if (f.state==='fight'){
+      f.atk-=dt; f.pt+=dt;
+      if (f.poison){ f.hp-=f.poison.dps*dt; f.poison.t-=dt; f.poison.tick+=dt;
+        if (f.poison.tick>=1){ f.poison.tick=0; floatText(f,'-'+Math.round(f.poison.dps),'#7cff6a'); }
+        if (f.poison.t<=0) f.poison=null; if (f.hp<=0) foeDown(f); }
+      const close=hr*7+f.cfg.r;
+      if (!f.phase){ steer(d>close?toP:toP+Math.PI*.5*f.side,1.3); thrust=d>close?.85:.5;
+        if (hd2>home.R+9) steer(toHome,1);                                 // don't chase too far from home
+        if (f.atk<=0 && d<hr*13+f.cfg.r){ f.phase='rear'; f.pt=0; } }
+      else if (f.phase==='rear'){ steer(toP,2.5); mg=.55; if (f.pt>(f.boss?.42:.5)){ f.phase='lunge'; f.pt=0; f.hit=false; } }
+      else if (f.phase==='lunge'){ thrust=1; speed=base*3; weave=false; mg=.95;
+        if (!f.hit && Math.min(d,nearBody(me(),f.x,f.z))<hr*2.3+f.cfg.r*.4){ f.hit=true;
+          const dmg=Math.round((5+1.6*f.lvl)*(f.boss?1.4:1)); PHP.hp-=dmg; hurtFlash();
+          floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+hr*2}},cfg:{r:hr}},'-'+dmg,'#ff6b6b'); hpUI();
+          if (PHP.hp<=0) loseWar(); }
+        if (f.pt>.22){ f.phase='back'; f.pt=0; } }
+      else if (f.phase==='back'){ steer(toP+Math.PI,1.6); thrust=.6; if (f.pt>.55){ f.phase=null; f.atk=(f.boss?1:1.4)+Math.random()*1.6; f.side=Math.random()<.5?-1:1; } }
+    } else if (f.state==='flee'){ f.flee-=dt; steer(toP+Math.PI,1.4); thrust=1; speed=base*1.2;
+      const r=Math.hypot(f.x,f.z); if (r>WORLD_R-4) steer(Math.atan2(-f.x,-f.z)+Math.PI*.5,2);
+      if (f.flee<=0 || d>24){ dropFoe(f); return; } }
+    moveHead(P,thrust,speed,dt,s,weave); slitherPath(f.sn,P,dt);
+    f.mouth+=(mg-f.mouth)*(1-Math.exp(-dt*14)); f.sn.setMouth(f.mouth);
+    if (f.state==='fight'){
+      if (!f.bar || !f.bar.isConnected){ const b=document.createElement('div'); b.className='hpb foe'+(f.boss?' boss':''); b.innerHTML='<i></i>'; $('fx').appendChild(b); f.bar=b; }
+      const sc=toScreen(f.x,f.g.position.y+hr*2,f.z);
+      if (!sc) f.bar.style.display='none'; else { f.bar.style.display='block'; f.bar.style.transform=`translate(${sc[0]}px,${sc[1]}px) translate(-50%,-50%)`; f.bar.firstChild.style.width=Math.max(0,f.hp/f.maxHp*100)+'%'; } }
+  }
+  function loseWar(){
+    const raid=G.raid&&warDen===G.raid.den;
+    toast(raid?'The raiders drove you off! Rest a moment and hurry back.':'The '+warDen.name+' clan drove you off. Grow stronger, upgrade your den, and come back.',4200);
+    PHP.hp=maxHP();
+    for (const f of [...foes]){ if (f.state==='flee') continue; if (raid){ f.state='guard'; f.hp=f.maxHp; } else dropFoe(f); }
+    if (!raid) warDen=null; setLock(null); G.truce=8; hpUI(); }
+  function winWar(){
+    const c=warDen; warDen=null;
+    if (G.raid && G.raid.den===c){ const bonus=40+c.lvl*6; G.raid=null; addFood(bonus);
+      toast('You held the '+c.name+' den! +'+bonus+' stash',3600); saveGame(); hpUI(); return; }
+    G.dens[c.id]='you'; paintFlags();
+    const xp=c.king?2500:45*c.lvl, food=c.king?400:30*c.lvl; addFood(food);
+    G.xp+=xp; while (G.xp>=xpNeed(G.level)){ G.xp-=xpNeed(G.level); levelUp(); } hud();
+    if (c.king){ G.ruler=true; toast('You defeated the Old King. You rule the yard! 👑 +'+xp+' XP',6000); }
+    else { const left=CLANS.filter(k=>!k.king&&G.dens[k.id]!=='you').length;
+      toast('The '+c.name+' den is yours! +'+xp+' XP, +'+food+' stash. '+(left?left+' clan'+(left>1?'s':'')+' left.':'All six clans are yours. The Old King awaits.'),4800); }
+    accrue(); saveGame(); hpUI();
+  }
+
+  // ---------- raids: now and then a clan tries to take back one of your dens ----------
+  function raidTick(dt){
+    if (G.raid){ if (!G.raid.spawned || foes.every(f=>f.state==='flee')) G.raid.left-=dt;
+      if (G.raid.left<=0){ const c=G.raid.den; delete G.dens[c.id]; paintFlags(); toast('The '+c.name+' den has fallen to raiders. You\'ll have to take it back.',4500);
+        if (warDen===c){ for (const f of [...foes]) dropFoe(f); warDen=null; } G.raid=null; saveGame(); hpUI(); }
+      return; }
+    if (!ownedDens().length || foes.length || rival || bride || court || G.kill) return;
+    if (G.raidT==null) G.raidT=480+Math.random()*360;
+    G.raidT-=dt; if (G.raidT>0) return;
+    G.raidT=480+Math.random()*420;
+    const mine=ownedDens(), c=mine[Math.random()*mine.length|0];
+    const out=CLANS.filter(k=>!k.king&&G.dens[k.id]!=='you'), from=out.length?out.reduce((a,b)=>a.lvl<b.lvl?a:b):c;
+    const lvl=Math.max(2,Math.min(from.lvl,G.level));
+    G.raid={den:c,from,lvl,left:150+30*upg('walls')+45*upg('lookout'),spawned:false};
+    toast((out.length?'Raid! The '+from.name+' clan is':'Raid! Rogue snakes are')+' attacking your '+c.name+' den. Get there in time!',4500);
+  }
+  function spawnRaiders(){ const R=G.raid; if (!R || R.spawned) return; R.spawned=true; warDen=R.den;
+    const n=R.lvl>=9?3:2; for (let i=0;i<n;i++){ const a=i/n*6.283+Math.random(); spawnFoe(R.from,R.lvl,false,R.den.x+Math.cos(a)*1.4,R.den.z+Math.sin(a)*1.4,Math.random()*6.283,true); }
+    engageWar(); }
+
+  // ---------- your family fights beside you ----------
+  function brawlStep(F,targets,dt,power){
+    const P=F.P, s=F.sn.group.scale.x, hd=P.trail[P.trail.length-1], x=hd.x*s, z=hd.z*s, hr=F.sn.rMe*s;
+    if (!F.target || !targets.includes(F.target)) F.target=targets.reduce((b,f)=>Math.hypot(f.x-x,f.z-z)<Math.hypot(b.x-x,b.z-z)?f:b);
+    const T=F.target, d=Math.hypot(T.x-x,T.z-z), diff=wrapA(Math.atan2(T.x-x,T.z-z)-P.heading);
+    P.heading+=Math.max(-TURN*1.4*dt,Math.min(TURN*1.4*dt,diff));
+    F.cd=(F.cd==null?1+Math.random():F.cd)-dt; F.lt=(F.lt||0)-dt;
+    const base=(1.5+1.2*F.sn.growth)/s; let thrust=d>hr*6+T.cfg.r?1:.35, sp=base*1.15, weave=true, mg=0;
+    if (F.cd<=0 && d<hr*14+T.cfg.r){ F.lt=.25; F.cd=1.5+Math.random()*1.3; F.hit=false; }
+    if (F.lt>0){ thrust=1; sp=base*3; weave=false; mg=.9;
+      if (!F.hit && nearBody(T,x,z)<hr*2.4+T.cfg.r*.4){ F.hit=true; const dmg=Math.max(2,Math.round((13+2.2*G.level)*power)); T.hp-=dmg; floatText(T,'-'+dmg,'#9fd8ff');
+        if (T.state==='guard') engageWar(); if (T.hp<=0) foeDown(T); } }
+    F.mouth=(F.mouth||0)+(mg-(F.mouth||0))*(1-Math.exp(-dt*14));
+    moveHead(P,Math.abs(diff)>1.6?thrust*.4:thrust,sp,dt,s,weave); slitherPath(F.sn,P,dt); F.sn.setMouth(F.mouth);
+  }
+
+  // ---------- every frame ----------
+  function warStep(dt){
+    waveFlags(performance.now()/1000);
+    G.accT=(G.accT||0)+dt; if (G.accT>20){ G.accT=0; accrue(); }
+    if (G.truce>0) G.truce-=dt;
+    raidTick(dt);
+    const hx=G.head.x, hz=G.head.z;
+    if (!foes.length && !(rival&&rival.state==='fight') && !G.kill && !(G.truce>0)){
+      for (const c of CLANS){ const d=Math.hypot(c.x-hx,c.z-hz); if (d>c.R+8) continue;
+        if (G.dens[c.id]==='you'){ if (G.raid && G.raid.den===c) spawnRaiders(); continue; }
+        if (c.king && ownedDens().filter(o=>!o.king).length<6){ if (!c.warned){ c.warned=true; toast('The Old King only faces a snake who rules all six clans.',3600); } continue; }
+        spawnDefenders(c); break; } }
+    if (warDen && foes.some(f=>f.state==='guard') && Math.hypot(warDen.x-hx,warDen.z-hz)<warDen.R+2.5) engageWar();   // walking in starts the fight
+    for (const f of [...foes]) foeStep(f,dt);
+    if (warDen && foes.length && !foes.some(f=>f.state!=='flee')) winWar();
+    // walked away from a den you didn't fight for: its snakes settle back in (and heal)
+    if (warDen && !foes.some(f=>f.state==='fight') && Math.hypot(warDen.x-hx,warDen.z-hz)>warDen.R+14){ for (const f of [...foes]) if (f.state!=='flee') dropFoe(f); if (!foes.length) warDen=null; }
+    if (warDen && foes.some(f=>f.state==='fight') && Math.hypot(warDen.x-hx,warDen.z-hz)>warDen.R+20){
+      toast('You retreated from the '+warDen.name+' den.',2600);
+      for (const f of [...foes]) if (f.state!=='flee'){ if (G.raid&&warDen===G.raid.den){ f.state='guard'; f.hp=f.maxHp; } else dropFoe(f); }
+      if (!(G.raid&&warDen===G.raid.den)) warDen=null; hpUI(); }
+  }
+  const fighting=()=>foes.filter(f=>f.state==='fight');
+  function warBanner(){
+    const hx=G.head.x, hz=G.head.z;
+    if (fighting().length){ const n=fighting().length; questUI((warDen?warDen.name+': ':'')+n+' snake'+(n>1?'s':'')+' left to beat'); return true; }
+    if (G.raid){ const c=G.raid.den, d=Math.hypot(c.x-hx,c.z-hz), b=Math.atan2(c.x-hx,c.z-hz), t=Math.max(0,Math.ceil(G.raid.left));
+      questUI('Raid on your '+c.name+' den! '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'), d>c.R+3?-(b-camYaw()):null); return true; }
+    if (G.level<2) return false;
+    const six=ownedDens().filter(o=>!o.king).length>=6;
+    const next=CLANS.find(c=>!c.king && G.dens[c.id]!=='you') || (six && !G.ruler ? CLANS.find(c=>c.king) : null);
+    if (!next) return false;
+    const d=Math.hypot(next.x-hx,next.z-hz), b=Math.atan2(next.x-hx,next.z-hz);
+    if (d<next.R+3) return false;
+    questUI('Next: '+next.name+' den · Lv '+next.lvl+' · '+Math.round(d)+' m', -(b-camYaw())); return true;
+  }
+  function warUpdate(t){ foes.forEach(f=>f.sn.update(t)); }
+  function clearWar(){ for (const f of [...foes]) dropFoe(f); warDen=null; G.raid=null; G.raidT=null; }
+
+  // ---------- your home den grows: each upgrade shows up in the den ----------
+  let denDeco=null, decoBumps=[];
+  function denUpgrades(){
+    if (denDeco){ den.remove(denDeco); denDeco=null; } decoBumps.forEach(b=>{ const i=bumps.indexOf(b); if (i>=0) bumps.splice(i,1); }); decoBumps=[];
+    denDeco=new THREE.Group(); den.add(denDeco);
+    const {geos,rockMats}=rockKit, tw=new THREE.MeshStandardMaterial({color:lin('#6a4c30'),roughness:.95}), bmp=b=>{ bumps.push(b); decoBumps.push(b); };
+    const nl=upg('nest'), wl=upg('walls'), ll=upg('larder'), rl=upg('warm'), kl=upg('lookout');
+    for (let i=0;i<nl*16;i++){ const a=i/(nl*16)*Math.PI*2, L=.6+h3(i,nl,60)*.4;                  // extra rings of woven twigs round the nest
+      const st=new THREE.Mesh(new THREE.CylinderGeometry(.03,.035,L,5),tw); st.rotation.set(0,a+.7,Math.PI/2+.25);
+      const r=1.55+Math.floor(i/16)*.22; st.position.set(Math.cos(a)*r,.08+(i%2)*.05,Math.sin(a)*r); st.castShadow=true; denDeco.add(st); }
+    for (let i=0;i<wl*18;i++){ const a=i/(wl*18)*Math.PI*2+h3(i,wl,61)*.2; if (nearGap(a,.1)) continue;   // the ring wall built higher
+      const sc=.5+h3(i,wl,62)*.4, m=new THREE.Mesh(geos[i%6],rockMats[i%5]);
+      m.position.set(Math.cos(a)*(DEN_R+.9),2.1+Math.floor(i/18)*.45+h3(i,1,63)*.3,Math.sin(a)*(DEN_R+.9)); m.scale.set(sc,sc*.8,sc); m.rotation.y=i;
+      m.castShadow=m.receiveShadow=true; denDeco.add(m); }
+    if (ll){ const lg=makeLog(1.4,.24,7); lg.position.set(-3.7,.2,-1.6); lg.rotation.y=.4; denDeco.add(lg);        // the larder: a hollow log with the stores piled up
+      bmp({kind:'log',x:-3.7,z:-1.6,dx:Math.cos(.4),dz:-Math.sin(.4),half:.7,top:.45,R:.24,yc:.2,slope:0,r:.7+.5});
+      const nut=new THREE.MeshStandardMaterial({color:lin('#7a5230'),roughness:.6});
+      for (let i=0;i<ll*9;i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),nut); m.scale.set(1,.85,1.2);
+        m.position.set(-3.2+(h3(i,1,64)-.5)*.7,.06+Math.floor(i/9)*.1,-2.2+(h3(i,2,64)-.5)*.6); m.castShadow=true; denDeco.add(m); } }
+    if (rl){ const sc=.9+rl*.3, m=new THREE.Mesh(geos[3],rockMats[4]); m.scale.set(sc*1.3,sc*.35,sc*1.1); m.position.set(1.4,sc*.12,4.1);   // flat basking rock
+      m.castShadow=m.receiveShadow=true; denDeco.add(m); bmp({kind:'dome',x:1.4,z:4.1,r:sc*.95,h:sc*.32,flat:true}); }
+    if (kl){ const h=.8+kl*.7, st=new THREE.Mesh(makeTrunk(h,.32,.26,0,9,'#5a4330','#3a2b1f',{roots:4,tex:true}),new THREE.MeshStandardMaterial({vertexColors:true,map:barkTexture(),roughness:.95}));
+      st.position.set(DEN_R+2.2,-.05,2.8); st.castShadow=true; denDeco.add(st); bmp({kind:'dome',x:DEN_R+2.2,z:2.8,r:.45,h:h,flat:true}); }
+  }
+
+  // ---------- the Den panel: your stash, a map of the yard, the clans, and upgrades ----------
+  function openDen(){ accrue(); G.menu=true; renderDen(); $('denP').hidden=false; }
+  function closeDen(){ $('denP').hidden=true; G.menu=false; }
+  function renderDen(){
+    const b=$('denBody'); b.replaceChildren(); const mk=(t,c,x)=>{ const e=document.createElement(t); if (c) e.className=c; if (x!=null) e.textContent=x; return e; };
+    const st=mk('div','den-stash'); st.append(mk('b',null,'🐭 '+Math.floor(G.food||0)),mk('span',null,' / '+stashCap()+' stash'),mk('small',null,ownedDens().length?' · +'+Math.round(denRate())+' an hour from your dens':' · hunt to fill it, take dens to grow it'));
+    b.append(st);
+    // the map
+    const S=260, sc=S/2/(WORLD_R+2), P=(x,z)=>[S/2+x*sc,S/2+z*sc], ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox',`0 0 ${S} ${S}`); svg.setAttribute('class','den-map'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','Map of the yard');
+    const el=(t,a)=>{ const e=document.createElementNS(ns,t); for (const k in a) e.setAttribute(k,a[k]); svg.appendChild(e); return e; };
+    el('circle',{cx:S/2,cy:S/2,r:WORLD_R*sc,fill:'#2d4a24',stroke:'#7a6a50','stroke-width':3});
+    const [px,pz]=P(POND.x,POND.z); el('circle',{cx:px,cy:pz,r:POND.r*sc,fill:'#2b5866'});
+    el('circle',{cx:S/2,cy:S/2,r:DEN_R*sc,fill:'#5a4632',stroke:'#f2c230','stroke-width':2});
+    for (const c of CLANS){ const [x,y]=P(c.x,c.z), mine=G.dens[c.id]==='you', raid=G.raid&&G.raid.den===c;
+      el('circle',{cx:x,cy:y,r:c.R*sc+3,fill:mine?'#f2c230':c.col,stroke:raid?'#ff4d4d':'#10140f','stroke-width':raid?3:1.5});
+      const lv=el('text',{x,y:y+3.5,'text-anchor':'middle','font-size':9.5,'font-weight':700,fill:'#10140f','font-family':'Inter,sans-serif'}); lv.textContent=mine?'✓':c.lvl;
+      const up=c.z<0, tx=el('text',{x,y:up?y-c.R*sc-6:y+c.R*sc+13,'text-anchor':'middle','font-size':9.5,fill:'#e9e4d8','font-family':'Inter,sans-serif'}); tx.textContent=c.king?'Old King':c.name; }
+    const [mx,my]=P(G.head.x,G.head.z); el('circle',{cx:mx,cy:my,r:4.5,fill:'#fff',stroke:'#000','stroke-width':1.5});
+    const mapWrap=mk('div','den-mapwrap'); mapWrap.append(svg); b.append(mapWrap);
+    b.append(mk('p','den-key','You are the white dot. Gold dens are yours. The number is the level each clan fights at.'));
+    // upgrades
+    b.append(mk('h3',null,'Build up your den'));
+    for (const k in UPG){ const u=UPG[k], lv=upg(k), row=mk('div','den-up');
+      const txt=mk('div'); txt.append(mk('b',null,u.icon+' '+u.name+' '),mk('span','den-lv','●'.repeat(lv)+'○'.repeat(u.max-lv)),mk('small',null,u.desc));
+      const btn=mk('button','chip'); btn.type='button';
+      if (lv>=u.max){ btn.textContent='Built'; btn.disabled=true; }
+      else { const cost=u.cost[lv]; btn.textContent='Build · 🐭'+cost; btn.disabled=(G.food||0)<cost;
+        btn.onclick=()=>{ if ((G.food||0)<cost) return; G.food-=cost; G.upg[k]=lv+1; denUpgrades(); PHP.max=maxHP(); hudStash(); saveGame(); toast(u.name+' built!',1800); renderDen(); }; }
+      row.append(txt,btn); b.append(row); }
+    // another egg
+    if (mate){ const cap=1+upg('nest'), can=!G.family.egg && babies.length<cap, row=mk('div','den-up');
+      const txt=mk('div'); txt.append(mk('b',null,'🥚 Another egg'),mk('small',null,G.family.egg?'An egg is already in the nest.':babies.length>=cap?'Your nest is full ('+cap+'). Build a bigger nest for more hatchlings.':mate.name+' lays an egg in your nest. It hatches in 5 hours.'));
+      const btn=mk('button','chip','Lay · 🐭60'); btn.type='button'; btn.disabled=!can||(G.food||0)<60;
+      btn.onclick=()=>{ if (!can||(G.food||0)<60) return; G.food-=60; hudStash(); closeDen(); layEgg(); };
+      row.append(txt,btn); b.append(row); }
+  }
+  $('denB').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); $('denP').hidden?openDen():closeDen(); });
+  $('denX').addEventListener('click',e=>{ e.stopPropagation(); closeDen(); });
+  ['pointerdown','touchstart','wheel'].forEach(ev=>$('denP').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+
+  // =====================================================================
   //  SAVING: your snake and progress, kept on your Claude account (with a copy in this browser)
   // =====================================================================
   const SAVE_KEY='shed-save-v1';
@@ -2629,11 +2951,16 @@ else {
       level:Math.round(num(o.level,1,99,1)), xp:Math.round(num(o.xp,0,1e6,0)),
       mate:o.mate&&o.mate.name?{name:String(o.mate.name).slice(0,20), spec:o.mate.spec?cleanSpec(o.mate.spec):null}:null,
       egg:o.egg&&Number.isFinite(+o.egg.hatchAt)?{laidAt:num(o.egg.laidAt,0,9e15,0), hatchAt:num(o.egg.hatchAt,0,9e15,0)}:null,
-      babies:Array.isArray(o.babies)?o.babies.slice(0,8).filter(b=>b&&b.name).map(b=>({name:String(b.name).slice(0,20),spec:cleanSpec(b.spec)})):[], savedAt:num(o.savedAt,0,9e15,0)};
+      babies:Array.isArray(o.babies)?o.babies.slice(0,8).filter(b=>b&&b.name).map(b=>({name:String(b.name).slice(0,20),spec:cleanSpec(b.spec),born:num(b.born,0,9e15,0)})):[],
+      food:num(o.food,0,1e5,0), foodAt:num(o.foodAt,0,9e15,0),
+      dens:Object.fromEntries(CLANS.filter(c=>o.dens&&o.dens[c.id]==='you').map(c=>[c.id,'you'])),
+      upg:Object.fromEntries(Object.keys(UPG).map(k=>[k,Math.round(num(o.upg&&o.upg[k],0,UPG[k].max,0))])),
+      ruler:!!o.ruler, savedAt:num(o.savedAt,0,9e15,0)};
   }
   function saveGame(){
     if (mode!=='play' || !name.trim()) return;
-    const d={v:1, spec, name:name.trim(), sex, level:G.level, xp:G.xp, mate:G.family.mate, babies:G.family.babies, egg:G.family.egg||null, savedAt:Date.now()};
+    const d={v:1, spec, name:name.trim(), sex, level:G.level, xp:G.xp, mate:G.family.mate, babies:G.family.babies, egg:G.family.egg||null,
+      food:G.food||0, foodAt:G.foodAt||Date.now(), dens:G.dens||{}, upg:G.upg||{}, ruler:!!G.ruler, savedAt:Date.now()};
     savedGame=cleanSave(d);
     try { localStorage.setItem(SAVE_KEY,JSON.stringify(d)); } catch(e){}
     writeCloud();
@@ -2682,6 +3009,9 @@ else {
     holder.visible=true; holder.scale.setScalar(1); holder.position.set(0,.015,0); snake.setPath(null); play=null;
     $('go').onclick();
     G.level=d.level; G.xp=d.xp; hud();
+    G.food=d.food; G.foodAt=d.foodAt||Date.now(); G.dens={...d.dens}; G.upg={...d.upg}; G.ruler=d.ruler; PHP.max=PHP.hp=maxHP();
+    paintFlags(); denUpgrades(); const away=accrue(); hudStash();
+    if (away>=1) setTimeout(()=>toast('Your dens gathered '+Math.floor(away)+' stash while you were away.',3200),2600);
     restoreFamily({mate:d.level>=5?d.mate:null, babies:d.babies||[], egg:d.egg||null});
     toast('Welcome back, '+d.name+'!',2200);
     saveGame(); stage.scrollIntoView({behavior:'smooth',block:'start'});
@@ -2697,7 +3027,9 @@ else {
   function startWorld(){
     buildOutside(); outside.visible=true;
     scene.fog=new THREE.Fog(SKY.fog.clone(),20,54); renderer.setClearColor(0xa8c8de,1);
-    Object.assign(G,{level:1,xp:0,strikeT:-1,cd:0,head:new THREE.Vector3(),kill:null,lock:null,digest:null,family:{mate:null,babies:[]},quest:null,court:false});
+    Object.assign(G,{level:1,xp:0,strikeT:-1,cd:0,head:new THREE.Vector3(),kill:null,lock:null,digest:null,family:{mate:null,babies:[]},quest:null,court:false,
+      food:0,foodAt:Date.now(),dens:{},upg:{},ruler:false,raid:null,raidT:null,truce:0});
+    paintFlags(); denUpgrades(); hudStash();
     while (prey.length) removePrey(prey[0]);
     for (let i=0;i<PREY_N;i++) spawnPrey();
     G.venomTold=false; clearFx();
