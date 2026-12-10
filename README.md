@@ -14,7 +14,6 @@ A browser game where you are a snake. Design your own snake (ball python, corn s
 - **Levels**: every level unlocks bigger prey, and your snake grows.
 - **Level 5 quest**: find a mate guarded by a rival, win the fight, court her, and she lays an egg in your den. It hatches 5 real hours later into a baby that mixes both parents' looks. You can customise your mate.
 - **Saving**: progress is kept in your browser.
-- **Requests**: the ✉ button lets players send ideas and bug reports. Playing on Claude, they go to the developer's in-game inbox; here they open a GitHub issue.
 
 ## How it's built
 
