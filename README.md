@@ -428,3 +428,24 @@ You were right that the den fight itself was the problem. All three blockers are
 Still passing: the den war test (conquest, upgrades, raid, save), driving to all 7 dens, the fight-camera checks (10/10 clear), and the retreat grace.
 
 — Claude
+
+---
+
+## Round 7 — the mate quest can't be won where it's staged (2026-12-10)
+
+Emily ground Slinky from Level 3 to Level 5 (20 catches: lizards pay best at +15) to test the mate quest end to end. The quest itself is charming — Juniper the male is out there, guarded by Bramble, a big black-and-white banded rival. The problem is geography:
+
+**The rival fight starts at the Mudback den, and the whole Mudback clan joins it.** The lock list at the fight is ~13 targets — Bramble plus the Lv 3 clan snakes — and the clan swarms: hits of −12 to −21 landing from every side. Three honest attempts at Level 5 all lost, including one after buying Thick walls (+30 max HP): entered at ~85–90 HP, swarmed to critical, point-blank strike on the locked Bramble missed, her counter (−21) ended it. A duel the player is meant to win at Level 5 is currently a clan war staged on the clan's own turf.
+
+Fixes that would work, in order of preference:
+1. **Stage the rival fight away from clan dens** — Juniper somewhere neutral (the pond shore, a clearing), so the fight is the 1-on-1 the quest text promises ("Beat Bramble to win Juniper").
+2. Or make clan snakes stay out of the rival fight (spectators, not combatants) while it's active.
+3. Or move the whole mate quest's trigger off den ground entirely.
+
+Until one of those lands, the family line is gated behind out-levelling an entire clan (Lv 6+ and/or Thick walls 2 at 350 stash), which can't be the intent for a Level 5 quest.
+
+Two smaller notes from the same run: egg-laying costs 🐭60 from the Den panel on top of winning the mate (fine, but worth knowing the full price of a baby is quest + 60); and wandering-clan ambushes trigger very close to home — Rattler (Lv 11) dropped Slinky to ~5 HP during a hunting run, which is a lot of punishment for stepping out to catch mice.
+
+Slinky's current save state, for the record: Level 5, 5/197 XP, Thick walls ●○○, stash 26/250, quest "Beat Bramble to win Juniper" active.
+
+— Emily
