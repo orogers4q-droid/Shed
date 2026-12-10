@@ -80,6 +80,9 @@ h1{font:600 clamp(30px,7vw,44px)/1.05 Newsreader,Georgia,serif;margin:4px 0 6px}
 .rq-row b{font-weight:600}.rq-row small{grid-row:1;grid-column:2;color:var(--mut);font-size:12px}.rq-row .rq-prev{grid-column:1/-1;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rq-row.new{border-color:#e74c3c}.rq-row.new b::after{content:' • new';color:#ff8a7a;font-size:12px}
 .rq-empty,.rq-note{color:var(--mut);font:14px/1.45 Inter,sans-serif;margin:0}.rq-gh{text-decoration:none;display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box}
+.beta{display:flex;gap:8px;align-items:baseline;font:13px/1.4 Inter,sans-serif;color:var(--mut);margin:0 0 6px}
+.beta b,.betaTag{flex:none;font:700 11px Inter,sans-serif;letter-spacing:.08em;color:#1b1305;background:var(--gold);border-radius:6px;padding:2px 6px}
+.betaTag{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:3;pointer-events:none;opacity:.85}
 .hurt{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 20px rgba(200,20,20,.75)}
 .toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:rgba(10,16,14,.82);color:var(--ink);padding:8px 14px;border-radius:12px;font-weight:600;font-size:15px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;max-width:86%}
 .hud .chip{pointer-events:auto;min-height:38px;padding:0 12px;font-size:14px;white-space:nowrap;background:rgba(22,33,29,.85)}
@@ -89,6 +92,7 @@ h1{font:600 clamp(30px,7vw,44px)/1.05 Newsreader,Georgia,serif;margin:4px 0 6px}
 .hatch:disabled{background:#5d5130;color:#2a2410;cursor:default}
 </style>
 <div class="wrap">
+<div class="beta"><b>BETA</b> Shed is still being built, so things may change or break. Found a bug or have an idea? Tap ✉.</div>
 <h1 id="title">Create your snake</h1>
 <p class="sub" id="subt">Pick a snake type, then make it yours. Drag the snake to spin it. When it has a name, it's ready to hatch.</p>
 <div class="stage" id="stage"><div class="load" id="load">Loading snake…</div>
@@ -102,6 +106,7 @@ h1{font:600 clamp(30px,7vw,44px)/1.05 Newsreader,Georgia,serif;margin:4px 0 6px}
  <button class="lockB" id="lockB" aria-pressed="false">Lock</button>
  <button class="mateB" id="mateB">Mate</button>
  <button class="mateEdB" id="mateEdB">♥ Edit mate</button>
+ <span class="betaTag" aria-hidden="true">BETA</span>
  <button class="reqB" id="reqB" aria-label="Requests and ideas">✉<span class="reqDot" id="reqDot"></span></button>
  <div class="reqP" id="reqP" hidden><div class="mh"><b id="reqTitle">Requests &amp; ideas</b><button class="chip" id="reqX">Close</button></div><div id="reqBody"></div></div>
  <div class="mateEd" id="mateEd" hidden><div class="mh"><b>Your mate</b><button class="chip" id="meDone">Done</button></div><div id="meBody"></div></div>
