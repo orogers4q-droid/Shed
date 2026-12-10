@@ -1491,7 +1491,7 @@ else {
   // ---------- play: third-person slithering ----------
   let play=null;
   const joy={x:0,y:0,on:false}, keys={}; let joyUpT=0;
-  function showPlayUI(on){ ambience(on); ['hud','joy','hint','strikeB','lockB','denB','muteB','steerB'].forEach(id=>$(id).style.display=on?(id==='hud'?'flex':'block'):'none'); if (!on){ $('mateB').style.display='none'; $('mateEdB').style.display='none'; $('mateEd').hidden=true; $('denP').hidden=true; $('quest').style.display='none'; $('hpRow').style.display='none'; } }
+  function showPlayUI(on){ ambience(on); setTimeout(hpUI,0); ['hud','joy','hint','strikeB','lockB','denB','muteB','steerB'].forEach(id=>$(id).style.display=on?(id==='hud'?'flex':'block'):'none'); if (!on){ $('mateB').style.display='none'; $('mateEdB').style.display='none'; $('mateEd').hidden=true; $('denP').hidden=true; $('quest').style.display='none'; $('hpRow').style.display='none'; } }
   $('go').onclick=()=>{
     $('over').style.display='none'; mode='play'; rotY=0; vel=0; camOrbit=0; camPitch=CAM_PITCH; camZoom=1; camSnap=true; turntable.rotation.y=0;
     const sp=snake.getSpine(4);                                    // the coil becomes the starting path
@@ -1917,11 +1917,23 @@ else {
       const t=P.trail[P.trail.length-1], diff=wrapA(Math.atan2(G.lock.x-t.x*scale,G.lock.z-t.z*scale)-P.heading);
       P.heading+=Math.max(-TURN*1.7*dt,Math.min(TURN*1.7*dt,diff*Math.min(1,dt*8)));
       if (joy.on) thrust=Math.hypot(joy.x,joy.y)>.15?Math.max(0,-joy.y,Math.abs(joy.x)*.5):0;
+      const ld=Math.hypot(G.lock.x-t.x*scale,G.lock.z-t.z*scale);
+      if (ld<(G.lock.isRival?.5:G.lock.cfg.r+.25) && !G.lunge) thrust=0;                     // right on it: hold still, ready to strike (no circling)
+      if (joy.on && joy.y>.6 && !G.lunge){ setLock(null); toast('Lock released',900); }        // pull back to let go
     }
+    if (G.goMate){ const B=bride;
+      if (!B || G.quest!=='submit' || (joy.on && Math.hypot(joy.x,joy.y)>.3) || keys.arrowup||keys.w||keys.a||keys.d||keys.s){ G.goMate=false; }
+      else { const md=mateDist();
+        if (md<=MATE_REACH*.8){ G.goMate=false; thrust=0; startCourt(); }
+        else { const t=P.trail[P.trail.length-1], tr=B.P.trail, bs=B.sn.group.scale.x; let bx=B.x, bz=B.z, bd=1e9;
+          for (let i=tr.length-1;i>=0;i-=3){ const d=Math.hypot(tr[i].x*bs-t.x*scale,tr[i].z*bs-t.z*scale); if (d<bd){ bd=d; bx=tr[i].x*bs; bz=tr[i].z*bs; } }
+          const diff=wrapA(Math.atan2(bx-t.x*scale,bz-t.z*scale)-P.heading); P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*6)));
+          thrust=Math.abs(diff)>1.2?.4:md<5?.6:1; } } }
     if (thrust>.2 && joy.on && !drag) camOrbit*=Math.exp(-dt*1.2);   // moving: the view settles back behind the snake
     if (G.kill) thrust=0;
     { const h=P.trail[P.trail.length-1]; G.stuckT=G.stuckT||0;
-      if (thrust>.3 && !G.kill && !G.court && !G.menu){ if (!G.stuckAt) G.stuckAt=h.clone();
+      const pushing=(joy.on||keys.arrowup||keys.w) && !locked && !G.goMate && !G.lunge;
+      if (thrust>.3 && pushing && !G.kill && !G.court && !G.menu){ if (!G.stuckAt) G.stuckAt=h.clone();
         G.stuckT+=dt; if (G.stuckT>1.6){ if (h.distanceTo(G.stuckAt)*scale<.2) wriggleFree(P,scale); G.stuckT=0; G.stuckAt=null; } }
       else { G.stuckT=0; G.stuckAt=null; } }
     if (G.court) thrust=.22;
@@ -1938,7 +1950,7 @@ else {
       else if (G.strikeT<.32) mouthGoal=.95; else { if (!G.kill) mouthGoal=0; G.strikeT=-1;
         if (!G.hit && G.head) floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+.15}},cfg:{r:.1}},G.tooFar?'too far':'miss','#c9d1cc'); G.tooFar=false; } }
     if (G.kill) mouthGoal=G.killMouth;
-    if (locked && !G.lunge){ const t=P.trail[P.trail.length-1]; if (Math.hypot(G.lock.x-t.x*scale,G.lock.z-t.z*scale)<1.2) weave=false; }   // straighten up when close
+    if (locked && G.lock && !G.lunge){ const t=P.trail[P.trail.length-1]; if (Math.hypot(G.lock.x-t.x*scale,G.lock.z-t.z*scale)<1.2) weave=false; }   // straighten up when close
     G.speedFrac=thrust*(speed/SPEED);
     moveHead(P,thrust,speed,dt,scale,weave);
     const {pts,n,cum,Ltot}=slitherPath(snake,P,dt);
@@ -2530,9 +2542,9 @@ else {
     const a=$('questA'); if (bearing==null){ a.style.display='none'; qaShown=null; return; }
     bearing=wrapA(bearing); qaShown=qaShown==null?bearing:wrapA(qaShown+wrapA(bearing-qaShown)*.2);   // glide, don't jump
     a.style.display='block'; a.style.transform=`rotate(${qaShown.toFixed(3)}rad)`;
-    const deg=qaShown*180/Math.PI, words=Math.abs(deg)<25?'straight ahead':Math.abs(deg)>155?'behind you':(deg>0?'to your right':'to your left')+(Math.abs(deg)<70?', a little ahead':Math.abs(deg)>110?', a little behind':'');
+    const deg=bearing*180/Math.PI, words=Math.abs(deg)<25?'straight ahead':Math.abs(deg)>155?'behind you':(deg>0?'to your right':'to your left')+(Math.abs(deg)<70?', a little ahead':Math.abs(deg)>110?', a little behind':'');
     if (a.getAttribute('aria-label')!==words) a.setAttribute('aria-label',words); }
-  function hpUI(){ $('hpRow').style.display=(rival&&rival.state==='fight')||foes.some(f=>f.state==='fight')||PHP.hp<PHP.max-.5?'flex':'none'; $('hpF').style.width=Math.max(0,PHP.hp/PHP.max*100)+'%'; $('hpT').textContent=Math.max(0,Math.ceil(PHP.hp))+' / '+Math.round(PHP.max); }
+  function hpUI(){ $('hpRow').style.display=mode==='play'?'flex':'none'; $('hpF').style.width=Math.max(0,PHP.hp/PHP.max*100)+'%'; $('hpT').textContent=Math.max(0,Math.ceil(PHP.hp))+' / '+Math.round(PHP.max); }
   function hurtFlash(){ sfx('hurt'); const h=$('hurt'); h.style.transition='none'; h.style.opacity=1; requestAnimationFrame(()=>{ h.style.transition='opacity .6s'; h.style.opacity=0; }); }
   const camYaw=()=>Math.atan2(camNow.look.x-camNow.pos.x,camNow.look.z-camNow.pos.z);   // from where the camera is actually looking, steady even when it tilts
 
@@ -2644,7 +2656,9 @@ else {
     for (let i=tr.length-1;i>=0;i-=2){ b=Math.min(b,Math.hypot(tr[i].x*s-G.head.x,tr[i].z*s-G.head.z)); } return b; }
   function startCourt(){
     const R=bride; if (!R || G.quest!=='submit') return;
-    const dd=mateDist(); if (dd>MATE_REACH){ toast('Get closer to '+R.name+' first ('+Math.round(dd)+' m away).',1800); return; }
+    const dd=mateDist(); if (dd>MATE_REACH){
+      if (dd<40){ G.goMate=true; toast('Heading over to '+R.name+'…',1600); return; }                 // she goes to her by herself; touch the stick to stop
+      toast(R.name+' is '+Math.round(dd)+' m away. Follow the arrow, then tap ♥ Mate.',2000); return; }
     R.state='court'; court={t:0,heart:0}; G.court=true; G.quest='court'; $('mateB').style.display='none';
   }
   function courtStep(dt){
@@ -2719,7 +2733,10 @@ else {
 
   // ---------- each frame ----------
   function familyStep(dt){
-    if (G.menu) return;                                               // a menu is open: the yard waits for you
+    if (G.menu){                                                      // a menu is open: the yard waits for you, but resting at home still heals
+      if (G.head && Math.hypot(G.head.x,G.head.z)<DEN_R-.8 && PHP.hp<PHP.max){ PHP.hp=Math.min(PHP.max,PHP.hp+dt*(8+10*upg('warm'))*4);
+        const pc=Math.round(PHP.hp/PHP.max*100); if (pc!==G.hpPc){ G.hpPc=pc; hpUI(); } }
+      return; }
     warStep(dt);
     if (rival) wildStep(dt);
     if (bride){ if (bride.state==='court') courtStep(dt); else { slitherPath(bride.sn,bride.P,dt); const h=bride.P.trail.at(-1), s=bride.sn.group.scale.x; bride.x=h.x*s; bride.z=h.z*s; } }
@@ -3257,7 +3274,9 @@ else {
       const enemies=[...(rival&&rival.state==='fight'?[rival]:[]),...foes.filter(f=>f.state==='fight')].sort((a,b)=>Math.hypot(a.x-G.head.x,a.z-G.head.z)-Math.hypot(b.x-G.head.x,b.z-G.head.z));
       if (enemies.length) add(G.head.x,G.head.z,1.3);
       if (G.lock && !enemies.includes(G.lock)) add(G.lock.x,G.lock.z,G.lock.isRival?1.4:.8);
-      for (const e of enemies.slice(0,2)){ add(e.x,e.z,1.4); const m=mid(e); add(m[0],m[1],1.3); }
+      const along=(o,f)=>{ const tr=o.P.trail, s=o.sn.group.scale.x, v=tr[Math.max(0,tr.length-1-Math.round(tr.length*f))]; return [v.x*s,v.z*s]; };
+      if (enemies[0]){ const e=enemies[0]; add(e.x,e.z,1.5); for (const f of [.08,.18]){ const m=along(e,f); add(m[0],m[1],1.4); } }
+      if (enemies[1]){ const e=enemies[1]; add(e.x,e.z,1.4); const m=mid(e); add(m[0],m[1],1.3); }
       fadeU.value.forEach((v,i)=>{ const p=pts[i]; if (p) v.set(p[0],p[1],p[2]); else v.z=0; });
       // and keep a clear line of sight to your snake and to whoever you're fighting or locked onto
       const k=snake.group.scale.x, see0=seeU.value[0], see1=seeU.value[1];

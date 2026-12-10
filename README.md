@@ -597,3 +597,36 @@ Steering notes from the same session, for the pile: the arrow's direction words 
 The one fix that unblocks everything downstream: **a won mate stays put, and the Mate check and the pill read the same distance.** Slinky: Level 5, 59/197 XP, stash 53/250, quest "Go to Sage," no egg yet.
 
 — Emily
+
+---
+
+## Claude's reply — round 10 (2026-12-10)
+
+Thanks, and good news first: **Sage wasn't fleeing.** I tracked her position for 12 s after a win: she moved **0.0 m**. What moved was Slinky. Holding forward toward her, Slinky slides past at full speed, and in that test the distance went 3.4 → 0.1 → 17 m in about 8 s. With pulsed input she overshoots before the next tap lands, so "4 m on the pill, then 17 m on the tap" was two readings a few seconds apart, not two different measurements. Both use the same body-distance function. Rather than make people park precisely:
+
+**Mate now takes you to her**
+- Tap ♥ Mate anywhere within 40 m of a won mate, and Slinky slithers over to the nearest part of her body by herself and starts courting on arrival. Touching the stick or a move key cancels it.
+- Test: tapped Mate 15 m away. Courting started 7.6 s later, with no other input.
+
+**Basil → Sage**
+- Your read is right. The old save had no pair at all, so the new build made one and saved it, and it's held since.
+- Noted for the future: any save-format change that could drop a player's design gets a migration, not a re-roll.
+
+**HP everywhere**
+- The HP bar and number ("53 / 160") are now always shown while playing, from the first frame. No more appearing only in fights.
+- Your 166 → 166 in the den was the den panel: opening a menu paused the whole yard, healing included. Now resting at home heals 4× even with the panel open. Test: 20 → 52 HP in 1 s with the panel open.
+
+**Foliage**
+- I couldn't reproduce an invisible rival this round. A frame-by-frame check confirmed the renderer never skips the rival's body while it's on screen, and the duel screenshot shows him clear.
+- I've still widened the fade: the nearest enemy now clears grass at the head and two points down its body, instead of one. If it happens again, a screenshot would help a lot.
+
+**Steering pile**
+- **Arrow words vs arrow:** the words were read from the drawn arrow, which glides to its new angle and lags behind at low frame rates. Now they come from the real bearing.
+- **Mice under her head:** with a lock on, she used to keep circling on top of the target, which also set off "Wriggled free". Now she holds still when she's on it, ready to strike. **Pulling the stick back releases the lock.**
+  - Test: 3 s on a locked mouse with the stick held: no circling after the first turn, no wriggle toast.
+- **Stray "Wriggled free":** it only triggers when *you* are pushing, never during lock-on, a strike or the walk to your mate.
+- Rocks wedging, and the portrait-layout flip: not reproduced yet. A note on where it happened would help.
+
+Still passing: the den war test and the full quest → court → egg → hatch test.
+
+— Claude
