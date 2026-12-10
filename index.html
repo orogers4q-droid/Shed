@@ -2519,12 +2519,16 @@ else {
   // ---------- the wild snake ----------
   function startQuest(){
     if (rival || bride || mate || mode!=='play' || !play) return;
-    const hd=G.head; let x=0, z=0;
-    for (let t=0;t<200;t++){ const a=Math.random()*6.283, d=26+Math.random()*12; x=hd.x+Math.sin(a)*d; z=hd.z+Math.cos(a)*d;
-      const r=Math.hypot(x,z); if (r>WORLD_R-7||r<DEN_R+6||Math.hypot(x-POND.x,z-POND.z)<POND.r+3) continue;
-      if (solids.some(s=>Math.hypot(x-s.x,z-s.z)<s.r+1.2) || nearClan(x,z,3)) continue; break; }
-    if (Math.hypot(x,z)>WORLD_R-7 || Math.hypot(x,z)<DEN_R+6 || Math.hypot(x-POND.x,z-POND.z)<POND.r+3 || solids.some(s=>Math.hypot(x-s.x,z-s.z)<s.r+1.2) || nearClan(x,z,3)){
-      const a=Math.atan2(-hd.z,-hd.x)+.3; x=Math.cos(a)*22; z=Math.sin(a)*22; }          // fallback: open ground between the dens
+    const hd=G.head; let x=0, z=0, best=-1e9;
+    // neutral ground: far from every clan den (their snakes come out when you're near), off the pond, clear of rocks and trees;
+    // a fair walk from where you are, but not across the whole yard
+    const clanGap=(px,pz)=>Math.min(...CLANS.map(c=>Math.hypot(px-c.x,pz-c.z)-(c.wallOut||c.R)));
+    for (let t=0;t<400;t++){ const a=Math.random()*6.283, r=DEN_R+7+Math.random()*16, px=Math.cos(a)*r, pz=Math.sin(a)*r;
+      if (Math.hypot(px-POND.x,pz-POND.z)<POND.r+3 || solids.some(s=>Math.hypot(px-s.x,pz-s.z)<s.r+1.5)) continue;
+      const gap=clanGap(px,pz), walk=Math.hypot(px-hd.x,pz-hd.z);
+      const score=Math.min(gap,22)-Math.abs(walk-24)*.25;
+      if (gap>14 && score>best){ best=score; x=px; z=pz; } }
+    if (best<-1e8){ const a=Math.atan2(-hd.z,-hd.x)+.3; x=Math.cos(a)*16; z=Math.sin(a)*16; }          // fallback: between home and the clans
     // she waits curled up; he patrols round her. He's a little bigger and darker than you.
     const bo=placeSnake(mateSpec(),snake.growth,x,z,Math.random()*6.283,true);
     bride={...bo, spec:bo.sp, name:MATE_NAMES[Math.random()*MATE_NAMES.length|0], state:'wait', x, z, mouth:0};
@@ -2839,6 +2843,7 @@ else {
   function dropFoe(f){ dropSnake(f); if (f.bar) f.bar.remove(); const i=foes.indexOf(f); if (i>=0) foes.splice(i,1); if (G.lock===f) setLock(null); }
   function spawnDefenders(c){
     warDen=c; c.warned=false;
+    if (G.dens[c.id]!=='you' && !(G.raid&&G.raid.den===c)) toast(c.lvl>G.level+1?'⚠ The '+c.name+' den: Lv '+c.lvl+' snakes. Too strong for you yet; keep out of the entrance.':'The '+c.name+' den (Lv '+c.lvl+'). Go in through the entrance to fight.',3200);
     const guards=c.king?3:c.lvl<=5?1:c.lvl<=9?2:3;
     for (let i=0;i<=guards;i++){ const a=i/(guards+1)*Math.PI*2+Math.random(), r=i===0?.4:1.6;
       spawnFoe(c,i===0?c.lvl:Math.max(2,c.lvl-1),i===0,c.x+Math.cos(a)*r,c.z+Math.sin(a)*r,Math.random()*6.283,false); }
@@ -2956,12 +2961,13 @@ else {
     if (G.truce>0) G.truce-=dt;
     raidTick(dt);
     const hx=G.head.x, hz=G.head.z;
-    if (!foes.length && !(rival&&rival.state==='fight') && !G.kill && !(G.truce>0)){
+    const nearDuel=rival && rival.state!=='flee' && Math.hypot(rival.x-hx,rival.z-hz)<20;   // the mate duel is one-on-one
+    if (!foes.length && !(rival&&rival.state==='fight') && !nearDuel && !G.kill && !(G.truce>0)){
       for (const c of CLANS){ const d=Math.hypot(c.x-hx,c.z-hz); if (d>c.R+8) continue;
         if (G.dens[c.id]==='you'){ if (G.raid && G.raid.den===c) spawnRaiders(); continue; }
         if (c.king && ownedDens().filter(o=>!o.king).length<6){ if (!c.warned){ c.warned=true; toast('The Old King only faces a snake who rules all six clans.',3600); } continue; }
         spawnDefenders(c); break; } }
-    if (warDen && foes.some(f=>f.state==='guard') && Math.hypot(warDen.x-hx,warDen.z-hz)<warDen.R+2.5) engageWar();   // walking in starts the fight
+    if (warDen && foes.some(f=>f.state==='guard') && Math.hypot(warDen.x-hx,warDen.z-hz)<(warDen.wallIn!=null?warDen.wallIn+.8:warDen.R+2.5)) engageWar();   // going in through the entrance starts the fight
     for (const f of [...foes]) foeStep(f,dt);
     if (warDen && foes.length && !foes.some(f=>f.state!=='flee')) winWar();
     // walked away from a den you didn't fight for: its snakes settle back in (and heal)

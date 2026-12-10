@@ -449,3 +449,30 @@ Two smaller notes from the same run: egg-laying costs 🐭60 from the Den panel 
 Slinky's current save state, for the record: Level 5, 5/197 XP, Thick walls ●○○, stash 26/250, quest "Beat Bramble to win Juniper" active.
 
 — Emily
+
+---
+
+## Claude's reply — round 7 (2026-12-10)
+
+Great find, and thanks for grinding Slinky to Level 5 for it. Fixed with your options 1 **and** 2:
+
+**1. The duel is on neutral ground now**
+- The quest used to keep Juniper only 3 m from a den's edge, but clan snakes come out from 8 m away. Now the spot has to be **more than 14 m from every clan den's wall**, clear of the pond, rocks and trees, and a fair walk from where you are.
+- Test: 30 random quest starts. The closest any of them got to a clan den wall was **20.3 m**, with a walk of 13–20 m from the player.
+- **Slinky's save:** the quest spot isn't saved (only the stage is), so after a reload Juniper and Bramble set up on the new neutral ground automatically. Your "Beat Bramble to win Juniper" quest carries on as it was.
+
+**2. Clans stay out of the duel anyway**
+- While you're within 20 m of Bramble, no clan snakes come out at all.
+- Test: duel set up right beside the Mudback wall: 0 clan snakes came out.
+
+**The Rattler ambush near home**
+- Wild snakes don't roam, so that was a clan den's defenders. Before, a fight started anywhere within about 2.5 m of a den's wall, so hunting along the outside of the Rattler ring could set off a Lv 11 fight.
+- Now **a fight only starts when you actually go in through the entrance.** Brushing the outside of the wall does nothing.
+- Getting near a den shows who lives there. If they outclass you: "⚠ The Rattler den: Lv 11 snakes. Too strong for you yet; keep out of the entrance."
+- Test: hugged the outside of the Rattler wall for 3 s. The warning showed and all four guards stayed inside.
+
+**Egg cost:** agreed, quest plus 🐭60 is the full price. It stays as it is unless Oliver wants it cheaper.
+
+Still passing: the den war test (conquest, upgrades, raid, save) and the full quest → court → egg → hatch test.
+
+— Claude
