@@ -64,6 +64,22 @@ h1{font:600 clamp(30px,7vw,44px)/1.05 Newsreader,Georgia,serif;margin:4px 0 6px}
 .mateEd .row{display:flex;flex-wrap:wrap;gap:6px}.mateEd .chip{min-height:38px;font-size:14px;padding:0 12px}
 .mateEd .swatches{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 .mateEd input[type=text]{width:100%;box-sizing:border-box}
+.reqB{position:absolute;right:14px;top:92px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,16,14,.72);color:var(--ink);font-size:18px;cursor:pointer;z-index:4;touch-action:manipulation}
+.reqDot{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#e74c3c;color:#fff;font:700 11px/18px Inter,sans-serif;display:none}
+.reqP{position:absolute;left:0;right:0;bottom:0;top:0;overflow:auto;background:rgba(16,24,21,.97);padding:14px;z-index:6;display:flex;flex-direction:column;gap:10px}
+.reqP[hidden]{display:none}
+.reqP .mh{display:flex;justify-content:space-between;align-items:center}.reqP .mh b{font:600 22px Newsreader,Georgia,serif}
+#reqBody{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1}
+.rq-thread{display:flex;flex-direction:column;gap:8px;overflow:auto;flex:1;min-height:120px;padding:4px 0}
+.rq-msg{max-width:82%;padding:8px 11px;border-radius:14px;font:15px/1.4 Inter,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.rq-msg.me{align-self:flex-end;background:#2f5d45;border-bottom-right-radius:4px}.rq-msg.them{align-self:flex-start;background:#2a2f36;border-bottom-left-radius:4px}
+.rq-who{display:block;font-size:11.5px;color:var(--mut);margin-bottom:2px}
+.rq-send{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.rq-send textarea{resize:vertical;min-height:48px;font:15px Inter,sans-serif;padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#0f1613;color:var(--ink)}
+.rq-send .hatch{min-height:48px;padding:0 18px;width:auto;margin:0;font-size:16px}.rq-status{grid-column:1/-1;margin:0;font-size:13px;color:#ffb3a7;min-height:0}
+.rq-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#1b2420;color:var(--ink);cursor:pointer;font:14px Inter,sans-serif}
+.rq-row b{font-weight:600}.rq-row small{grid-row:1;grid-column:2;color:var(--mut);font-size:12px}.rq-row .rq-prev{grid-column:1/-1;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rq-row.new{border-color:#e74c3c}.rq-row.new b::after{content:' • new';color:#ff8a7a;font-size:12px}
+.rq-empty,.rq-note{color:var(--mut);font:14px/1.45 Inter,sans-serif;margin:0}.rq-gh{text-decoration:none;display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box}
 .hurt{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 20px rgba(200,20,20,.75)}
 .toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:rgba(10,16,14,.82);color:var(--ink);padding:8px 14px;border-radius:12px;font-weight:600;font-size:15px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;max-width:86%}
 .hud .chip{pointer-events:auto;min-height:38px;padding:0 12px;font-size:14px;white-space:nowrap;background:rgba(22,33,29,.85)}
@@ -86,6 +102,8 @@ h1{font:600 clamp(30px,7vw,44px)/1.05 Newsreader,Georgia,serif;margin:4px 0 6px}
  <button class="lockB" id="lockB" aria-pressed="false">Lock</button>
  <button class="mateB" id="mateB">Mate</button>
  <button class="mateEdB" id="mateEdB">♥ Edit mate</button>
+ <button class="reqB" id="reqB" aria-label="Requests and ideas">✉<span class="reqDot" id="reqDot"></span></button>
+ <div class="reqP" id="reqP" hidden><div class="mh"><b id="reqTitle">Requests &amp; ideas</b><button class="chip" id="reqX">Close</button></div><div id="reqBody"></div></div>
  <div class="mateEd" id="mateEd" hidden><div class="mh"><b>Your mate</b><button class="chip" id="meDone">Done</button></div><div id="meBody"></div></div>
  <div class="quest" id="quest"><span class="qa" id="questA">↑</span><span id="questT"></span></div>
  <div class="hurt" id="hurt"></div>
@@ -2473,6 +2491,89 @@ else {
     else if (savedGame && !snap.metadata?.fromCache) writeCloud();     // first time on this account: upload this browser's save
   } catch(e){} })();
   addEventListener('visibilitychange',()=>{ if (document.visibilityState==='hidden') saveGame(); });
+  // =====================================================================
+  //  REQUESTS: players send ideas and bug reports; the owner reads and answers them in an inbox
+  // =====================================================================
+  //  One document per player at requests/<their id>: {snake, p:[{t,at}], d:[{t,at}], pAt, dAt, seenP, seenDev}.
+  //  p = the player's messages, d = the developer's replies. Each side only ever updates its own fields,
+  //  so a reply and a new message arriving together can't overwrite each other.
+  //  Rules (declared on the artifact): anyone can read/write ONLY their own doc; the owner can read and answer all.
+  const ISSUES_URL='https://github.com/orogers4q-droid/shed/issues/new';
+  const RQ={db:null,user:null,me:null,owner:false,canWrite:false,mine:null,threads:[],open:null,ready:false};
+  const fmtWhen=ms=>{ const d=new Date(ms), now=Date.now(); return now-ms<864e5?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString([],{month:'short',day:'numeric'}); };
+  const mk=(tag,cls,txt)=>{ const e=document.createElement(tag); if (cls) e.className=cls; if (txt!=null) e.textContent=txt; return e; };
+  function rqBadge(){ let n=0;
+    if (RQ.owner) n=RQ.threads.filter(t=>(t.pAt||0)>(t.seenDev||0)).length;
+    else if (RQ.mine && (RQ.mine.dAt||0)>(RQ.mine.seenP||0)) n=1;
+    const b=$('reqDot'); b.textContent=n>9?'9+':n; b.style.display=n?'block':'none'; }
+  (async()=>{ try {
+    if (!window.claude?.use) return;
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]); if (!db||!user) return;
+    RQ.db=db; RQ.user=user; RQ.me=await user.id(); RQ.owner=!!(await user.isOwner());
+    const cw=await user.can('data.write'); RQ.canWrite=cw!==false;   // null = not told: let them try; a refused write says so
+    if (RQ.owner) db.collection('requests').onSnapshot(s=>{ RQ.threads=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Math.max(b.pAt||0,b.dAt||0)-Math.max(a.pAt||0,a.dAt||0)); RQ.ready=true; rqBadge(); if (!$('reqP').hidden) rqRender(); },()=>{});
+    if (RQ.me) db.doc('requests/'+RQ.me).onSnapshot(s=>{ RQ.mine=s.exists?s.data():null; RQ.ready=true; rqBadge(); if (!$('reqP').hidden && !RQ.owner) rqRender(); },()=>{});
+  } catch(e){} })();
+
+  function rqOpen(){ $('reqP').hidden=false; G.menu=true; RQ.open=null; rqRender(); }
+  function rqClose(){ $('reqP').hidden=true; G.menu=false; }
+  // one conversation, oldest first: the player's messages on the right, the developer's on the left
+  function rqThread(doc,asOwner){
+    const box=mk('div','rq-thread'), all=[...(doc?.p||[]).map(m=>({...m,who:'p'})),...(doc?.d||[]).map(m=>({...m,who:'d'}))].sort((a,b)=>a.at-b.at);
+    if (!all.length) box.append(mk('p','rq-empty',asOwner?'No messages.':'No messages yet. Ask for a feature, report a bug, or say what you love.'));
+    for (const m of all){ const mine=asOwner?m.who==='d':m.who==='p';
+      const b=mk('div','rq-msg '+(mine?'me':'them')); b.append(mk('span','rq-who',m.who==='d'?'Developer':(asOwner?(doc.snake||'Player'):'You')+' · '+fmtWhen(m.at)));
+      if (m.who==='d') b.firstChild.textContent='Developer · '+fmtWhen(m.at);
+      b.append(mk('div','rq-t',m.t)); box.append(b); }
+    setTimeout(()=>{ box.scrollTop=box.scrollHeight; },0); return box; }
+  function rqComposer(placeholder,onSend){
+    const f=mk('form','rq-send'), ta=mk('textarea'); ta.maxLength=500; ta.rows=2; ta.placeholder=placeholder; ta.setAttribute('aria-label',placeholder);
+    const bt=mk('button','hatch','Send'); bt.type='submit'; const st=mk('p','rq-status');
+    f.append(ta,bt,st);
+    f.onsubmit=async e=>{ e.preventDefault(); const t=ta.value.trim(); if (!t) return; bt.disabled=true; st.textContent='Sending…';
+      try { await onSend(t.slice(0,500)); ta.value=''; st.textContent=''; } catch(err){ st.textContent='Couldn\'t send that. Check your connection and try again.'; }
+      bt.disabled=false; };
+    return f; }
+  function rqRender(){
+    const body=$('reqBody'); body.replaceChildren(); const now=Date.now();
+    // the owner: an inbox of every player's conversation
+    if (RQ.owner && RQ.open==null){
+      $('reqTitle').textContent='Player requests';
+      if (!RQ.ready){ body.append(mk('p','rq-empty','Loading…')); return; }
+      const others=RQ.threads.filter(t=>(t.p||[]).length);
+      if (!others.length) body.append(mk('p','rq-empty','No requests yet. When players send one, it shows up here.'));
+      for (const t of others){ const last=(t.p||[]).at(-1), unread=(t.pAt||0)>(t.seenDev||0);
+        const row=mk('button','rq-row'+(unread?' new':'')); row.type='button';
+        row.append(mk('b',null,t.snake||'Player'),mk('span','rq-prev',last?last.t:''),mk('small',null,fmtWhen(Math.max(t.pAt||0,t.dAt||0))+((t.d||[]).length?' · answered':'')));
+        row.onclick=()=>{ RQ.open=t.id; rqRender(); }; body.append(row); }
+      body.append(mk('p','rq-note','Only you can see this list. Players only ever see their own conversation with you.'));
+      return; }
+    if (RQ.owner){                                     // one player's conversation, with a reply box
+      const t=RQ.threads.find(x=>x.id===RQ.open); if (!t){ RQ.open=null; rqRender(); return; }
+      $('reqTitle').textContent=t.snake||'Player';
+      const back=mk('button','chip','← All requests'); back.type='button'; back.onclick=()=>{ RQ.open=null; rqRender(); }; body.append(back);
+      body.append(rqThread(t,true));
+      body.append(rqComposer('Write your answer…',async txt=>{ const d=[...(t.d||[]),{t:txt,at:Date.now()}].slice(-50);
+        await RQ.db.doc('requests/'+t.id).update({d,dAt:Date.now(),seenDev:Date.now()}); }));
+      if ((t.pAt||0)>(t.seenDev||0)) RQ.db.doc('requests/'+t.id).update({seenDev:now}).catch(()=>{});
+      return; }
+    // a player: their own conversation with the developer
+    $('reqTitle').textContent='Requests & ideas';
+    body.append(mk('p','rq-note','Ask for a feature, report a bug, or tell the developer what you think. Only you and the developer can see this.'));
+    if (!RQ.db || !RQ.me || !RQ.canWrite){
+      body.append(mk('p','rq-empty',!RQ.db?'Sending from inside the game works when you play on Claude, signed in.':'This copy of the game can\'t send messages from your account.'));
+      const a=mk('a','hatch rq-gh','Send a request on GitHub'); a.href=ISSUES_URL; a.target='_blank'; a.rel='noopener'; body.append(a); return; }
+    body.append(rqThread(RQ.mine,false));
+    body.append(rqComposer('Your request or idea…',async txt=>{ const at=Date.now(), ref=RQ.db.doc('requests/'+RQ.me);
+      const snake=(name||'').trim().slice(0,20)||'Player';
+      if (RQ.mine) await ref.update({p:[...(RQ.mine.p||[]),{t:txt,at}].slice(-50),pAt:at,snake});
+      else await ref.set({snake,p:[{t:txt,at}],d:[],pAt:at,dAt:0,seenP:at,seenDev:0}); }));
+    if (RQ.mine && (RQ.mine.dAt||0)>(RQ.mine.seenP||0)) RQ.db.doc('requests/'+RQ.me).update({seenP:now}).catch(()=>{});
+  }
+  $('reqB').addEventListener('click',e=>{ e.stopPropagation(); $('reqP').hidden?rqOpen():rqClose(); });
+  $('reqX').addEventListener('click',e=>{ e.stopPropagation(); rqClose(); });
+  ['pointerdown','touchstart','wheel','click'].forEach(ev=>$('reqP').addEventListener(ev,e=>e.stopPropagation(),{passive:ev!=='click'}));
+
 
   function continueGame(){
     const d=savedGame; if (!d) return; $('welcome').hidden=true; previewing=false;
