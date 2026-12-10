@@ -802,6 +802,57 @@ else {
     return merge(parts);
   }
   // a tuft of curved grass blades, dark at the root and pale at the tips
+  // ---------- grass and weeds: three kinds, each one instanced mesh ----------
+  // a clump of arching blades, some with dry tips, every blade a little different
+  function grassClumpGeo(seed){
+    const P=[], C=[], I=[]; let v=0;
+    const B=L3('#203314'), greens=['#4a6a26','#56782c','#3f5f22','#628233'].map(L3), DRY=L3('#b3a55e'), TIP=L3('#9db35a');
+    for (let b=0;b<14;b++){ const r=k=>h3(b*7+k,seed,31);
+      const a=r(1)*Math.PI*2, lean=.08+r(2)*.42, hgt=.1+r(3)*.24, w=.015+r(4)*.013, twist=(r(5)-.5)*1.2, dry=r(6)<.28;
+      const dx=Math.cos(a), dz=Math.sin(a), off=r(7)*.035, ox=dx*off, oz=dz*off, G=greens[b%4];
+      for (let s=0;s<=3;s++){ const t=s/3, bend=lean*t*t*hgt*2.4;
+        const x=ox+dx*bend, y=hgt*t*(1-lean*.35*t), z=oz+dz*bend, ww=w*(1-t*.94);
+        const tw=a+Math.PI/2+twist*t, px=Math.cos(tw), pz=Math.sin(tw);           // the blade twists as it rises
+        P.push(x-px*ww,y,z-pz*ww, x+px*ww,y,z+pz*ww);
+        let c=t<.45?mixC(B,G,t/.45):mixC(G,dry?DRY:TIP,(t-.45)/.55*(dry?1:.6)); C.push(c.r,c.g,c.b,c.r,c.g,c.b);
+        if (s<3) I.push(v,v+1,v+2, v+1,v+3,v+2); v+=2; } }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  }
+  // a flat rosette of toothed leaves (dandelion / plantain) hugging the ground
+  function weedGeo(seed){
+    const P=[], C=[], I=[]; let v=0;
+    const DK=L3('#2c4a1c'), MD=L3('#4f7a2e'), RIB=L3('#a8c070');
+    const n=6+Math.floor(h3(seed,1,33)*4);
+    for (let l=0;l<n;l++){ const r=k=>h3(l*5+k,seed,34);
+      const a=l/n*Math.PI*2+r(1)*.5, len=.09+r(2)*.09, w=.022+r(3)*.016, rise=.25+r(4)*.35, tooth=seed%2?0:.38;
+      const dx=Math.cos(a), dz=Math.sin(a), px=-dz, pz=dx, S=6;
+      for (let s=0;s<=S;s++){ const t=s/S, d=len*t, y=Math.sin(t*Math.PI*.8)*len*rise*.5+.004;   // lifts, then the tip droops back down
+        let ww=w*Math.sin(Math.PI*Math.min(1,t*1.08))*(1-tooth*Math.abs(Math.sin(t*16)));
+        const x=dx*d, z=dz*d, cup=ww*.25;
+        P.push(x-px*ww,y+cup,z-pz*ww, x,y,z, x+px*ww,y+cup,z+pz*ww);                // three columns: edge, midrib, edge
+        const e=mixC(DK,MD,.5+.5*t), m=mixC(e,RIB,.45);
+        C.push(e.r,e.g,e.b, m.r,m.g,m.b, e.r,e.g,e.b);
+        if (s<S) I.push(v,v+1,v+3, v+1,v+4,v+3, v+1,v+2,v+4, v+2,v+5,v+4); v+=3; } }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  }
+  // tall wild grass: a few thin stems with nodding seed heads
+  function seedGrassGeo(seed){
+    const P=[], C=[], I=[]; let v=0;
+    const ST=L3('#6b7d3a'), HD=L3('#c9b679'), HD2=L3('#a89660');
+    for (let k=0;k<5;k++){ const r=j=>h3(k*9+j,seed,35);
+      const a=r(1)*Math.PI*2, hgt=.3+r(2)*.28, lean=.05+r(3)*.15, dx=Math.cos(a), dz=Math.sin(a), px=-dz, pz=dx;
+      const pt=t=>[dx*lean*t*t*hgt, hgt*t, dz*lean*t*t*hgt];
+      for (let s=0;s<=5;s++){ const t=s/5, [x,y,z]=pt(t), ww=.004*(1-t*.5);
+        P.push(x-px*ww,y,z-pz*ww, x+px*ww,y,z+pz*ww); C.push(ST.r,ST.g,ST.b,ST.r,ST.g,ST.b);
+        if (s<5) I.push(v,v+1,v+2, v+1,v+3,v+2); v+=2; }
+      // the head: a slim spindle of seeds hanging off the top, nodding over
+      const [hx,hy,hz]=pt(1), hl=.06+r(4)*.05, nod=.5+r(5)*.6;
+      for (let s=0;s<=6;s++){ const t=s/6, ww=.011*Math.sin(Math.PI*Math.min(1,t*1.05))+.001;
+        const x=hx+dx*Math.sin(nod)*hl*t, y=hy+Math.cos(nod)*hl*t, z=hz+dz*Math.sin(nod)*hl*t;
+        P.push(x-px*ww,y,z-pz*ww, x+px*ww,y,z+pz*ww); const c=mixC(HD2,HD,t); C.push(c.r,c.g,c.b,c.r,c.g,c.b);
+        if (s<6) I.push(v,v+1,v+2, v+1,v+3,v+2); v+=2; } }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  }
   function makeTuftGeo(){
     const P=[], C=[], I=[], base=L3('#2a3d18'), mid=L3('#4d6a2a'), tip=L3('#a3a85a');
     let v=0;
@@ -832,25 +883,45 @@ else {
     return (u,w)=>{ const X=u*gw, Y=w*gh, i0=Math.floor(X), j0=Math.floor(Y), fx=X-i0, fy=Y-j0, sx=fx*fx*(3-2*fx), sy=fy*fy*(3-2*fy);
       const g=(i,j)=>v[((i%gw+gw)%gw)+((j%gh+gh)%gh)*gw];
       return (g(i0,j0)*(1-sx)+g(i0+1,j0)*sx)*(1-sy)+(g(i0,j0+1)*(1-sx)+g(i0+1,j0+1)*sx)*sy; }; }
-  // short turf seen from above: mottled greens, thousands of tiny blades, a little soil showing through
+  // short turf seen from above: soil and thatch underneath, thousands of tiny blades in several greens,
+  // clover patches, fallen leaves and the odd pebble. Painted once at 1024px and tiled.
+  let groundTexCache=null;
   function groundTexture(){
-    const N=512, cv=document.createElement('canvas'); cv.width=cv.height=N; const x=cv.getContext('2d');
-    const img=x.createImageData(N,N), d=img.data, n1=wrapNoise(6,6,11), n2=wrapNoise(16,16,12), n3=wrapNoise(48,48,13), n4=wrapNoise(128,128,14);
+    if (groundTexCache) return groundTexCache;
+    const N=1024, cv=document.createElement('canvas'); cv.width=cv.height=N; const x=cv.getContext('2d');
+    const img=x.createImageData(N,N), d=img.data, n1=wrapNoise(5,5,11), n2=wrapNoise(14,14,12), n3=wrapNoise(40,40,13), n4=wrapNoise(160,160,14);
     for (let j=0;j<N;j++) for (let i=0;i<N;i++){ const u=i/N, w=j/N;
-      const m=n1(u,w)*.5+n2(u,w)*.3+n3(u,w)*.2, f=n4(u,w);
-      let r=52+34*m, g=78+40*m, b=34+14*m;                      // dark #34 4e 22 → light #56 76 30
-      r*=.82+f*.36; g*=.82+f*.36; b*=.82+f*.36;
-      if (n3(u+.37,w+.11)>.72 && f>.55){ r=r*.5+70*.5; g=g*.5+60*.5; b=b*.5+40*.5; }   // soil showing between the blades
+      const m=n1(u,w)*.45+n2(u,w)*.35+n3(u,w)*.2, f=n4(u,w);
+      let r=40+26*m, g=56+34*m, b=26+12*m;                           // the dark under-layer: shadowed blades and thatch
+      const thatch=n3(u+.31,w+.17); if (thatch>.6){ const k=(thatch-.6)*1.6; r+=34*k; g+=22*k; b+=8*k; }   // dead straw lying in the turf
+      r*=.85+f*.3; g*=.85+f*.3; b*=.85+f*.3;
       const k=(j*N+i)*4; d[k]=r; d[k+1]=g; d[k+2]=b; d[k+3]=255; }
     x.putImageData(img,0,0);
-    const blade=(n,cols,len,a)=>{ for (let i=0;i<n;i++){ const px=Math.random()*N, py=Math.random()*N, an=Math.random()*6.283, l=len*(.5+Math.random());
-      x.globalAlpha=a*(.5+Math.random()*.5); x.strokeStyle=cols[i%cols.length]; x.lineWidth=.8+Math.random()*.7;
-      for (const [ox,oy] of [[0,0],[N,0],[-N,0],[0,N],[0,-N]]){ x.beginPath(); x.moveTo(px+ox,py+oy); x.quadraticCurveTo(px+ox+Math.cos(an)*l*.5+1.5,py+oy+Math.sin(an)*l*.5,px+ox+Math.cos(an)*l,py+oy+Math.sin(an)*l); x.stroke(); } } };
-    blade(9000,['#2c4219','#3a5420','#27391a'],5,.55);       // shadowed blades
-    blade(7000,['#6f8d3a','#7d9a45','#8aa250','#64823a'],4,.5); // sunlit blade tips
-    blade(500,['#a69a5c','#b5a66a'],4,.4);                     // a few dry straws
+    const R=Math.random, wrap=(fn)=>{ for (const [ox,oy] of [[0,0],[N,0],[-N,0],[0,N],[0,-N]]){ x.save(); x.translate(ox,oy); fn(); x.restore(); } };
+    // blades, darkest first so lighter tips sit on top
+    const blades=(n,cols,len,wid,a)=>{ for (let i=0;i<n;i++){ const px=R()*N, py=R()*N, an=R()*6.283, l=len*(.5+R()), c=cols[i%cols.length], ww=wid*(.6+R()*.8);
+      const cx=px+Math.cos(an)*l*.5+(R()-.5)*4, cy=py+Math.sin(an)*l*.5+(R()-.5)*4, ex=px+Math.cos(an)*l, ey=py+Math.sin(an)*l;
+      wrap(()=>{ x.globalAlpha=a; x.strokeStyle=c; x.lineWidth=ww; x.lineCap='round'; x.beginPath(); x.moveTo(px,py); x.quadraticCurveTo(cx,cy,ex,ey); x.stroke(); }); } };
+    blades(16000,['#24361a','#2c421d','#1f2f15'],9,1.6,.7);
+    blades(15000,['#46652a','#4f7030','#3f5d26','#5a7a34'],8,1.4,.75);
+    blades(9000,['#7d9a45','#8aa650','#6f8c3c','#97ae5c'],6,1.1,.7);
+    blades(900,['#b9aa6a','#c7b97c','#a99a5c'],7,1,.6);              // a few dry straws
+    // clover: little clusters of three round leaves
+    for (let c=0;c<70;c++){ const cx=R()*N, cy=R()*N, n=6+R()*10|0;
+      for (let k=0;k<n;k++){ const px=cx+(R()-.5)*34, py=cy+(R()-.5)*34, s=2.2+R()*1.6, an=R()*6.283, g=['#3f6a2a','#4a7832','#355d24'][k%3];
+        wrap(()=>{ for (let l=0;l<3;l++){ const a=an+l*2.094; x.globalAlpha=.9; x.fillStyle=g; x.beginPath(); x.arc(px+Math.cos(a)*s*.9,py+Math.sin(a)*s*.9,s,0,6.283); x.fill(); }
+          x.fillStyle='rgba(200,220,170,.35)'; x.beginPath(); x.arc(px,py,s*.5,0,6.283); x.fill(); }); } }
+    // fallen leaves and seed husks
+    for (let i=0;i<120;i++){ const px=R()*N, py=R()*N, s=3+R()*5, an=R()*6.283, c=['#7a5a32','#8f6a3a','#6a4a2a','#9a8046'][i%4];
+      wrap(()=>{ x.globalAlpha=.85; x.fillStyle=c; x.save(); x.translate(px,py); x.rotate(an); x.beginPath(); x.ellipse(0,0,s,s*.45,0,0,6.283); x.fill();
+        x.strokeStyle='rgba(50,35,20,.5)'; x.lineWidth=.8; x.beginPath(); x.moveTo(-s,0); x.lineTo(s,0); x.stroke(); x.restore(); }); }
+    // pebbles with a lit top
+    for (let i=0;i<90;i++){ const px=R()*N, py=R()*N, s=1.2+R()*2.6;
+      wrap(()=>{ x.globalAlpha=.95; x.fillStyle=['#7d776d','#8f8a80','#6a655c'][i%3]; x.beginPath(); x.ellipse(px,py,s,s*.8,R()*3,0,6.283); x.fill();
+        x.fillStyle='rgba(255,255,255,.25)'; x.beginPath(); x.ellipse(px-s*.25,py-s*.25,s*.45,s*.3,0,0,6.283); x.fill(); }); }
     x.globalAlpha=1;
-    const t=new THREE.CanvasTexture(cv); t.encoding=THREE.sRGBEncoding; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; return t;
+    const t=new THREE.CanvasTexture(cv); t.encoding=THREE.sRGBEncoding; t.wrapS=t.wrapT=THREE.RepeatWrapping;
+    t.anisotropy=renderer.capabilities.getMaxAnisotropy(); groundTexCache=t; return t;
   }
   // bare earth: packed soil, pebbles, crumbs of dead leaf and twig
   function dirtTexture(){
@@ -882,7 +953,7 @@ else {
   // the ground material: grass sampled at two scales and angles (hides the repeat), tinted dry in places,
   // blended into bare earth wherever the vertex attribute "gmix" says so (x = dirt, y = dryness)
   function groundMaterial(){
-    const m=new THREE.MeshStandardMaterial({map:groundTexture(),roughness:1}), dirt=dirtTexture();
+    const m=new THREE.MeshStandardMaterial({map:groundTexture(),bumpMap:groundTexture(),bumpScale:.1,roughness:1}), dirt=dirtTexture();
     m.onBeforeCompile=sh=>{
       sh.uniforms.dirtMap={value:dirt};
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 gmix; varying vec2 vMix; varying vec2 vW;')
@@ -1502,17 +1573,12 @@ else {
     const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), col=new THREE.Color(), V=(x,y,z)=>new THREE.Vector3(x,y,z);
     // ground: rolling hills with a painted grass texture
     const S=2*WORLD_R+30, g=new THREE.PlaneGeometry(S,S,260,260); g.rotateX(-Math.PI/2);
-    const gp=g.attributes.position; for (let i=0;i<gp.count;i++) gp.setY(i,baseH(gp.getX(i),gp.getZ(i))-.03);
+    const gp=g.attributes.position, guv=g.attributes.uv; for (let i=0;i<gp.count;i++){ gp.setY(i,baseH(gp.getX(i),gp.getZ(i))-.03); guv.setXY(i,gp.getX(i)*.21,gp.getZ(i)*.21); }
     g.computeVertexNormals();
     const groundM=new THREE.Mesh(g,groundMaterial()); groundM.receiveShadow=true; outside.add(groundM);
     { const sk=new THREE.Mesh(new THREE.RingGeometry(S*.48,260,64,1),new THREE.MeshLambertMaterial({color:lin('#56703a')}));   // far fields past the edge, lost in the haze
       sk.rotation.x=-Math.PI/2; sk.position.y=-.25; outside.add(sk); }
-    // grass: thousands of curved blade tufts in one instanced mesh, swaying in the wind
-    const tufts=new THREE.InstancedMesh(makeTuftGeo(),windy(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.9}),.05),5200);
-    for (let i=0;i<5200;i++){ const near=i<1600, [x,z]=near?place(10.5,24,.3):place(10.5,WORLD_R,.3);
-      const sc=.6+Math.random()*.9; e.set((Math.random()-.5)*.25,Math.random()*6,(Math.random()-.5)*.25); q.setFromEuler(e);
-      tufts.setMatrixAt(i,m4.compose(V(x,baseH(x,z)-.03,z),q,V(sc,sc*(.7+Math.random()*.7),sc))); }
-    tufts.receiveShadow=true; outside.add(tufts);
+
     // wildflowers on stems, in little patches, standing in the grass
     const stemG=new THREE.CylinderGeometry(.004,.006,1,4); stemG.translate(0,.5,0);
     const stems=new THREE.InstancedMesh(stemG,windy(new THREE.MeshStandardMaterial({color:lin('#4d6a2a'),roughness:.9}),.04),520);
@@ -1623,8 +1689,8 @@ else {
 
     // paint the ground now that everything is placed: bare earth round trunks, rocks, the pond and the den
     // mouth, a worn path out of the den, sun-dried patches here and there
-    { const gm=[], sol=solids;
-      for (let i=0;i<gp.count;i++){ const x=gp.getX(i), z=gp.getZ(i), r=Math.hypot(x,z);
+    const sol=solids;
+    const soilAt=(x,z)=>{ const r=Math.hypot(x,z);
         let dirt=clN((fbm3(x*.09+3,z*.09,4)-.64)*4,0,1)*.75;
         const dry=clN((fbm3(x*.04,z*.04,9)-.45)*2.4,0,1)*.85+clN((r-WORLD_R+6)/6,0,1)*.3;
         for (const s of sol){ const dx=x-s.x, dz=z-s.z; if (Math.abs(dx)>s.r+1.6||Math.abs(dz)>s.r+1.6) continue;
@@ -1633,8 +1699,25 @@ else {
         if (r<DEN_R+2.6) dirt=Math.max(dirt,clN(1-(r-DEN_R)/2.6,0,1)*.9);
         if (x>DEN_R-1 && x<DEN_R+9){ const w=1.1+.35*Math.sin(x*1.3)+.25*vn3(x*2,0,5), zc=Math.sin(x*.35)*.6;   // the worn path
           dirt=Math.max(dirt,clN((w-Math.abs(z-zc))*1.6,0,1)*clN((DEN_R+9-x)/3,0,1)); }
-        gm.push(Math.min(1,dirt),Math.min(1,dry)); }
+        return [Math.min(1,dirt),Math.min(1,dry)]; };
+    { const gm=[]; for (let i=0;i<gp.count;i++){ const [d,dr]=soilAt(gp.getX(i),gp.getZ(i)); gm.push(d,dr); }
       g.setAttribute('gmix',new THREE.Float32BufferAttribute(gm,2)); }
+    // grass and weeds grow in patches, never on bare earth, and go straw-coloured where the ground is dry
+    { const grassM=windy(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.9}),.05);
+      const weedM=windy(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.75}),.012);
+      const seedM=windy(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.85}),.09);
+      const kinds=[[grassClumpGeo(1),grassM,2100,.75,1.35],[grassClumpGeo(2),grassM,2100,.75,1.35],[grassClumpGeo(3),grassM,1900,.8,1.5],
+                   [weedGeo(1),weedM,900,.8,1.4],[weedGeo(2),weedM,800,.8,1.4],[seedGrassGeo(1),seedM,650,.8,1.3]];
+      const lush=new THREE.Color(1,1,1), dryC=new THREE.Color(1.3,1.12,.62);
+      kinds.forEach(([geo,mat,N,s0,s1],ki)=>{ const im=new THREE.InstancedMesh(geo,mat,N); let n=0, guard=0;
+        while (n<N && guard++<N*12){
+          const near=Math.random()<.3, [x,z]=near?place(10.5,24,.3):place(10.5,WORLD_R-.5,.3);
+          const patch=fbm3(x*.11+ki*.3,z*.11,17); if (Math.random()>.2+.8*sm(clN((patch-.38)/.3,0,1))) continue;   // grows in patches
+          const [dirt,dry]=soilAt(x,z); if (dirt>.45 || Math.random()<dirt*1.6) continue;                         // not on bare earth
+          const sc=s0+Math.random()*(s1-s0); e.set((Math.random()-.5)*.2,Math.random()*6,(Math.random()-.5)*.2); q.setFromEuler(e);
+          im.setMatrixAt(n,m4.compose(V(x,baseH(x,z)-.035,z),q,V(sc,sc*(.8+Math.random()*.45),sc)));
+          col.copy(lush).lerp(dryC,dry*.85).multiplyScalar(.9+Math.random()*.2); im.setColorAt(n,col); n++; }
+        im.count=n; im.receiveShadow=true; outside.add(im); }); }
     buildSky();
   }
   const groundAt=(x,z)=>baseH(x,z)+groundH(x,z);
@@ -1794,30 +1877,46 @@ else {
   const pivot=(par,x,y,z)=>{ const g=new THREE.Group(); g.position.set(x,y,z); par.add(g); return g; };
 
   const MODELS={
-    // a brown rat: long and low with a rounded rump, a tapering pointed snout, small furred ears,
-    // coarse grey-brown fur and a long, thick, scaly tail
+    // a brown rat, built as ONE smooth shape swept from rump to nose (like the snake's body), so there are
+    // no lumps where separate balls meet: round rump, long back, narrower shoulders, neck, skull, pointed snout
     rat(){ const g=new THREE.Group(), R={legs:[],kind:'run'}; g.userData.rig=R; const body=pivot(g,0,0,0); R.body=body;
-      const TOP='#33261b', BEL='#6a5d4e';
-      add(body,ball(.074,.064,.175,TOP,BEL,1,.38,'#21170f'),furM,0,.072,-.005,.05);                // one long body, back rising to the rump
-      add(body,ball(.07,.062,.07,'#30241a',BEL,2,.34,'#21170f'),furM,0,.074,-.09);                  // rump, blended into the body
-      const head=pivot(body,0,.082,.16); R.head=head;
-      add(head,ball(.042,.038,.062,'#382a1e','#746656',4,.3),furM,0,0,.005,-.12);                    // skull
-      add(head,ball(.024,.021,.046,'#3e2f22','#7e7060',5,.25),furM,0,-.012,.056,-.18);               // tapering snout
-      add(head,new THREE.SphereGeometry(.0075,8,6),flat('#b07a74'),0,-.014,.1);                       // nose
-      [-1,1].forEach(s=>{ add(head,new THREE.SphereGeometry(.0085,10,8),eyeM,s*.026,.012,.035);    // small dark eyes on the sides
-        const ear=pivot(head,s*.026,.03,-.012); R['ear'+s]=ear;
-        add(ear,ball(.017,.017,.006,'#6a5a50','#7e6c62',6,.15),furM,0,.008,0,-.2,s*.5,s*-.25);       // small, rounded, furred ears
-        add(ear,new THREE.SphereGeometry(1,10,8).scale(.011,.011,.002),flat('#a98880'),0,.008,.004,-.2,s*.5,s*-.25); });
-      const wv=[]; [-1,1].forEach(s=>{ for (let k=0;k<4;k++) wv.push(s*.01,-.014,.088, s*.085,-.024+k*.011,.07+k*.007); });
+      //            z      half-width half-height centre-y
+      const K=[[-.165, .0,   .0,  .058],[-.152,.042,.04,.058],[-.12,.072,.066,.062],[-.078,.08,.072,.064],[-.03,.074,.066,.062],
+               [ .02,.062,.056,.059],[ .065,.052,.049,.06],[ .1,.044,.043,.064],[ .13,.04,.04,.07],[ .16,.043,.04,.075],
+               [ .186,.036,.033,.073],[ .21,.025,.022,.068],[ .23,.014,.013,.063],[ .242,.005,.005,.061],[ .245,0,0,.061]];
+      const cat=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+      const at=u=>{ const f=u*(K.length-1), i=Math.min(K.length-2,Math.floor(f)), t=f-i, k=j=>K[Math.max(0,Math.min(K.length-1,j))];
+        return [0,1,2,3].map(c=>cat(k(i-1)[c],k(i)[c],k(i+1)[c],k(i+2)[c],t)); };
+      const ST=44, M=20, P=[], C=[], I=[], TOP=L3('#2e2014'), BEL=L3('#6a5a46'), SP=L3('#1c120a'), NOSE=L3('#8a6a60');
+      for (let i=0;i<=ST;i++){ const [z,w,h,y]=at(i/ST), ww=Math.max(0,w), hh=Math.max(0,h);
+        for (let j=0;j<M;j++){ const a=j/M*Math.PI*2, cs=Math.cos(a), sn=Math.sin(a);
+          const flat=cs<0?.82:1;                                       // a flatter belly
+          const n=vn3(z*40,a*2,1)*.5+vn3(z*120,a*6,2)*.5, rough=1+(n-.5)*.06;   // coarse, uneven fur
+          P.push(sn*ww*rough, y+cs*hh*flat*rough, z);
+          let c=mixC(BEL,TOP,sm(clampV((cs+.35)/.9,0,1)));
+          c=mixC(c,SP,Math.max(0,cs-.7)*1.2*(.5+n));                 // darker stripe down the spine
+          if (z>.222) c=mixC(c,NOSE,(z-.222)/.023);                   // pinkish nose tip
+          c.multiplyScalar(.86+n*.28); C.push(c.r,c.g,c.b); }
+        if (i<ST) for (let j=0;j<M;j++){ const a0=i*M+j, a1=i*M+(j+1)%M, b0=a0+M, b1=a1+M; I.push(a0,b0,a1, a1,b0,b1); } }
+      const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); bg.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); bg.setIndex(I); bg.computeVertexNormals();
+      add(body,bg,furM,0,0,0);
+      // face details sit on the swept surface
+      const face=pivot(body,0,0,0);
+      [-1,1].forEach(s=>{ add(face,new THREE.SphereGeometry(.0085,10,8),eyeM,s*.03,.085,.185);              // beady eyes on the sides of the head
+        const ear=pivot(face,s*.026,.108,.158); R['ear'+s]=ear;
+        add(ear,ball(.016,.016,.005,'#5e4e44','#6e5c52',6,.15),furM,0,.006,0,-.3,s*.5,s*-.3);                  // small rounded ears
+        add(ear,new THREE.SphereGeometry(1,10,8).scale(.010,.010,.002),flat('#9c7c74'),0,.006,.004,-.3,s*.5,s*-.3); });
+      add(face,new THREE.SphereGeometry(.0065,8,6),flat('#a8746e'),0,.062,.245);                                  // nose
+      const wv=[]; [-1,1].forEach(s=>{ for (let k=0;k<4;k++) wv.push(s*.008,.06,.238, s*.085,.05+k*.01,.222+k*.006); });
       const wg=new THREE.BufferGeometry(); wg.setAttribute('position',new THREE.Float32BufferAttribute(wv,3));
-      head.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0xcfc8be,transparent:true,opacity:.5})));
-      // legs: short and hidden under the fur, only the paws show
-      [[-1,.1,.011],[1,.1,.011],[-1,-.08,.016],[1,-.08,.016]].forEach(([s,z,w],k)=>{
-        const f=add(body,ball(w,.007,w*1.9,'#6a5a52','#7a6a62',7+k,.1),flat('#6e5d55'),s*.045,.008,z+.008);
-        R.legs.push({m:f,z:z+.008,ph:k===0||k===3?0:Math.PI}); });
+      face.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0xcfc8be,transparent:true,opacity:.5})));
+      // short legs hidden under the fur: only the paws show
+      [[-1,.11,.011],[1,.11,.011],[-1,-.09,.016],[1,-.09,.016]].forEach(([s,z,w],k)=>{
+        const f=add(body,ball(w,.007,w*1.9,'#5a4a42','#6a5a52',7+k,.1),flat('#5e4d45'),s*.042,.007,z);
+        R.legs.push({m:f,z,ph:k===0||k===3?0:Math.PI}); });
       // tail: about as long as the body, thick at the root, ringed with scales
-      const tail=pivot(body,0,.06,-.155); R.tail=tail;
-      const tg=taper(.34,.017,.004,-.05,'#5e4e46','#7a6a62'), tc=tg.attributes.color, tp=tg.attributes.position;
+      const tail=pivot(body,0,.055,-.158); R.tail=tail;
+      const tg=taper(.34,.016,.004,-.05,'#5e4e46','#7a6a62'), tc=tg.attributes.color, tp=tg.attributes.position;
       for (let i=0;i<tp.count;i++){ const ring=.86+.14*Math.abs(Math.sin(tp.getZ(i)*260)); tc.setXYZ(i,tc.getX(i)*ring,tc.getY(i)*ring,tc.getZ(i)*ring); }
       add(tail,tg,new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.5,clearcoat:.3}),0,0,0);
       return g; },
