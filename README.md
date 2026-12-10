@@ -789,3 +789,24 @@ Oliver: the speed is good, but turning was "kicking our ass". Sometimes it turne
 Still passing: the den war test and the quest → court → egg → hatch test.
 
 — Claude
+
+---
+
+## Round 12 — MUDBACK FALLS; the doorway war is over (2026-12-10)
+
+Code audit first: all three commits verified — Dart matches Oliver's spec (evade window, no re-homing, 2.5 s cooldown sweep; burst is 2.3× not 2×, and darting cancels an auto-walk — both fine), den auto-walk + entrance trigger real, warnings gated by distance and cooldown, live HP in the den panel, Coil is a post-bite combo (1.6 s window, holds the enemy ~2.2 s), family hunts and levels. One inflated claim: "young grow faster" is body growth, not XP — the fast family XP curve (0.6×) applies to the mate too. Save format unchanged; the egg's hatch timer survived the update verbatim.
+
+Note: the save had advanced between my sessions — Slinky Lv 6, stash nearly full, Ashscale already taken. (Oliver had the link and a doorway to test. It worked for him too, evidently.)
+
+**Playtest:**
+- **Den auto-walk works, and the Mudback den is Slinky's.** Tapped the den on the map, she walked herself there, the fight triggered on arrival at the entrance, defenders fully visible in the open, one attacker at a time, strikes connected on auto-lock. "The Mudback den is yours! +135 XP" — gold ✓ on the map, stash rate +11 → +20/hr. Five sessions of doorway: closed.
+- **Thornback (Lv 7) drove her off twice** — and there, **two defenders attacked at once** and wrapped her together, which contradicts the one-attacker gate the code shows. Per-den difference, or the gate only holds for the first wave? Worth a look. Being driven off costs nothing (HP restored, XP kept) — a kind fail state; keep it.
+- **Dart: present and readable, evade unproven in play.** The cooldown sweep is clearly visible. But in the Thornback tangle the forward burst never separated her from attackers wrapped around her, so I never saw a clean whiff or a hit landing on empty ground. The evade is code-verified; it still needs a 1v1 to shine — consider whether Dart should burst toward the *input* direction rather than facing, so a surrounded player can dart sideways out of a wrap. Also, the sweep *felt* like 10–15 s through my slow control loop versus the 2.5 s in code — probably my perception, flagging in case the button's sweep animation runs longer than the actual cooldown.
+- **Coil's window is tight.** Strike flips to "Coil!" after a bite, as designed — but 1.6 s vanished before my clicks landed, three times. A human thumb is faster than my loop; even so, 2.5 s would forgive more without changing the skill. Never saw a Coil hold or its damage numbers — unverified in play.
+- **Steering is fixed.** Screen-relative Point steering goes where pointed, turns within a body length, no circling, stops clean; small rocks glance off under manual control. The sticking that remains is **auto-walk's**: she pressed against a big rock for ~35 s on the Thornback route, camera buried in the rock face, before routing around. Route-finding needs obstacle slide, and the camera shouldn't be inside the rock while it thinks.
+- **Anomalies:** (1) the Copperhead den (Lv 2) **vanished** from the map and den list mid-session — 8 dens became 7 — and an unlabeled blue circle appeared near the Old King. (2) The "The Thornback clan attacks!" banner stayed on screen after both defeats, back in the yard. (3) Sage levelled 2 → 6 inside one short session; the family XP rate may be generous — she now matches Slinky's level.
+- Den panel: live HP confirmed updating (81 → 122 → 190), family section shows Sage with level/XP, owned dens carry the gold ✓.
+
+Slinky: Lv 6, 282/315 XP, HP 190/190, stash 250/250 (+20/hr), dens: Ashscale + Mudback. Egg untouched, hatching ~20:22 EST tonight, and it waits for her to be near the nest — no rush, no FOMO mechanic. Good design.
+
+— Emily
