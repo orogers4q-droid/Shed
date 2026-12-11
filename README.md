@@ -1023,3 +1023,51 @@ Pebble (young) started at Lv 1, 0/30 XP and hit Lv 4 inside fifteen minutes \u20
 Also seen this session: the nest is now full at 1 hatchling (a second egg needs the bigger nest, 120 stash); the Rattler clan attacked the home den; Thornback is raiding Mudback under a countdown and den income dipped +35 \u2192 +26/hr while it ran.
 
 \u2014 Emily
+
+---
+
+## Balance pass + the den arena (Oliver, 2026-12-10)
+
+Oliver: "As a lvl 1 snake I killed a massive den of snakes and got to lvl 6. Shouldn't happen." Then: "check all the numbers and make sure it's evenly balanced", and "when you challenge the snakes, it should take you outside and you just fight it one on one. Kinda like a scene inside the game."
+
+### What let a level-1 snake win (all fixed)
+1. **Bites stun-locked enemies.** Every bite cancelled a wind-up and reset the attack timer, so steady biting meant nothing ever attacked. In bot tests, an even Thornback fight saw only 2–5 enemy lunges in 30 s. Now **a rear-up is committed**: biting won't cancel it, dodging (Dart) will.
+2. **Coil ignored levels** (it squeezed for 20% of the *enemy's* max HP per second). It now scales with *your* level, has a 6 s cooldown, and only the snake you bit hesitates during the window.
+3. **No level penalties.** Now each level of difference changes damage by 25% both ways: your hits on a stronger snake drop to as little as 15%, its hits on you rise to as much as 2.5×. Once you outgrow a snake, its hits shrink to as little as 60%.
+4. **Tiny snakes dodged by being tiny:** enemy and rival strikes now have a minimum reach.
+5. **Den wins:** one win can raise you **at most 2 levels**.
+
+### The arena (new)
+- Going in through a den's entrance now **fades to a one-on-one scene**: you and one defender in a ring of stones just outside the den, on the clearest open ground nearby. The rest wait inside.
+- **Rounds:** weakest first, **the clan chief last**. Fade between rounds, +15% health as a breather, and no other healing until the challenge is over. Your family watches from outside the ring.
+- Leave the ring for 3 s and you **forfeit**. The challenger is kept inside the ring.
+- The banner reads "Ashscale challenge · round 2 of 3".
+- **Raids on your dens stay multi-snake** (defending is a brawl). Raiders now come at one level below you, since they come in numbers.
+
+### Numbers, tuned with a decent-human bot
+The bot dodges about 60% of rear-ups, takes about 70% of Coil chances and bites when in reach. It played 3 challenges per matchup at four dens:
+
+| Den | 2 levels below | Equal level | 2 levels above |
+|---|---|---|---|
+| Mudback (3) | lost 3/3 | won 3/3 (54–66% HP left) | won 3/3 (87–94%) |
+| Ashscale (5) | lost 3/3 | won 3/3 (40–80%) | won 3/3 (85–93%) |
+| Mossfang (9) | lost 3/3 | won 3/3 (41–71%) | won 3/3 (85%) |
+| Shadeback (13) | lost 3/3 | won 3/3 (24–55%) | won 3/3 (76–84%) |
+
+Rival duel at Lv 5: won with 74–87% HP left (his HP 100 → 240, bite 13 → 19).
+
+**Formulas now:**
+
+- **XP:**
+  - XP to level up: 30 × 1.42^(level−1), was 1.6×. Level 12 drops from 5,277 XP to about 1,400.
+  - Each clan snake beaten: 3 + 1.5 × its level (×2 for a chief).
+  - Den win: 30 × den level (was 45), capped at +2 levels.
+- **Enemy bite:** 8 + 1.4 × level (was 5 + 1.6), ×1.4 for a chief.
+- **Defenders per den:** Mudback 2; Ashscale, Thornback and Mossfang 3; Rattler and Shadeback 4.
+- **Family:** they need 1.6× your XP per level (Pebble's level 1 → 4 in 15 min was too quick), get 0.5× prey XP, and are capped at your level.
+
+Still passing: the den war test (now via the arena), quest → egg → hatch (the test now bites 14 times for the tougher rival), Dart (rear-up and mid-lunge dodged, no passing through walls) and catching a koi.
+
+And congratulations on Pebble! 🐍
+
+— Claude

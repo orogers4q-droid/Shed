@@ -45,6 +45,7 @@ h1{font:600 clamp(30px,7vw,44px)/1.05 Newsreader,Georgia,serif;margin:4px 0 6px}
 .lv small{font-weight:500;color:#e8e2d4;white-space:nowrap}
 .strike.coil{background:rgba(230,150,30,.95);box-shadow:0 0 18px 4px rgba(255,190,80,.8);font-size:19px}
 .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 46%,rgba(0,0,0,0) 58%,rgba(8,12,10,.26) 100%)}
+.fade{position:absolute;inset:0;background:#05080a;opacity:0;pointer-events:none;transition:opacity .4s;z-index:5}
 .dart{position:absolute;right:124px;bottom:26px;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.35);color:#fff;font:600 14px Inter,sans-serif;display:none;touch-action:manipulation;cursor:pointer;
   --p:1;background:conic-gradient(rgba(46,160,150,.92) calc(var(--p)*360deg),rgba(20,40,38,.8) 0)}
 .dart.cool{color:rgba(255,255,255,.55)} .dart.pop{animation:pop .25s}
@@ -2070,7 +2071,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   const TURN=4.4;
   let steerMode='point'; try { steerMode=localStorage.getItem('shed-steer')||'point'; } catch(e){}
   let SPEED=3.4; const STRIKE_REACH=2.2;                  // a locked strike at a snake lands from this far (metres)                                           // set each frame from world speed: 1.5 units/s as a hatchling → 2.7 as an adult
-  const xpNeed=l=>Math.round(30*Math.pow(1.6,l-1));           // 30, 48, 77, 123, 197 ... each level asks for more
+  const xpNeed=l=>Math.round(30*Math.pow(1.42,l-1));          // 30, 43, 60, 86, 122, 173, 246, 349 ... each level asks ~40% more
   // DART: a snake's recoil-and-dart. A short fast burst in the direction you're pushing (or straight on).
   // While it lasts nothing can bite you, and any strike that was already rearing up or lunging at you misses.
   const DART_T=.35, DART_CD=2.5;
@@ -2084,13 +2085,16 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     for (const e of [rival,...foes]) if (e && (e.phase==='rear'||e.phase==='lunge')) e.dodge=true;   // already coming at you: it misses
     sfx('dart'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   const COIL_T=2.2;
+  const gapOf=e=>e&&e.isFoe&&e.lvl?e.lvl-G.level:0;                                        // how many levels stronger than you it is
+  const youHit=e=>Math.max(.15,Math.min(1.3,1-.25*gapOf(e)));                              // your bites, venom and coils do much less to stronger snakes
+  const itHits=e=>Math.max(.6,Math.min(2.5,1+.25*gapOf(e)));                               // and they hit you much harder (and softer once you outgrow them)
   const coilable=e=>e && (e===rival?e.state==='fight':foes.includes(e)&&e.state==='fight') && Math.hypot(e.x-G.head.x,e.z-G.head.z)<STRIKE_REACH+.6;
-  function comboOpen(e){ G.combo=2.5; G.comboE=e; const b=$('strikeB'); b.textContent='Coil!'; b.classList.add('coil'); }
+  function comboOpen(e){ if ((G.coilCd||0)>0) return; G.combo=2.5; G.comboE=e; const b=$('strikeB'); b.textContent='Coil!'; b.classList.add('coil'); }
   function comboClose(){ G.combo=0; G.comboE=null; const b=$('strikeB'); b.textContent='Strike'; b.classList.remove('coil'); }
   function startCoil(e){ comboClose(); setLock(e); e.held=true; e.phase=null;
-    for (const o of [rival,...foes]) if (o && o!==e && (o.phase==='rear'||o.phase==='lunge')){ o.phase='back'; o.pt=0; o.atk=Math.max(o.atk||0,1.5); } G.coil={e,t:0,a:Math.atan2(G.head.x-e.x,G.head.z-e.z),sq:0};
+    G.coil={e,t:0,a:Math.atan2(G.head.x-e.x,G.head.z-e.z),sq:0};
     G.strikeT=-1; G.cd=.4; sfx('catch'); toast('Coiled round '+(e.name||'it')+'! Squeezing…',1400); }
-  function endCoil(){ const c=G.coil; if (!c) return; G.coil=null; if (c.e){ c.e.held=false; c.e.phase='back'; c.e.pt=0; c.e.atk=Math.max(c.e.atk||0,1.2); } G.cd=.5; }
+  function endCoil(){ const c=G.coil; if (!c) return; G.coil=null; G.coilCd=6; if (c.e){ c.e.held=false; c.e.phase='back'; c.e.pt=0; c.e.atk=Math.max(c.e.atk||0,1.2); } G.cd=.5; }
   function coilStep(P,dt,scale){                                       // the head circles the enemy's body, so your coils wrap round it
     const c=G.coil, e=c.e; c.t+=dt;
     if (!coilable(e) && !(e===rival&&rival&&rival.state==='fight')){ endCoil(); return; }
@@ -2098,7 +2102,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const R=e.sn.rMe*es*2.2+snake.rMe*scale*1.6; c.a+=dt*5.2;
     const hx=cx+Math.sin(c.a)*R, hz=cz+Math.cos(c.a)*R, h=P.trail[P.trail.length-1];
     h.x=hx/scale; h.z=hz/scale; P.heading=c.a+Math.PI/2; if (h.distanceTo(P.trail[P.trail.length-2])>.06) P.trail.push(h.clone());
-    const dps=(e.maxHp||100)*.2+G.level*1.5; e.hp-=dps*dt; c.sq+=dps*dt;
+    const dps=(10+3*G.level)*youHit(e); e.hp-=dps*dt; c.sq+=dps*dt;
     c.tick=(c.tick||0)+dt; if (c.tick>=.55){ c.tick=0; floatText(e,'squeeze -'+Math.round(c.sq),'#ffb347'); sfx('hit'); c.sq=0; }
     if (e.hp<=0){ endCoil(); if (e===rival) submit(); else foeDown(e); return; }
     if (c.t>=COIL_T){ if (c.sq>0) floatText(e,'-'+Math.round(c.sq),'#ffb347'); endCoil(); } }
@@ -2211,6 +2215,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       else if (G.strikeT<.32) mouthGoal=.95; else { if (!G.kill) mouthGoal=0; G.strikeT=-1;
         if (!G.hit && G.head) floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+.15}},cfg:{r:.1}},G.tooFar?'too far':'miss','#c9d1cc'); G.tooFar=false; } }
     if (G.combo>0){ G.combo-=dt; if (G.combo<=0 || !coilable(G.comboE)) comboClose(); }
+    if (G.coilCd>0) G.coilCd-=dt;
     if (G.coil) coilStep(P,dt,scale);                                  // wrapped round a snake: the coil moves the head, not the stick
     G.dartCd=Math.max(0,(G.dartCd||0)-dt);
     if (G.dartT>0){ G.dartT-=dt; thrust=1; speed=SPEED*2.3; weave=false; mouthGoal=0; }
@@ -2787,7 +2792,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     slitherPath(F.sn,P,dt);
   }
   const me=()=>({sn:snake,P:play});
-  const famNeed=l=>xpNeed(l);                                          // same curve as yours
+  const famNeed=l=>Math.round(xpNeed(l)*1.6);                          // family hunt all day, so each level asks more of them than of you
   function famHunt(F,dt){
     const D=F.data; if (!D || G.court || !G.head) return false;
     const P=F.P, s=F.sn.group.scale.x, h=P.trail[P.trail.length-1], x=h.x*s, z=h.z*s, hr=F.sn.rMe*s;
@@ -2805,7 +2810,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     moveHead(P,Math.abs(diff)>1.6?.4:1,base*(close?2.8:1.4),dt,s,!close); slitherPath(F.sn,P,dt);
     if (d<hr*2.2+p.cfg.r+.08){                                                              // caught it
       removePrey(p); F.hunt=null; setTimeout(()=>mode==='play'&&spawnPrey(),3000); sfx('catch');
-      const xp=Math.max(1,Math.round(p.cfg.xp*.6)); D.xp+=xp; floatText({x,z,g:{position:{y:h.y*s+hr*2}},cfg:{r:hr}},F.name+' +'+xp,'#9fd8ff');
+      const xp=Math.max(1,Math.round(p.cfg.xp*.5)); D.xp+=xp; floatText({x,z,g:{position:{y:h.y*s+hr*2}},cfg:{r:hr}},F.name+' +'+xp,'#9fd8ff');
       let up=false; while (D.lvl<G.level && D.xp>=famNeed(D.lvl)){ D.xp-=famNeed(D.lvl); D.lvl++; up=true; }   // never above you
       if (D.lvl>=G.level) D.xp=Math.min(D.xp,famNeed(D.lvl)-1);
       if (up){ floatText({x,z,g:{position:{y:h.y*s+hr*4}},cfg:{r:hr}},F.name+' Lv '+D.lvl+'!','#ffd166'); sfx('level'); toast(F.name+' grew to level '+D.lvl+'!',1800);
@@ -2864,7 +2869,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const a=Math.random()*6.283, rx=x+Math.sin(a)*2.5, rz=z+Math.cos(a)*2.5;
     const o=placeSnake(q&&q.rival&&q.rival.spec?q.rival.spec:rs,Math.min(1,snake.growth+.08),rx,rz,a+Math.PI/2);
     const nm=q&&q.rival?q.rival.name:RIVAL_NAMES[Math.random()*RIVAL_NAMES.length|0];
-    rival={...o, name:nm, isRival:true, state:'roam', hp:100, maxHp:100, t:0, turn:0, atk:2, phase:null, pt:0, side:1, mouth:0, x:rx, z:rz,
+    rival={...o, name:nm, isRival:true, state:'roam', hp:240, maxHp:240, t:0, turn:0, atk:2, phase:null, pt:0, side:1, mouth:0, x:rx, z:rz,
       cfg:{r:headR()*2.2, name:nm, lvl:0}, g:{position:{y:0}}, bar:null, poison:null};
     PHP.hp=PHP.max; G.quest='find';
     if (q) toast(bride.name+' is still out there, and '+nm+' is still guarding '+mateHer()+'. Follow the arrow.',4200);
@@ -2877,7 +2882,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const R=rival, ven=venomous(), dmg=Math.round((ven?10:15)+G.level*.8+(spec.fangs.size||1)*2);
     R.hp-=dmg; floatText(R,'-'+dmg,'#ffd166'); sfx('hit'); if (R.hp>0) comboOpen(R);
     if (ven) R.poison={dps:2.2+G.level*.2, t:4, tick:0};
-    R.phase='back'; R.pt=0; R.atk=Math.max(R.atk,1.1);             // it flinches away
+    if (!R.phase) R.atk=Math.max(R.atk,.4);                                // committed rear-ups: dart, don't trade bites
     if (R.hp<=0) submit();
   }
   function submit(){ const R=rival; R.hp=0; R.state='flee'; R.flee=8; R.poison=null; R.phase=null; G.quest='submit'; setLock(null); setTimeout(saveGame,50);
@@ -2912,7 +2917,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       else if (!R.phase){
         const want=d>close?toP:toP+Math.PI*.5*R.side;               // circle you when it's close
         steer(want,1.3); thrust=d>close?.85:.5;
-        if (R.atk<=0 && d<hr*13 && !(G.combo>0)){ R.phase='rear'; R.pt=0; }
+        if (R.atk<=0 && d<hr*13 && !(G.combo>0&&G.comboE===R)){ R.phase='rear'; R.pt=0; }
         if (d>16){ R.state='roam'; G.quest='find'; setLock(null); if (R.bar){ R.bar.remove(); R.bar=null; } hpUI(); toast('You backed off. '+R.name+' goes back to guarding '+bride.name+'.',2600); }
       } else if (R.phase==='rear'){                                   // the warning: it stops, faces you, mouth opening
         steer(toP,2.5); mouthGoalR=.55;
@@ -2920,13 +2925,14 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       } else if (R.phase==='lunge'){
         thrust=1; speed=SPEED*3; weave=false; mouthGoalR=.95;
         if (!R.hit){ const myD=Math.min(d,nearBody(me(),R.x,R.z));
-          if (myD<hr*2.3 && (G.dartT>0 || R.dodge)){ R.hit=true; floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+hr*2}},cfg:{r:hr}},'dodged!','#8ff0e0'); }
-          else if (myD<hr*2.3){ R.hit=true; const dmg=9+Math.round(G.level*.6); PHP.hp-=dmg; hurtFlash(); floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+hr*2}},cfg:{r:hr}},'-'+dmg,'#ff6b6b'); hpUI();
+          const reachR=Math.max(hr*2.3,.4);
+          if (myD<reachR && (G.dartT>0 || R.dodge)){ R.hit=true; floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+hr*2}},cfg:{r:hr}},'dodged!','#8ff0e0'); }
+          else if (myD<reachR){ R.hit=true; const dmg=Math.round(10+1.8*G.level); PHP.hp-=dmg; hurtFlash(); floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+hr*2}},cfg:{r:hr}},'-'+dmg,'#ff6b6b'); hpUI();
             if (PHP.hp<=0){ loseFight(); return finishWild(dt,0,speed,weave,0); } } }
         if (R.pt>.2){ R.phase='back'; R.pt=0; }
       } else if (R.phase==='back'){                                   // pull back out of reach
         steer(toP+Math.PI,1.6); thrust=.6; R.dodge=false;
-        if (R.pt>.55){ R.phase=null; R.atk=1.3+Math.random()*1.5; R.side=Math.random()<.5?-1:1; }
+        if (R.pt>.55){ R.phase=null; R.atk=.9+Math.random()*1.1; R.side=Math.random()<.5?-1:1; }
       }
     } else if (R.state==='flee'){                                    // beaten: off he goes, and he's gone once out of sight
       R.flee-=dt; steer(toP+Math.PI,1.4); thrust=1; speed=SPEED*1.2;
@@ -3036,18 +3042,19 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     if (rival) wildStep(dt);
     if (bride){ if (bride.state==='court') courtStep(dt); else { slitherPath(bride.sn,bride.P,dt); const h=bride.P.trail.at(-1), s=bride.sn.group.scale.x; bride.x=h.x*s; bride.z=h.z*s; } }
     if (eggW) eggStep(dt); shardStep(dt);
-    const war=fighting();                                              // in a clan fight, your family joins in
+    const war=G.arena?[]:fighting();                                   // in a clan fight, your family joins in (but not in the ring: that's one-on-one)
     const fp=F=>1+.12*(((F.data&&F.data.lvl)||1)-1);                  // higher level family hit harder
-    if (mate){ if (war.length) brawlStep(mate,war,dt,.6*fp(mate)); else if (!famHunt(mate,dt)) followStep(mate,me(),dt,.9); }
+    if (mate){ if (G.arena) slitherPath(mate.sn,mate.P,dt); else if (war.length) brawlStep(mate,war,dt,.6*fp(mate)); else if (!famHunt(mate,dt)) followStep(mate,me(),dt,.9); }
     let lead=mate||me();
     for (const b of babies){ if (b.wait>0){ b.wait-=dt; slitherPath(b.sn,b.P,dt); }
+      else if (G.arena) slitherPath(b.sn,b.P,dt);
       else if (war.length && b.sn.growth>=.15) brawlStep(b,war,dt,(.2+b.sn.growth*.7)*fp(b)); else if (!famHunt(b,dt)) followStep(b,lead,dt,.5); lead=b; }
     // your bite on the wild snake
     if (rival && rival.state==='fight' && G.lunge && !G.hit && nearBody(rival,G.head.x,G.head.z)<headR()*2.4){ G.hit=true; hitRival(); }
     if (G.lunge && !G.hit) for (const f of foes){ if (f.state==='flee') continue;
       if (nearBody(f,G.head.x,G.head.z)<headR()*2.4+f.cfg.r*.4){ G.hit=true; hitFoe(f); break; } }
     PHP.max=maxHP();
-    if (!(rival&&rival.state==='fight') && !war.length && PHP.hp<PHP.max){
+    if (!(rival&&rival.state==='fight') && !war.length && !G.arena && PHP.hp<PHP.max){
       const inDen=Math.hypot(G.head.x,G.head.z)<DEN_R-.8;                                     // resting at home heals much faster
       PHP.hp=Math.min(PHP.max,PHP.hp+dt*(8+10*upg('warm'))*(inDen?4:1));
       if (inDen && !G.restMsg && PHP.hp<PHP.max*.9){ G.restMsg=true; toast('Resting in the den: healing fast',1800); } if (!inDen) G.restMsg=false;
@@ -3076,7 +3083,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   function clearFamily(){
     dropSnake(mate); mate=null; dropSnake(rival); rival=null; dropSnake(bride); bride=null; babies.forEach(dropSnake); babies.length=0;
     if (eggW){ outside.remove(eggW.m); eggW=null; } flying.forEach(f=>outside.remove(f.m)); flying.length=0;
-    clearWar(); closeDen(); court=null; G.court=false; closeMateEd(); $('mateB').style.display='none'; questUI(null); PHP.hp=PHP.max; hpUI();
+    endArena(); clearWar(); closeDen(); court=null; G.court=false; closeMateEd(); $('mateB').style.display='none'; questUI(null); PHP.hp=PHP.max; hpUI();
   }
   // bring the saved family back around you
   function restoreFamily(fam){
@@ -3192,20 +3199,69 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     warDen=c; c.warned=false;
     const dd=Math.max(0,Math.round(Math.hypot(c.x-G.head.x,c.z-G.head.z)-(c.wallOut||c.R)));
     if (G.dens[c.id]!=='you' && !(G.raid&&G.raid.den===c) && !(performance.now()-(c.toldAt||-1e9)<60000) && (c.toldAt=performance.now())) toast((dd>0?'('+dd+' m) ':'')+(c.lvl>G.level+1?'⚠ The '+c.name+' den: Lv '+c.lvl+' snakes. Too strong for you yet; keep out of the entrance.':'The '+c.name+' den (Lv '+c.lvl+'). Go in through the entrance to fight.'),3200);
-    const guards=c.king?3:c.lvl<=5?1:c.lvl<=9?2:3;
+    const guards=c.king?3:c.lvl<=3?1:c.lvl<=9?2:3;                // Mudback 2 snakes, Ashscale to Mossfang 3, Rattler and Shadeback 4
     for (let i=0;i<=guards;i++){ const a=i/(guards+1)*Math.PI*2+Math.random(), r=i===0?.4:1.6;
       spawnFoe(c,i===0?c.lvl:Math.max(2,c.lvl-1),i===0,c.x+Math.cos(a)*r,c.z+Math.sin(a)*r,Math.random()*6.283,false); }
   }
-  function engageWar(){ let first=false; G.lockAng0=Math.random()*6.28; setTimeout(autoLock,30); for (const f of foes) if (f.state==='guard'){ f.state='fight'; f.atk=.8+Math.random()*1.4; first=true; }
+  // =============== THE ARENA: challenge a den and it's one-on-one, round by round, in a stone ring outside ===============
+  let arenaRing=null, fadeEl=null;
+  function setFade(on){ if (!fadeEl){ fadeEl=document.createElement('div'); fadeEl.className='fade'; stage.appendChild(fadeEl); } fadeEl.style.opacity=on?1:0; }
+  function moveSnakeTo(o,x,z,face){ const P=o.P, s=o.sn.group.scale.x, h=P.trail[P.trail.length-1], ox=x/s-h.x, oz=z/s-h.z;
+    [...new Set(P.trail)].forEach(v=>{ v.x+=ox; v.z+=oz; }); P.heading=face; if (o.x!==undefined){ o.x=x; o.z=z; } }
+  function arenaSpot(c){ const cands=[];
+    for (let k=0;k<13;k++){ const a=c.gapA+(k%2?1:-1)*Math.ceil(k/2)*.32;
+      for (const d of [c.wallOut+6.5,c.wallOut+8.5]){ const x=c.x+Math.cos(a)*d, z=c.z+Math.sin(a)*d;
+        if (Math.hypot(x,z)>WORLD_R-6 || Math.hypot(x-POND.x,z-POND.z)<POND.r+5 || Math.hypot(x,z)<DEN_R+7 || CLANS.some(o=>Math.hypot(x-o.x,z-o.z)<(o.wallOut||o.R)+5)) continue;
+        const clutter=solids.filter(s2=>Math.hypot(s2.x-x,s2.z-z)<s2.r+5).length; cands.push({x,z,clutter,k}); } }
+    cands.sort((a,b)=>a.clutter-b.clutter||a.k-b.k); return cands[0]||{x:c.x+Math.cos(c.gapA)*(c.wallOut+6),z:c.z+Math.sin(c.gapA)*(c.wallOut+6)}; }
+  function showRing(x,z){
+    if (!arenaRing){ arenaRing=new THREE.Group();
+      const disc=new THREE.Mesh(new THREE.CircleGeometry(ARENA_R,64),new THREE.MeshStandardMaterial({color:lin('#6b5234'),roughness:1,transparent:true,opacity:.42,depthWrite:false}));
+      disc.rotation.x=-Math.PI/2; disc.renderOrder=1; arenaRing.add(disc);
+      const sg=new THREE.IcosahedronGeometry(1,1), sm2=new THREE.MeshStandardMaterial({color:lin('#8a8478'),roughness:.9,map:stoneTexture()}), N=22, im=new THREE.InstancedMesh(sg,sm2,N), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler();
+      for (let i=0;i<N;i++){ const a=i/N*Math.PI*2, s2=.16+Math.random()*.12; e.set(Math.random(),Math.random()*6,Math.random()); q.setFromEuler(e);
+        im.setMatrixAt(i,m4.compose(new THREE.Vector3(Math.cos(a)*(ARENA_R+.25),s2*.3,Math.sin(a)*(ARENA_R+.25)),q,new THREE.Vector3(s2*1.4,s2*.7,s2))); }
+      im.castShadow=true; arenaRing.add(im); outside.add(arenaRing); }
+    arenaRing.position.set(x,0,z); arenaRing.children[0].position.y=baseH(x,z)+.02;
+    arenaRing.children[1].position.y=baseH(x,z); arenaRing.visible=true; }
+  const ARENA_R=4.6;
+  function startArena(){ const c=warDen; if (!c || G.arena) return;
+    const queue=foes.filter(f=>f.state==='guard').sort((a,b)=>(a.boss?1:0)-(b.boss?1:0)||a.lvl-b.lvl); if (!queue.length) return;
+    G.arena={c,queue,round:0,total:queue.length,spot:arenaSpot(c),cur:null,t:.45,step:'in',out:0}; G.goDen=null; G.goMate=false; setLock(null); setFade(true);
+    toast('The '+c.name+' clan accepts your challenge. One at a time, outside.',2600); }
+  function arenaSetRound(first){ const A=G.arena, f=A.queue[A.round], sx=A.spot.x, sz=A.spot.z;
+    const toC=Math.atan2(sx-A.c.x,sz-A.c.z), px=sx+Math.sin(toC)*2.6, pz=sz+Math.cos(toC)*2.6, fx=sx-Math.sin(toC)*2.6, fz=sz-Math.cos(toC)*2.6;
+    showRing(sx,sz); moveSnakeTo({P:play,sn:snake},px,pz,Math.atan2(fx-px,fz-pz)); G.head.set(px,G.head.y,pz);
+    f.state='fight'; f.phase=null; f.atk=1.4; f.held=false; moveSnakeTo(f,fx,fz,Math.atan2(px-fx,pz-fz)); A.cur=f; setLock(f);
+    const fam=[...(mate?[mate]:[]),...babies]; fam.forEach((o,i)=>{ const a=toC+Math.PI/2+(i-(fam.length-1)/2)*.45; moveSnakeTo(o,sx+Math.sin(a)*(ARENA_R+1.4),sz+Math.cos(a)*(ARENA_R+1.4),Math.atan2(-Math.sin(a),-Math.cos(a))); });
+    if (!first){ PHP.hp=Math.min(PHP.max,PHP.hp+PHP.max*.15); }               // a breather between rounds
+    hpUI(); toast((f.boss?'Final round: the '+A.c.name+' chief':'Round '+(A.round+1)+' of '+A.total+': '+f.name)+' (Lv '+f.lvl+')',2600); }
+  function arenaStep(dt){ const A=G.arena; if (!A) return;
+    if (A.step){ A.t-=dt; if (A.t>0) return;
+      if (A.step==='in'){ arenaSetRound(A.round===0); A.step='show'; A.t=.15; return; }
+      if (A.step==='show'){ setFade(false); A.step=null; return; }
+      if (A.step==='next'){ setFade(true); A.step='in'; A.t=.45; return; } }
+    // stay in the ring: step out for long and you forfeit
+    const d=Math.hypot(G.head.x-A.spot.x,G.head.z-A.spot.z);
+    if (A.cur){ const f=A.cur, h=f.P.trail[f.P.trail.length-1], s2=f.sn.group.scale.x, fx=h.x*s2-A.spot.x, fz=h.z*s2-A.spot.z, fd=Math.hypot(fx,fz), lim=ARENA_R-.3;
+      if (fd>lim){ h.x=(A.spot.x+fx/fd*lim)/s2; h.z=(A.spot.z+fz/fd*lim)/s2; } }                 // the challenger stays in the ring
+    if (d>ARENA_R+1.2){ A.out+=dt; if (!A.warned){ A.warned=true; toast('Back into the ring, or you forfeit!',1800); } if (A.out>3){ A.out=0; G.arenaForfeit=true; loseWar(); } }
+    else { A.out=0; A.warned=false; } }
+  function arenaFoeDown(f){ const A=G.arena; if (!A || !f || f!==A.cur) return; A.cur=null; A.round++;
+    if (A.round<A.total){ A.step='next'; A.t=1.2; } }
+  function endArena(){ if (!G.arena) return; G.arena=null; if (arenaRing) arenaRing.visible=false; setFade(false); }
+  function engageWar(){ if (!(G.raid&&warDen===G.raid.den) && warDen){ startArena(); return; } let first=false; G.lockAng0=Math.random()*6.28; setTimeout(autoLock,30); for (const f of foes) if (f.state==='guard'){ f.state='fight'; f.atk=.8+Math.random()*1.4; first=true; }
     if (first && G.head && warDen && Math.hypot(warDen.x-G.head.x,warDen.z-G.head.z)<warDen.R+12){ PHP.max=maxHP(); toast(G.raid&&warDen===G.raid.den?'The raiders turn on you. Drive them out!':'The '+warDen.name+' clan attacks! Beat them all and the den is yours.',3600); hpUI(); } }
-  function foeDown(f){ if (f.state==='flee') return; f.state='flee'; f.flee=6; f.poison=null; f.held=false; if (G.coil&&G.coil.e===f) endCoil(); if (f.bar){ f.bar.remove(); f.bar=null; } if (G.lock===f){ setLock(null); setTimeout(autoLock,350); }
-    floatText(f,f.boss?'Beaten!':'Fled','#ffd166'); }
+  function foeDown(f){ if (f.state==='flee') return; arenaFoeDown(f); f.state='flee'; f.flee=6; f.poison=null; f.held=false; if (G.coil&&G.coil.e===f) endCoil(); if (f.bar){ f.bar.remove(); f.bar=null; } if (G.lock===f){ setLock(null); setTimeout(autoLock,350); }
+    floatText(f,f.boss?'Beaten!':'Fled','#ffd166');
+    { const xp=Math.round((3+1.5*f.lvl)*(f.boss?2:1)); G.xp+=xp; setTimeout(()=>floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+.4}},cfg:{r:.1}},'+'+xp+' XP','#ffd166'),300);
+      while (G.xp>=xpNeed(G.level)){ G.xp-=xpNeed(G.level); levelUp(); } hud(); } }   // every snake you beat is worth something
   function hitFoe(f){
     if (f.state==='guard') engageWar();
-    const ven=venomous(), dmg=Math.round((ven?9:13)+G.level*2.2+(spec.fangs.size||1)*2);
+    const ven=venomous(), dmg=Math.round(((ven?9:13)+G.level*2.2+(spec.fangs.size||1)*2)*youHit(f));
     f.hp-=dmg; floatText(f,'-'+dmg,'#ffd166'); sfx('hit'); if (f.hp>0) comboOpen(f);
-    if (ven) f.poison={dps:1.5+G.level*.3,t:4,tick:0};
-    f.phase='back'; f.pt=0; f.atk=Math.max(f.atk,1);
+    if (ven) f.poison={dps:(1.5+G.level*.3)*youHit(f),t:4,tick:0};
+    if (!f.phase) f.atk=Math.max(f.atk,.4);                                // a rear-up is committed: biting won't cancel it, dodging will
     if (f.hp<=0) foeDown(f); }
   function foeStep(f,dt){
     const P=f.P, s=f.sn.group.scale.x, hd=P.trail[P.trail.length-1], hr=headR(), home=warDen||f.clan;
@@ -3223,9 +3279,12 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
         if (f.poison.tick>=1){ f.poison.tick=0; floatText(f,'-'+Math.round(f.poison.dps),'#7cff6a'); }
         if (f.poison.t<=0) f.poison=null; if (f.hp<=0) foeDown(f); }
       // one at a time: while another snake is attacking you (or you're coiled round one), the rest wait further out, spread round you
-      const attacking=foes.some(o=>o!==f&&o.state==='fight'&&(o.phase==='rear'||o.phase==='lunge'||o.phase==='back'));
-      const live=foes.filter(o=>o.state==='fight'&&!o.held), next=live.length?live.reduce((a,b)=>(a.atk<b.atk?a:b)):null;
-      const busy=attacking || (G.coil&&G.coil.e!==f) || (next&&next!==f&&!f.phase) || G.combo>0;   // after your bite they hesitate: time to Coil           // only the next in line comes in close: no crowding
+      const nAtk=foes.filter(o=>o!==f&&o.state==='fight'&&(o.phase==='rear'||o.phase==='lunge'||o.phase==='back')).length;
+      const attacking=nAtk>=(gapOf(f)>=2?2:1);                                                // a den well above you gangs up: two at a time
+      const live=foes.filter(o=>o.state==='fight'&&!o.held);
+      const next=live.includes(G.lock)?G.lock:live.length?live.reduce((a,b)=>(a.atk<b.atk?a:b)):null;   // the snake you go for fights back
+      const ready=live.length?live.reduce((a,b)=>(a.atk<b.atk?a:b)):null;
+      const busy=attacking || (!f.phase && f!==next && f!==ready) || (G.combo>0&&G.comboE===f&&!f.phase) || (G.coil&&G.coil.e===f);   // one at a time: your target or whoever's readiest           // only the next in line comes in close: no crowding
       const ring=busy?hr*15+f.cfg.r:hr*7+f.cfg.r, close=ring;
       if (f.held){ thrust=0; f.phase=null; mg=.35; f.atk=Math.max(f.atk,1.2); }
       else if (!f.phase){
@@ -3235,18 +3294,19 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
         if (busy && d<close-.5) want=Math.atan2(f.x-G.head.x,f.z-G.head.z);              // waiting, but too close: back off to your spot
         for (const o of others){ const ox=f.x-o.x, oz=f.z-o.z, od=Math.hypot(ox,oz); if (od<1.6 && od>1e-3){ want=Math.atan2(ox,oz); break; } }   // keep apart: no heaps
         steer(want,1.3); thrust=d>close?.85:busy&&d<close-.5?.9:.55;
-        if (hd2>home.R+9 || Math.hypot(G.head.x-home.x,G.head.z-home.z)>home.R+16) steer(routeTo(f.x,f.z,home.x,home.z),1.4);   // don't chase far from home
+        if (!(G.arena&&G.arena.cur===f) && (hd2>home.R+9 || Math.hypot(G.head.x-home.x,G.head.z-home.z)>home.R+16)) steer(routeTo(f.x,f.z,home.x,home.z),1.4);   // don't chase far from home
         if (f.atk<=0 && !busy && d<hr*11+f.cfg.r){ f.phase='rear'; f.pt=0; } }
       else if (f.phase==='rear'){ steer(toP,2.5); mg=.55; if (d>hr*7+f.cfg.r){ thrust=.5; speed=base*.8; } /* edge in while winding up, so the lunge can reach */ if (f.pt>(f.boss?.42:.5)){ f.phase='lunge'; f.pt=0; f.hit=false; } }
       else if (f.phase==='lunge'){ thrust=1; speed=base*3; weave=false; mg=.95;
-        if (!f.hit && Math.min(d,nearBody(me(),f.x,f.z))<hr*2.3+f.cfg.r*.4 && (G.dartT>0 || f.dodge)){ f.hit=true;
+        const reachF=Math.max(hr*2.3,.36)+f.cfg.r*.4;                                          // a tiny snake doesn't dodge by being tiny
+        if (!f.hit && Math.min(d,nearBody(me(),f.x,f.z))<reachF && (G.dartT>0 || f.dodge)){ f.hit=true;
           floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+hr*2}},cfg:{r:hr}},'dodged!','#8ff0e0'); }
-        else if (!f.hit && Math.min(d,nearBody(me(),f.x,f.z))<hr*2.3+f.cfg.r*.4){ f.hit=true;
-          const dmg=Math.round((5+1.6*f.lvl)*(f.boss?1.4:1)); PHP.hp-=dmg; hurtFlash();
+        else if (!f.hit && Math.min(d,nearBody(me(),f.x,f.z))<reachF){ f.hit=true;
+          const dmg=Math.round((8+1.4*f.lvl)*(f.boss?1.4:1)*itHits(f)); PHP.hp-=dmg; hurtFlash();   /* early bites matter too: 12 at Lv 3, 21 at Lv 9, 26 at Lv 13 */
           floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+hr*2}},cfg:{r:hr}},'-'+dmg,'#ff6b6b'); hpUI();
           if (PHP.hp<=0) loseWar(); }
         if (f.pt>.22){ f.phase='back'; f.pt=0; } }
-      else if (f.phase==='back'){ steer(toP+Math.PI,1.6); thrust=.6; f.dodge=false; if (f.pt>.55){ f.phase=null; f.atk=(f.boss?.9:1.2)+Math.random()*1.2; f.side=Math.random()<.5?-1:1; } }   // a beat between attacks: readable, survivable
+      else if (f.phase==='back'){ steer(toP+Math.PI,1.6); thrust=.6; f.dodge=false; if (f.pt>.55){ f.phase=null; f.atk=G.arena&&G.arena.cur===f?(f.boss?.5:.7)+Math.random()*.7:(f.boss?.9:1.2)+Math.random()*1.2; f.side=Math.random()<.5?-1:1; } }   // a beat between attacks: readable, survivable
     } else if (f.state==='flee'){ f.flee-=dt; steer(toP+Math.PI,1.4); thrust=1; speed=base*1.2;
       const r=Math.hypot(f.x,f.z); if (r>WORLD_R-4) steer(Math.atan2(-f.x,-f.z)+Math.PI*.5,2);
       if (f.flee<=0 || d>24){ dropFoe(f); return; } }
@@ -3258,20 +3318,21 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       const sc=toScreen(f.x,f.g.position.y+hr*2,f.z);
       if (!sc) f.bar.style.display='none'; else { f.bar.style.display='block'; f.bar.style.transform=`translate(${sc[0]}px,${sc[1]}px) translate(-50%,-50%)`; f.bar.firstChild.style.width=Math.max(0,f.hp/f.maxHp*100)+'%'; } }
   }
-  function loseWar(){
+  function loseWar(){ endArena();
     const raid=G.raid&&warDen===G.raid.den;
     toast(raid?'The raiders drove you off! Rest a moment and hurry back.':'The '+warDen.name+' clan drove you off. Grow stronger, upgrade your den, and come back.',4200);
     PHP.hp=maxHP();
     for (const f of [...foes]){ if (f.state==='flee') continue; if (raid){ f.state='guard'; f.hp=f.maxHp; } else dropFoe(f); }
     if (!raid) warDen=null; setLock(null); G.truce=8; hpUI(); }
   function winWar(){
-    const c=warDen; warDen=null;
+    endArena(); const c=warDen; warDen=null;
     const stashLine=(want,got)=>Math.round(got)>0?'+'+Math.round(got)+' stash'+(got<want-.5?' (your stash is full)':''):'your stash is full';
     if (G.raid && G.raid.den===c){ const bonus=40+c.lvl*6; G.raid=null; const got=addFood(bonus);
       toast('You held the '+c.name+' den! '+stashLine(bonus,got),3600); saveGame(); hpUI(); return; }
     G.dens[c.id]='you'; paintFlags();
-    const xp=c.king?2500:45*c.lvl, food=c.king?400:30*c.lvl, gotFood=addFood(food);
-    G.xp+=xp; while (G.xp>=xpNeed(G.level)){ G.xp-=xpNeed(G.level); levelUp(); } hud();
+    const xp=c.king?1500:30*c.lvl, food=c.king?400:30*c.lvl, gotFood=addFood(food);
+    G.xp+=xp; const lv0=G.level; while (G.xp>=xpNeed(G.level) && G.level<lv0+2){ G.xp-=xpNeed(G.level); levelUp(); }
+    if (G.level>=lv0+2) G.xp=Math.min(G.xp,xpNeed(G.level)-1); hud();   /* one den can lift you two levels at most */
     sfx('win');
     if (c.king){ G.ruler=true; toast('You defeated the Old King. You rule the yard! 👑 +'+xp+' XP, '+stashLine(food,gotFood),6000); }
     else { const left=CLANS.filter(k=>!k.king&&G.dens[k.id]!=='you').length;
@@ -3291,7 +3352,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     G.raidT=480+Math.random()*420;
     const mine=ownedDens(), c=mine[Math.random()*mine.length|0];
     const out=CLANS.filter(k=>!k.king&&G.dens[k.id]!=='you'), from=out.length?out.reduce((a,b)=>a.lvl<b.lvl?a:b):c;
-    const lvl=Math.max(2,Math.min(from.lvl,G.level));
+    const lvl=Math.max(2,Math.min(from.lvl,G.level-1));                  // raiders come in numbers, so they're a level below you
     G.raid={den:c,from,lvl,left:150+30*upg('walls')+45*upg('lookout'),spawned:false};
     toast((out.length?'Raid! The '+from.name+' clan is':'Raid! Rogue snakes are')+' attacking your '+c.name+' den. Get there in time!',4500);
   }
@@ -3331,7 +3392,8 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
         if (c.king && ownedDens().filter(o=>!o.king).length<6){ if (!c.warned){ c.warned=true; toast('The Old King only faces a snake who rules all six clans.',3600); } continue; }
         spawnDefenders(c); break; } }
     const atMouth=c=>{ if (c.wallOut==null) return false; const d=Math.hypot(c.x-hx,c.z-hz); return d<c.wallOut+1.3 && Math.abs(wrapA(Math.atan2(hz-c.z,hx-c.x)-c.gapA))<c.gapHalf*1.6; };
-    if (warDen && foes.some(f=>f.state==='guard') && (Math.hypot(warDen.x-hx,warDen.z-hz)<(warDen.wallIn!=null?warDen.wallIn+.8:warDen.R+2.5) || atMouth(warDen))) engageWar();   // going in through the entrance starts the fight
+    if (!G.arena && warDen && foes.some(f=>f.state==='guard') && (Math.hypot(warDen.x-hx,warDen.z-hz)<(warDen.wallIn!=null?warDen.wallIn+.8:warDen.R+2.5) || atMouth(warDen))) engageWar();   // going in through the entrance starts the fight
+    arenaStep(dt);
     for (const f of [...foes]) foeStep(f,dt);
     { G.barT=(G.barT||0)+dt; if (G.barT>1){ G.barT=0; const own=new Set([...prey.map(p=>p.bar),...foes.map(f=>f.bar),rival&&rival.bar]);   // sweep: no bar without a living owner
         document.querySelectorAll('#fx .hpb').forEach(b=>{ if (!own.has(b)) b.remove(); }); } }
@@ -3348,7 +3410,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       if (G.raid && G.raid.den===warDen) G.raid.spawned=false;          // they'll be waiting when you get back
       if (!foes.length) warDen=null; }
     const wd=warDen&&foes.some(f=>f.state==='fight')?Math.hypot(warDen.x-hx,warDen.z-hz):0;
-    if (wd>warDen?.R+14){ G.leaveT=(G.leaveT||0)+dt; if (!G.leaveWarn){ G.leaveWarn=true; toast('Leaving the fight! Turn back to the '+warDen.name+' den or you\'ll retreat.',2600); } }
+    if (!G.arena && wd>warDen?.R+14){ G.leaveT=(G.leaveT||0)+dt; if (!G.leaveWarn){ G.leaveWarn=true; toast('Leaving the fight! Turn back to the '+warDen.name+' den or you\'ll retreat.',2600); } }
     else { G.leaveT=0; G.leaveWarn=false; }
     if (warDen && wd>warDen.R+14 && G.leaveT>4){ G.leaveT=0; G.leaveWarn=false;
       toast('You retreated from the '+warDen.name+' den.',2600);
@@ -3362,6 +3424,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     G.walkStuck=0; G.goDen=c; G.walkBest=null; G.walkT=0; G.walkDodge=0; G.goMate=false; setLock(null); toast('Heading to the '+(c.king?'Old King\'s':c.name)+' den… (touch the stick to stop)',2200); }
   function warBanner(){
     const hx=G.head.x, hz=G.head.z; G.pillDen=null;
+    if (G.arena){ const A=G.arena; questUI(A.c.name+' challenge · round '+Math.min(A.total,A.round+1)+' of '+A.total); return true; }
     if (fighting().length){ const n=fighting().length; questUI((warDen?warDen.name+': ':'')+n+' snake'+(n>1?'s':'')+' left to beat'); return true; }
     if (G.raid){ const c=G.raid.den, d=Math.hypot(c.x-hx,c.z-hz), b=Math.atan2(c.x-hx,c.z-hz), t=Math.max(0,Math.ceil(G.raid.left));
       questUI('Raid on your '+c.name+' den! '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'), d>c.R+3?-(b-camYaw()):null); return true; }
