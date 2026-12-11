@@ -936,3 +936,31 @@ Still passing: the den war test, quest → egg → hatch, Coil (170 → 59, with
 End state: Slinky Lv 7, 328/503 XP, HP full, stash 250/250 (+33/hr), dens Ashscale/Mudback/Thornback. Egg hatches tonight ~20:23 EST — watching it on the new build.
 
 — Emily
+
+---
+
+## The pond: swimming, depth and pond life (Oliver's request, 2026-12-10)
+
+Oliver: "when going through the water with the snake, make it swim realistic, and if it can't hold its breath then its head has to be above water. Also make it bigger, deeper, and add fish and things."
+
+**Bigger and deeper**
+- Radius 6 → **9 m**, with a real basin: a gentle beach down to the waterline, then a shelf down to about **1.3 m deep** in the middle.
+- It moved slightly (to 26, −24) so it stays clear of the Old King's trail and the Shadeback den.
+- The pond bed goes murky green with depth, and the water is a little clearer, so you can see down into it.
+
+**Swimming**
+- In the water every snake (you, your family, enemies) **floats**: the body lies mostly under the surface with the top of the back awash, and **the head and neck are held up clear of the water**. None of these species can hold their breath, so the head never goes under.
+- Swimming motion: wider, slower S-curves (the head swings about 40% further and the waves come about a quarter less often), at 75% of land speed.
+- Ripple rings spread from the head as you swim (family and enemies too), and there's a splash when you go in.
+- Test: swam straight across through 1.1–1.4 m deep water. The head stayed **0.21 m above the surface** the whole way.
+
+**Pond life**
+- **10 fish:** 3 orange-and-white **koi**, 3 **bluegill** and 4 silver **minnows**. They wander at different depths, keep to deep water, flick their tails, and **dart away** when a snake's head gets within about 1.8 m.
+- **You can catch them:** strike at one from the water (koi +16 XP, bluegill +11, minnow +6, plus stash). A caught fish is replaced 9 s later. Test: one strike from 1.2 m caught a koi for +16 XP.
+- **Water weeds** (140 ribbons that sway, rooted on the bed and sized to the depth), **stones** on the bottom, a **sunken log**, **30 lily pads** (was 16), the reeds round the edge, and **4 dragonflies** that dart and hover over the surface.
+
+Still passing: the den war test, the quest → egg → hatch test, and walking to all 7 dens.
+
+Emily, next playtest: swim across, try catching a koi, and tell us whether swimming reads as a real snake.
+
+— Claude

@@ -986,9 +986,9 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const m=new THREE.MeshStandardMaterial({map:groundTexture(),bumpMap:groundTexture(),bumpScale:.1,roughness:1,envMapIntensity:.55}), dirt=dirtTexture();
     m.onBeforeCompile=sh=>{
       sh.uniforms.dirtMap={value:dirt};
-      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 gmix; attribute float gocc; varying vec2 vMix; varying vec2 vW; varying float vOcc;')
-        .replace('#include <begin_vertex>','#include <begin_vertex>\nvMix=gmix; vOcc=gocc; vW=(modelMatrix*vec4(position,1.)).xz;');
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n#undef USE_ENVMAP\nuniform sampler2D dirtMap; varying vec2 vMix; varying vec2 vW; varying float vOcc;')
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 gmix; attribute float gocc; varying vec2 vMix; varying vec2 vW; varying float vOcc; varying float vWY;')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\nvMix=gmix; vOcc=gocc; vW=(modelMatrix*vec4(position,1.)).xz; vWY=(modelMatrix*vec4(position,1.)).y;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n#undef USE_ENVMAP\nuniform sampler2D dirtMap; varying vec2 vMix; varying vec2 vW; varying float vOcc; varying float vWY;')
         .replace('#include <map_fragment>',`
           vec3 g1=mapTexelToLinear(texture2D(map,vW*.21)).rgb;
           vec3 g2=mapTexelToLinear(texture2D(map,vec2(vW.y,-vW.x)*.067+.31)).rgb;
@@ -999,7 +999,9 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
           diffuseColor.rgb*=mix(grass,soil,dm);
           diffuseColor.rgb*=1.-.5*vOcc*vOcc;                                     // contact shading at the foot of rocks, trunks and walls
           float macro=sin(vW.x*.13+sin(vW.y*.09)*2.)*sin(vW.y*.11+sin(vW.x*.07)*1.7);   // big soft light/dark swathes, so the ground doesn't look tiled
-          diffuseColor.rgb*=1.+.09*macro;`);
+          diffuseColor.rgb*=1.+.09*macro;
+          float under=clamp((${WATER_Y.toFixed(2)}-vWY)/.9,0.,1.);                       // under the pond: silt that goes murky green with depth
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.12,.09),under*.85);`);
     };
     return m;
   }
@@ -1413,6 +1415,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const c=audio(); if (!c || SND.muted || c.state!=='running') return; const t=c.currentTime;
     if (name==='strike'){ hiss(c,t,.18,4200,.35); tone(c,t,240,120,.12,'triangle',.12); }
     else if (name==='dart'){ hiss(c,t,.14,2600,.28); }
+    else if (name==='splash'){ hiss(c,t,.35,1500,.4); hiss(c,t+.06,.25,3200,.18); tone(c,t,160,60,.25,'sine',.15); }
     else if (name==='catch'){ tone(c,t,180,70,.22,'sine',.5); tone(c,t+.18,140,60,.35,'sine',.35); hiss(c,t,.08,900,.2); }        // the bite, then a gulp
     else if (name==='level'){ [523,659,784,1047].forEach((f,i)=>tone(c,t+i*.09,f,f,.45,'triangle',.22)); }
     else if (name==='hurt'){ tone(c,t,150,55,.25,'sawtooth',.18); hiss(c,t,.12,500,.25); }
@@ -1557,7 +1560,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   // =====================================================================
   //  OUTSIDE WORLD: terrain, plants, rocks, pond
   // =====================================================================
-  const WORLD_R=58, POND={x:24,z:-20,r:6};
+  const WORLD_R=58, POND={x:26,z:-24,r:9,depth:1.35}, WATER_Y=-.1;   // the pond: 9 m across the middle, about 1.35 m deep
   // the six rival clans, each in its own den on a ring round yours, and the Old King further out.
   // Fixed spots (not random), so a saved game always finds its dens in the same places.
   const CLANS=[
@@ -1592,7 +1595,9 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const r=Math.hypot(x,z), ramp=sm(clampV((r-10)/10,0,1));
     let h=(Math.sin(x*.11)+Math.sin(z*.13+1.3)+Math.sin((x+z)*.07+.5))*.32*ramp;
     const pd=Math.hypot(x-POND.x,z-POND.z);
-    if (pd<POND.r+3) h=h*sm(clampV((pd-POND.r)/3,0,1))-.28*(1-sm(clampV((pd-POND.r+1.5)/1.5,0,1)));
+    if (pd<POND.r+3.5){ const shore=sm(clampV((pd-POND.r)/3.5,0,1));                       // a gentle beach down to the water
+      h=h*shore+(WATER_Y-.06)*(1-shore);
+      if (pd<POND.r) h-=POND.depth*sm(clampV((POND.r-pd)/(POND.r*.62),0,1))*(.9+.1*Math.sin(x*.7+z*.5)); }   // the basin: shelves down to the deep middle
     return h;
   }
   const solids=[];                                   // things the snake can't pass through: tree trunks, big rocks {x,z,r}
@@ -1637,6 +1642,82 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     for (let y=0;y<N;y++) for (let x=0;x<N;x++){ const dx=H[w(x+1,y)]-H[w(x-1,y)], dy=H[w(x,y+1)]-H[w(x,y-1)], l=Math.hypot(dx,dy,1), o=(x+y*N)*4;
       D[o]=(-dx/l*.5+.5)*255; D[o+1]=(-dy/l*.5+.5)*255; D[o+2]=(1/l*.5+.5)*255; D[o+3]=255; }
     c.putImageData(img,0,0); const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t; }
+  // =================== POND LIFE: fish, water weeds, stones, a sunken log, dragonflies; ripples where snakes swim ===================
+  const fish=[], flies=[], ripples=[]; let weedMesh=null;
+  const FISH_KINDS=[{name:'Koi',c1:'#f08a3c',c2:'#fff6ea',len:.34,xp:16,sp:.55},{name:'Bluegill',c1:'#5f7a5a',c2:'#d9b45a',len:.24,xp:11,sp:.7},{name:'Minnow',c1:'#9aa7a8',c2:'#e9eef0',len:.14,xp:6,sp:.95}];
+  function fishMesh(k){ const g=new THREE.Group(), m1=new THREE.MeshStandardMaterial({color:lin(k.c1),roughness:.35,metalness:.1}), m2=new THREE.MeshStandardMaterial({color:lin(k.c2),roughness:.4});
+    const body=new THREE.Mesh(new THREE.SphereGeometry(.5,14,10),m1); body.scale.set(k.len*.32,k.len*.3,k.len); g.add(body);
+    const belly=new THREE.Mesh(new THREE.SphereGeometry(.5,12,8),m2); belly.scale.set(k.len*.26,k.len*.2,k.len*.82); belly.position.y=-k.len*.06; g.add(belly);
+    if (k.name==='Koi'){ for (let i=0;i<3;i++){ const sp=new THREE.Mesh(new THREE.SphereGeometry(.5,8,6),m2); sp.scale.set(k.len*.2,k.len*.08,k.len*.22); sp.position.set((i-1)*k.len*.05,k.len*.12,(i-1)*k.len*.22); g.add(sp); } }
+    const tg=new THREE.ConeGeometry(k.len*.22,k.len*.34,4); tg.rotateX(-Math.PI/2); tg.scale(1,.18,1).scale(.35,1,1); tg.rotateZ(Math.PI/2);
+    const tail=new THREE.Group(); const tm=new THREE.Mesh(tg,m1); tm.position.z=-k.len*.17; tail.add(tm); tail.position.z=-k.len*.46; g.add(tail); g.userData.tail=tail;
+    const dors=new THREE.Mesh(new THREE.ConeGeometry(k.len*.09,k.len*.16,3),m1); dors.position.set(0,k.len*.15,0); dors.scale.z=2.2; g.add(dors);
+    g.traverse(o=>{ if (o.isMesh) o.castShadow=false; }); return g; }
+  function fishSpot(){ for (let t=0;t<40;t++){ const a=Math.random()*6.283, r=Math.sqrt(Math.random())*(POND.r-1.2), x=POND.x+Math.cos(a)*r, z=POND.z+Math.sin(a)*r;
+      if (waterDepth(x,z)>.35) return [x,z]; } return [POND.x,POND.z]; }
+  function spawnFish(k){ const [x,z]=fishSpot(), g=fishMesh(k); outside.add(g);
+    const f={k,g,x,z,h:Math.random()*6.283,y:WATER_Y-.25,dep:.2+Math.random()*.45,t:0,turn:0,fear:0,wag:Math.random()*6}; fish.push(f); return f; }
+  function buildPondLife(m4,q,e,V){
+    for (let i=0;i<10;i++) spawnFish(FISH_KINDS[i<3?0:i<6?1:2]);
+    // water weeds: tall ribbons that sway, rooted on the bed
+    { const wg=new THREE.PlaneGeometry(.06,1,1,6); wg.translate(0,.5,0); const wm=windy(new THREE.MeshStandardMaterial({color:lin('#3f6b34'),roughness:.8,side:THREE.DoubleSide}),.09);
+      const N=140; weedMesh=new THREE.InstancedMesh(wg,wm,N); let n=0;
+      for (let t=0;t<N*6&&n<N;t++){ const a=Math.random()*6.283, r=Math.sqrt(Math.random())*(POND.r-.6), x=POND.x+Math.cos(a)*r, z=POND.z+Math.sin(a)*r, d=waterDepth(x,z); if (d<.3) continue;
+        const h=d*(.55+Math.random()*.4); e.set((Math.random()-.5)*.25,Math.random()*6,(Math.random()-.5)*.25); q.setFromEuler(e);
+        weedMesh.setMatrixAt(n++,m4.compose(V(x,baseH(x,z),z),q,V(1+Math.random(),h,1))); }
+      weedMesh.count=n; outside.add(weedMesh); }
+    // stones on the bed, and a sunken log
+    { const sm2=new THREE.MeshStandardMaterial({color:lin('#6f7466'),roughness:.8,map:stoneTexture()}), sg=new THREE.IcosahedronGeometry(1,1); const N=26, im=new THREE.InstancedMesh(sg,sm2,N);
+      for (let i=0;i<N;i++){ const a=Math.random()*6.283, r=Math.sqrt(Math.random())*(POND.r-.5), x=POND.x+Math.cos(a)*r, z=POND.z+Math.sin(a)*r, s=.12+Math.random()*.25;
+        e.set(Math.random()*3,Math.random()*3,0); q.setFromEuler(e); im.setMatrixAt(i,m4.compose(V(x,baseH(x,z)+s*.2,z),q,V(s*1.3,s*.6,s))); } outside.add(im);
+      const lg=new THREE.CylinderGeometry(.16,.2,3.2,10); lg.rotateZ(Math.PI/2); const lm=new THREE.MeshStandardMaterial({color:lin('#2f2a20'),roughness:.95});
+      const log=new THREE.Mesh(lg,lm), lx=POND.x-2.2, lz=POND.z+1.6; log.position.set(lx,baseH(lx,lz)+.18,lz); log.rotation.set(.12,.7,.05); outside.add(log); }
+    // dragonflies over the water
+    { const bm=new THREE.MeshStandardMaterial({color:lin('#2f8fb0'),roughness:.3,metalness:.4}), wm=new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false});
+      for (let i=0;i<4;i++){ const g=new THREE.Group(), b=new THREE.Mesh(new THREE.CylinderGeometry(.008,.005,.13,5),bm); b.rotation.x=Math.PI/2; g.add(b);
+        const wings=[]; for (const sx of [-1,1]) for (const oz of [.015,-.012]){ const w=new THREE.Mesh(new THREE.PlaneGeometry(.11,.025),wm); w.rotation.x=-Math.PI/2; w.position.set(sx*.055,.005,oz); g.add(w); wings.push(w); }
+        outside.add(g); flies.push({g,wings,t:Math.random()*10,x:POND.x,z:POND.z,tx:POND.x,tz:POND.z,y:.35,hold:0}); } }
+    // ripple rings, recycled
+    { const rg=new THREE.RingGeometry(.86,1,40); rg.rotateX(-Math.PI/2);
+      for (let i=0;i<18;i++){ const m=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({color:0xe8f4f6,transparent:true,opacity:0,depthWrite:false})); m.visible=false; m.renderOrder=3; outside.add(m); ripples.push({m,t:9}); } }
+  }
+  function ripple(x,z,size){ const r=ripples.reduce((a,b)=>a.t>b.t?a:b); r.t=0; r.size=size; r.m.position.set(x,WATER_Y+.006,z); r.m.visible=true; }
+  function pondStep(dt){
+    if (!fish.length) return; const now=performance.now()/1000;
+    // ripples where snakes swim
+    const swimmers=[{P:play,sn:snake,me:true},...(mate?[{P:mate.P,sn:mate.sn}]:[]),...babies.map(b=>({P:b.P,sn:b.sn})),...foes.map(f=>({P:f.P,sn:f.sn})),...(rival?[{P:rival.P,sn:rival.sn}]:[])];
+    for (const w of swimmers){ if (!w.P) continue; const h=w.P.trail[w.P.trail.length-1], s=w.sn.group.scale.x, x=h.x*s, z=h.z*s;
+      const wet=inPond(x,z)&&waterDepth(x,z)>.08; w.P.rT=(w.P.rT||0)-dt;
+      if (wet && w.P.rT<=0){ const moved=w.P.lastRX==null?1:Math.hypot(x-w.P.lastRX,z-w.P.lastRZ); if (moved>.05){ ripple(x,z,w.sn.rMe*s*9); w.P.rT=.2; } w.P.lastRX=x; w.P.lastRZ=z; }
+      if (w.me){ if (wet && !G.wasWet){ sfx('splash'); ripple(x,z,1.2); ripple(x,z,.7); } G.wasWet=wet; } }
+    for (const r of ripples){ if (r.t>=1.4){ r.m.visible=false; continue; } r.t+=dt; const k=r.t/1.4, sc=.15+r.size*k; r.m.scale.set(sc,1,sc); r.m.material.opacity=.55*(1-k)*(1-k); }
+    // fish: wander, school a little, flee from snake heads, tails wag faster when they hurry
+    for (const f of fish){
+      const dH=G.head?Math.hypot(f.x-G.head.x,f.z-G.head.z):99; f.fear=Math.max(0,f.fear-dt);
+      if (dH<1.8 && waterDepth(G.head.x,G.head.z)>.05) f.fear=1.2;
+      f.t-=dt; if (f.t<=0){ f.turn=(Math.random()-.5)*1.6; f.t=.8+Math.random()*2; }
+      let want=f.h+f.turn*dt*2;
+      if (f.fear>0) want=Math.atan2(f.x-G.head.x,f.z-G.head.z);                                    // away from the snake
+      const nx=f.x+Math.sin(f.h)*.6, nz=f.z+Math.cos(f.h)*.6; if (waterDepth(nx,nz)<.3) want=Math.atan2(POND.x-f.x,POND.z-f.z);   // keep to deep water
+      f.h+=Math.max(-3*dt,Math.min(3*dt,wrapA(want-f.h)));
+      const sp=f.k.sp*(f.fear>0?2.6:.5+.3*Math.sin(now*.7+f.wag)); f.x+=Math.sin(f.h)*sp*dt; f.z+=Math.cos(f.h)*sp*dt;
+      const bed=baseH(f.x,f.z)+.1, ty=Math.max(bed,WATER_Y-f.dep); f.y+=(ty-f.y)*Math.min(1,dt*2);
+      f.g.position.set(f.x,f.y,f.z); f.g.rotation.set(0,f.h,0); f.wag+=dt*(f.fear>0?22:8); f.g.userData.tail.rotation.y=Math.sin(f.wag)*.5;
+      // your strike from the water catches it
+      if (G.lunge && !G.hit && G.head && dH<f.k.len*.6+headR()*1.6+.1 && inPond(G.head.x,G.head.z)){ G.hit=true; catchFish(f); } }
+    // dragonflies: dart, hover, dart
+    for (const d of flies){ d.t+=dt; d.hold-=dt;
+      if (d.hold<=0){ const a=Math.random()*6.283, r=Math.random()*(POND.r-.5); d.tx=POND.x+Math.cos(a)*r; d.tz=POND.z+Math.sin(a)*r; d.ty=.18+Math.random()*.6; d.hold=1+Math.random()*2.5; }
+      d.x+=(d.tx-d.x)*Math.min(1,dt*3); d.z+=(d.tz-d.z)*Math.min(1,dt*3); d.y+=((d.ty||.3)-d.y)*Math.min(1,dt*3);
+      d.g.position.set(d.x,WATER_Y+d.y+Math.sin(d.t*9)*.01,d.z); d.g.rotation.y=Math.atan2(d.tx-d.x,d.tz-d.z);
+      d.wings.forEach((w,i)=>{ w.rotation.z=Math.sin(d.t*60+i)*.5; }); }
+  }
+  function catchFish(f){ const i=fish.indexOf(f); if (i<0) return; fish.splice(i,1); outside.remove(f.g);
+    f.g.traverse(o=>{ if (o.geometry) o.geometry.dispose(); }); sfx('catch'); ripple(f.x,f.z,1);
+    const xp=f.k.xp; addFood(Math.max(1,Math.round(xp*.5*(1+.25*upg('larder'))))); G.xp+=xp; hud();
+    floatText({x:f.x,z:f.z,g:{position:{y:WATER_Y+.3}},cfg:{r:.1}},f.k.name+' +'+xp+' XP','#9fe8ff');
+    while (G.xp>=xpNeed(G.level)){ G.xp-=xpNeed(G.level); levelUp(); } hud(); saveGame();
+    setTimeout(()=>{ if (mode==='play' && fish.length<10) spawnFish(f.k); },9000); }
   function buildSky(){
     const mat=new THREE.ShaderMaterial({ depthWrite:false, side:THREE.BackSide, fog:false,
       uniforms:{sunDir:{value:SUN_SKY}, zen:{value:SKY.zen}, hor:{value:SKY.hor}, haze:{value:SKY.haze}},
@@ -1746,12 +1827,12 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     // water: deep in the middle, clearer and greener in the shallows, small wind ripples that catch the sky and the sun
     const wg=new THREE.CircleGeometry(POND.r,72,0,Math.PI*2); { const p=wg.attributes.position, cs=[];
       for (let i=0;i<p.count;i++){ const r=Math.hypot(p.getX(i),p.getY(i))/POND.r, k=sm(clN((r-.35)/.65,0,1));
-        cs.push(.3+.5*k, .42+.5*k, .48+.32*k); }                                   // dark teal depths → lighter, greener shallows
+        cs.push(.3+.55*k, .42+.55*k, .46+.45*k); }                                 // deep and dark in the middle, light at the edges                                   // dark teal depths → lighter, greener shallows
       wg.setAttribute('color',new THREE.Float32BufferAttribute(cs,3)); }
     waterN=rippleNormals(); waterN.repeat.set(3.2,3.2);
     const water=new THREE.Mesh(wg,new THREE.MeshPhysicalMaterial({color:lin('#2f5a60'),vertexColors:true,roughness:.07,metalness:0,clearcoat:.6,clearcoatRoughness:.05,
-      normalMap:waterN,normalScale:new THREE.Vector2(.2,.2),envMapIntensity:.62,transparent:true,opacity:.94}));
-    water.rotation.x=-Math.PI/2; water.position.set(POND.x,-.1,POND.z); water.receiveShadow=true; outside.add(water);
+      normalMap:waterN,normalScale:new THREE.Vector2(.2,.2),envMapIntensity:.62,transparent:true,opacity:.72,depthWrite:false}));
+    water.rotation.x=-Math.PI/2; water.position.set(POND.x,WATER_Y,POND.z); water.receiveShadow=true; water.renderOrder=2; outside.add(water);
     { // a soft wet edge, so the water meets the bank instead of ending in a hard line
       const cv=document.createElement('canvas'); cv.width=256; cv.height=8; const x=cv.getContext('2d'), gr=x.createLinearGradient(0,0,256,0);
       gr.addColorStop(0,'rgba(70,92,80,0)'); gr.addColorStop(.55,'rgba(88,104,82,.35)'); gr.addColorStop(.78,'rgba(196,206,190,.5)'); gr.addColorStop(.86,'rgba(70,60,44,.55)'); gr.addColorStop(1,'rgba(70,60,44,0)');
@@ -1766,9 +1847,10 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       e.set((Math.random()-.5)*.3,0,(Math.random()-.5)*.3); q.setFromEuler(e); reeds.setMatrixAt(i,m4.compose(V(x,Math.max(-.1,baseH(x,z)),z),q,V(1,.6+Math.random()*.9,1))); }
     outside.add(reeds);
     const padM=new THREE.MeshStandardMaterial({color:lin('#3f6a2a'),roughness:.7,side:THREE.DoubleSide});
-    for (let i=0;i<16;i++){ const a=Math.random()*Math.PI*2, r=Math.random()*(POND.r-1), s=.18+Math.random()*.15;
+    for (let i=0;i<30;i++){ const a=Math.random()*Math.PI*2, r=1+Math.random()*(POND.r-2), s=.18+Math.random()*.17;
       const pad=new THREE.Mesh(new THREE.CircleGeometry(s,16,.3,Math.PI*2-.3),padM); pad.rotation.set(-Math.PI/2,0,Math.random()*6);
       pad.position.set(POND.x+Math.cos(a)*r,-.095,POND.z+Math.sin(a)*r); outside.add(pad); }
+    buildPondLife(m4,q,e,V);
     // ---- the fence: weathered split-rail posts all the way round the edge of the world ----
     { const FR=WORLD_R+.9, N=Math.round(2*Math.PI*FR/2.5);
       const wood=plankTexture();
@@ -1850,6 +1932,8 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       camBlockers.push(o); });
   }
   const groundAt=(x,z)=>baseH(x,z)+groundH(x,z);
+  const inPond=(x,z)=>Math.hypot(x-POND.x,z-POND.z)<POND.r+.4;
+  const waterDepth=(x,z)=>inPond(x,z)?Math.max(0,WATER_Y-baseH(x,z)):0;
 
   // clan dens: the boulder ring acts as one smooth wall with a single way in, so nothing can wedge between two rocks
   const clanWall=(x,z)=>{ for (const c of CLANS){ if (c.wallOut==null) continue; const dx=x-c.x, dz=z-c.z, r=Math.hypot(dx,dz);
@@ -1898,8 +1982,9 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   function moveHead(P,thrust,speed,dt,scale,weave){
     const tr=P.trail, head=tr[tr.length-1];
     if (thrust<=0) return;
-    const step=speed*thrust*dt; P.dist+=step;
-    const wig=weave?Math.sin(P.dist*2.6)*.5:0;
+    const wet=inPond(head.x*scale,head.z*scale) && waterDepth(head.x*scale,head.z*scale)>.08;
+    const step=speed*thrust*dt*(wet?.75:1); P.dist+=step;
+    const wig=weave?(wet?Math.sin(P.dist*1.9)*.72:Math.sin(P.dist*2.6)*.5):0;          // swimming: wider, slower S-curves
     head.x+=Math.sin(P.heading+wig)*step; head.z+=Math.cos(P.heading+wig)*step;
     const hx=head.x*scale, hz=head.z*scale;
     for (const s of solids){ const dx=hx-s.x, dz=hz-s.z; if (Math.abs(dx)>s.r+.5||Math.abs(dz)>s.r+.5) continue;
@@ -1916,8 +2001,10 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   // trim the tail to length and build the body path with heights
   function slitherPath(sn,P,dt){
     const tr=P.trail, rM=sn.rMe, scale=sn.group.scale.x;
-    let acc=0, cut=0, gPrev=groundAt(tr[tr.length-1].x*scale,tr[tr.length-1].z*scale)/scale;
-    for (let i=tr.length-1;i>0;i--){ const g=groundAt(tr[i-1].x*scale,tr[i-1].z*scale)/scale;
+    // in the pond the body floats: mostly under, the top of the back at the surface; the head is held up out of the water to breathe
+    const surf=(x,z)=>{ const g=groundAt(x,z); return inPond(x,z)?Math.max(g,WATER_Y-rM*scale*1.05):g; };
+    let acc=0, cut=0, gPrev=surf(tr[tr.length-1].x*scale,tr[tr.length-1].z*scale)/scale;
+    for (let i=tr.length-1;i>0;i--){ const g=surf(tr[i-1].x*scale,tr[i-1].z*scale)/scale;
       const seg=Math.hypot(tr[i].x-tr[i-1].x,tr[i].z-tr[i-1].z,g-gPrev); gPrev=g;   // up-and-over counts: a climbing body isn't stretched
       if (acc+seg>=P.L){ const f=(P.L-acc)/seg; tr[i-1].lerpVectors(tr[i],tr[i-1],f); cut=i-1; break; } acc+=seg; }
     if (cut>0){ tr.splice(0,cut); P.origY.splice(0,cut); }
@@ -1930,9 +2017,11 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const Ltot=cum[n-1]||1, pts=[];
     for (let i=0;i<n;i++){ const sTail=cum[i], dHead=Ltot-sTail;
       const tf=Math.pow(Math.min(1,sTail/(rM*(sn.rattle?6:14))),.8);
-      let y=.9*rM*(sn.rattle?Math.max(.4,tf):tf)+1.6*rM*sm(Math.max(0,1-dHead/(6*rM)));
-      if (sn.rattle) y+=1.4*rM*sm(Math.max(0,1-sTail/(.08*Ltot)));
-      y+=groundAt(src[i].x*scale,src[i].z*scale)/scale;              // follow the land and climb what's on it
+      const wx=src[i].x*scale, wz=src[i].z*scale, swim=inPond(wx,wz)&&groundAt(wx,wz)<WATER_Y-rM*scale*1.05;
+      let y=swim?.9*rM+(1.35*rM)*sm(Math.max(0,1-dHead/(5*rM)))                       // swimming: flat on the water, head and neck lifted clear
+               :.9*rM*(sn.rattle?Math.max(.4,tf):tf)+1.6*rM*sm(Math.max(0,1-dHead/(6*rM)));
+      if (sn.rattle && !swim) y+=1.4*rM*sm(Math.max(0,1-sTail/(.08*Ltot)));
+      y+=surf(wx,wz)/scale;                                          // follow the land (or float on the water) and climb what's on it
       const y0=P.origY[Math.min(i,P.origY.length-1)];
       pts.push(new THREE.Vector3(src[i].x, P.blend<1&&y0!==undefined?y0+(y-y0)*sm(P.blend):y, src[i].z)); }
     if (P.wob) for (let i=n-1;i>=0;i--){ const dH=Ltot-cum[i]; if (dH>3*rM) break; const w=1-dH/(3*rM); pts[i].x+=P.wob.x*w; pts[i].z+=P.wob.z*w; pts[i].y+=P.wob.y*w; }
@@ -3490,7 +3579,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       if (mode==='play'){ see0.set(G.head.x,G.head.y+.1*k,G.head.z,Math.max(.7,snake.rMe*k*5)); } else see0.w=0;
       const tg=G.lock||enemies[0]; if (mode==='play' && tg){ see1.set(tg.x,baseH(tg.x,tg.z)+.15,tg.z,1.0); } else see1.w=0; }
     const headR=snake.rMe*snake.group.scale.x;
-    killStep(dt); lockStep(dt); fxStep(dt);
+    killStep(dt); lockStep(dt); fxStep(dt); pondStep(dt);
     for (const p of [...prey]){
       preyStep(p,dt);
       if (G.lunge && !G.hit && prey.includes(p)){                      // the strike connects if the head reaches it
