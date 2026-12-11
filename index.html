@@ -2214,6 +2214,8 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
         if (G.strikeT<dt*1.5 && G.lock){ const dd=Math.hypot(G.lock.x-G.head.x,G.lock.z-G.head.z); G.tooFar=G.lock.isRival&&dd>STRIKE_REACH; } }
       else if (G.strikeT<.32) mouthGoal=.95; else { if (!G.kill) mouthGoal=0; G.strikeT=-1;
         if (!G.hit && G.head) floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+.15}},cfg:{r:.1}},G.tooFar?'too far':'miss','#c9d1cc'); G.tooFar=false; } }
+    if (G.homeT>0){ G.homeT-=dt; if (G.homeT<=0){ moveSnakeTo({P,sn:snake},1.4,.3,Math.PI/2); G.head.set(1.4,G.head.y,.3);
+        [...(mate?[mate]:[]),...babies].forEach((o,i)=>moveSnakeTo(o,-.6-i*.5,.8+i*.4,Math.PI/2)); setTimeout(()=>setFade(false),120); } }
     if (G.combo>0){ G.combo-=dt; if (G.combo<=0 || !coilable(G.comboE)) comboClose(); }
     if (G.coilCd>0) G.coilCd-=dt;
     if (G.coil) coilStep(P,dt,scale);                                  // wrapped round a snake: the coil moves the head, not the stick
@@ -2224,6 +2226,10 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     if (locked && G.lock && !G.lunge){ const t=P.trail[P.trail.length-1]; if (Math.hypot(G.lock.x-t.x*scale,G.lock.z-t.z*scale)<1.2) weave=false; }   // straighten up when close
     G.speedFrac=thrust*(speed/SPEED);
     moveHead(P,G.coil?0:thrust,speed,dt,scale,weave&&!G.coil);
+    { const h=P.trail[P.trail.length-1];
+      if (!isFinite(h.x)||!isFinite(h.z)||!isFinite(P.heading)){ const g=G.goodPos||{x:1.4/scale,z:0,h:0};
+        P.trail.forEach(v=>{ v.x=g.x; v.z=g.z; }); P.heading=g.h; if (!isFinite(camNow.pos.x)) { camNow.pos.set(g.x*scale,2,g.z*scale-3); camNow.look.set(g.x*scale,0,g.z*scale); } }
+      else { G.goodT=(G.goodT||0)+dt; if (G.goodT>1){ G.goodT=0; G.goodPos={x:h.x,z:h.z,h:P.heading}; } } }
     const {pts,n,cum,Ltot}=slitherPath(snake,P,dt);
     // camera
     const hw=snake.group.localToWorld(pts[n-1].clone()), k=Math.max(.28,snake.size/1.03);
@@ -2810,7 +2816,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     moveHead(P,Math.abs(diff)>1.6?.4:1,base*(close?2.8:1.4),dt,s,!close); slitherPath(F.sn,P,dt);
     if (d<hr*2.2+p.cfg.r+.08){                                                              // caught it
       removePrey(p); F.hunt=null; setTimeout(()=>mode==='play'&&spawnPrey(),3000); sfx('catch');
-      const xp=Math.max(1,Math.round(p.cfg.xp*.5)); D.xp+=xp; floatText({x,z,g:{position:{y:h.y*s+hr*2}},cfg:{r:hr}},F.name+' +'+xp,'#9fd8ff');
+      const xp=Math.max(1,Math.round(p.cfg.xp*.5)); D.xp+=xp; floatText({x,z,g:{position:{y:h.y*s+hr*2}},cfg:{r:hr}},D.lvl>=G.level?F.name+' (at your level)':F.name+' +'+xp,'#9fd8ff');
       let up=false; while (D.lvl<G.level && D.xp>=famNeed(D.lvl)){ D.xp-=famNeed(D.lvl); D.lvl++; up=true; }   // never above you
       if (D.lvl>=G.level) D.xp=Math.min(D.xp,famNeed(D.lvl)-1);
       if (up){ floatText({x,z,g:{position:{y:h.y*s+hr*4}},cfg:{r:hr}},F.name+' Lv '+D.lvl+'!','#ffd166'); sfx('level'); toast(F.name+' grew to level '+D.lvl+'!',1800);
@@ -2889,8 +2895,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     if (R.bar){ R.bar.remove(); R.bar=null; } hpUI();
     toast(R.name+' gives up and slithers away. '+bride.name+' is yours: get close and tap Mate. Tap ♥ Edit mate to change how '+mateShe()+' looks.',4600); $('mateB').style.display='block'; }
   function loseFight(){ const R=rival;
-    toast('You lost the fight. '+R.name+' chases you off. Rest, then go back for '+bride.name+'.',4000);
-    PHP.hp=PHP.max; R.hp=R.maxHp; R.state='roam'; R.phase=null; R.poison=null; G.quest='find'; setLock(null);
+    defeated(R.name); R.hp=R.maxHp; R.state='roam'; R.phase=null; R.poison=null; G.quest='find'; setLock(null);
     if (R.bar){ R.bar.remove(); R.bar=null; } hpUI();
     R.P.heading=Math.atan2(R.x-G.head.x,R.z-G.head.z); R.flee=3; }
   function wildStep(dt){
@@ -3318,10 +3323,16 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       const sc=toScreen(f.x,f.g.position.y+hr*2,f.z);
       if (!sc) f.bar.style.display='none'; else { f.bar.style.display='block'; f.bar.style.transform=`translate(${sc[0]}px,${sc[1]}px) translate(-50%,-50%)`; f.bar.firstChild.style.width=Math.max(0,f.hp/f.maxHp*100)+'%'; } }
   }
+  // losing a fight costs something: you crawl home hurt, and drop some stash and some progress (never a level)
+  function defeated(who){ const xpLost=Math.floor(G.xp*.3), stashLost=Math.floor((G.food||0)*.2);
+    G.xp-=xpLost; G.food=Math.max(0,(G.food||0)-stashLost); hud(); if (typeof hudStash==='function') hudStash();
+    PHP.hp=Math.max(1,Math.round(maxHP()*.35)); G.goDen=null; G.goMate=false; G.coil=null; comboClose();
+    setFade(true); G.homeT=.5;                                                                  // fade out, then wake up at home (see playStep)
+    toast(who+' beat you. You crawl home to recover'+(xpLost||stashLost?' (lost '+[xpLost?xpLost+' XP':'',stashLost?stashLost+' stash':''].filter(Boolean).join(', ')+')':'')+'. Rest in the den, grow stronger, then go back.',5200);
+    saveGame(); }
   function loseWar(){ endArena();
     const raid=G.raid&&warDen===G.raid.den;
-    toast(raid?'The raiders drove you off! Rest a moment and hurry back.':'The '+warDen.name+' clan drove you off. Grow stronger, upgrade your den, and come back.',4200);
-    PHP.hp=maxHP();
+    defeated(raid?'The raiders':'The '+warDen.name+' clan');
     for (const f of [...foes]){ if (f.state==='flee') continue; if (raid){ f.state='guard'; f.hp=f.maxHp; } else dropFoe(f); }
     if (!raid) warDen=null; setLock(null); G.truce=8; hpUI(); }
   function winWar(){

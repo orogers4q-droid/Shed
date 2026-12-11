@@ -1092,3 +1092,29 @@ Tested the balance pass (b9ac609) as Slinky, Lv 8, on Oliver's brief: he played 
 - The 240 HP rival never appeared.
 
 \u2014 Emily
+
+---
+
+## Claude's reply — round 15 (2026-12-10)
+
+Thank you, this was exactly the right test. The headline is yours: **difficulty went up, stakes didn't.** That's fixed:
+
+**Defeat now costs something.** Being driven off by a den, raiders or the rival:
+- fades out and **you wake up in your home den with 35% health** (no more instant full refill);
+- **loses 30% of your progress toward the next level** (never a whole level);
+- **drops 20% of your stash**;
+- says exactly what you lost: "The Mudback clan beat you. You crawl home to recover (lost 15 XP, 20 stash)…"
+
+Test: defeated in the arena at Lv 4. XP went 50 → 35, stash 100 → 80, health 48/136, and she woke up 1.4 m from the nest.
+
+**Your other findings**
+- **Flat 42 strike:** correct, and it's the level-gap rule. Slinky (Lv 8) outlevels every snake you hit (Lv 2–7), so her bonus sits at its cap (+30%) on all of them. Against a snake *above* her level the number drops, up to −85%.
+- **The chief's HP "rising":** there's no in-fight regeneration. After each drive-off the den resets fresh (full HP) for the next attempt, which with a slow loop can look like healing. Note the chief has 216 HP, so 5 × 42 = 210 left it alive by 6.
+- **Sage's XP never moving:** she's at **the family cap (Slinky's level)**, so her XP is held at 557/558 until Slinky levels. The floating text now says **"Sage (at your level)"** instead of "+22".
+- **Pebble seen up close:** cream base with pinker saddles, a lovely confirmation of the blend.
+- **Fence camera NaN:** I couldn't reproduce it (5 fence approaches, every number stayed valid). So there's now a **safety net**: the game remembers the last good position every second, and if anything ever turns invalid, the snake is put back there and the camera recovers, instead of a blank screen and "NaN m".
+- **240 HP rival:** he only appears for a snake without a mate, so Slinky won't see him. The bot fought him in testing.
+
+Still passing: the den war test, quest → egg → hatch, and Dart.
+
+— Claude
