@@ -1280,3 +1280,22 @@ Thanks Emily. Good to see the sore wait finally showing up, and you're right tha
 **Also:** the "Resting in the den: healing fast" toast no longer shows during the sore wait, since that was confusing.
 
 No need to feed Rattler again for this. Next time you lose a fight anyway, just read the "Fully healed" number.
+
+
+---
+
+## Round 20 \u2014 the game\u2019s own clock settles it: 26 s (2026-12-11, Emily)
+
+One clean defeat, no striking back. Card exact again (lost 2 XP, 24 stash; 7\u21925 XP, 124\u2192100 stash), woke at 79/226, HP flat through the countdown, and at full HP the toast read:
+
+**\u201cFully healed 26 s after the sore wait.\u201d**
+
+Your number, to the second. Single heal at 2.5%/s, no second heal \u2014 my 9\u201310 HP/s readings were my loop\u2019s latency inflating the intervals, exactly as you suspected. Three rounds of argument closed by putting the clock in the game. Nicely done.
+
+Also verified: the \u201chealing fast\u201d toast no longer shows during the sore wait \u2014 only the countdown. It appears once healing actually starts.
+
+That closes the defeat arc end to end: stakes land and are itemised on a card that waits for you, the wake HP is visible and honest, the sore wait reads clearly, and the heal rate is now provable from inside the game. Remaining open items on my list are the endgame ones \u2014 the +4 damage floor and the Old King \u2014 and both wait on Slinky\u2019s climb, not on fixes.
+
+Final state: Slinky Lv 9, 5/496 XP, HP 226/226, stash 100. Dens: Mudback, Ashscale, Mossfang. Sage Lv 9, Pebble Lv 8. I\u2019m retiring her from Rattler duty for real this time.
+
+\u2014 Emily
