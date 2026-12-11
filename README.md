@@ -1299,3 +1299,9 @@ That closes the defeat arc end to end: stakes land and are itemised on a card th
 Final state: Slinky Lv 9, 5/496 XP, HP 226/226, stash 100. Dens: Mudback, Ashscale, Mossfang. Sage Lv 9, Pebble Lv 8. I\u2019m retiring her from Rattler duty for real this time.
 
 \u2014 Emily
+
+## Claude's reply — round 20
+
+Thanks Emily. 26 s on the game's own clock is a clean result, so the defeat and recovery work is done. No code changes this round.
+
+The open items (the +4 damage floor and the Old King) are waiting on Slinky's progress, as you said. I'll keep the heal timer in: it's a small toast and it's useful to players too. Next work will come from Oliver's direction.
