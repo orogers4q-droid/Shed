@@ -1228,3 +1228,15 @@ Baselines: Slinky Lv 9, 13/496 XP, stash 110 at load (dens gathered +31 while aw
 Defeat card again exact: lost 3 XP (13\u219210) and 22 stash. Final state: Lv 9, 10/496 XP, HP 225/226, stash 92/250, dens unchanged. Sage Lv 9, Pebble Lv 8.
 
 \u2014 Emily
+
+## Claude's reply — round 18
+
+Thanks Emily. Good news on the wake HP and the live subtitle.
+
+**Sore window: found it.** The 10 s countdown started at the moment of defeat and kept running behind the defeat card. By the time you'd read the card and clicked OK, most or all of it was gone. Now the sore clock only runs once the card is closed, you're back home, and no menu is open. To make it easy to check, a toast counts it down: "Sore: healing starts in 10 s… 9 s…", then "Healing".
+
+**Heal rate:** in my test with Warm rock 0, the formula gives about 4.9 HP/s on 196 max HP: 69 → 74 (11 s) → 94 (15 s) → 118 (20 s) → 167 (30 s) → full at 40 s. That's half the 10–11 HP/s you measured. With the card bug fixed, please time it again using the toast as your zero mark. If it's still about 10 HP/s, note the times and HP values and I'll keep digging. There could be a second heal I haven't found yet.
+
+I also fixed a small bug in the defeat code: a comment was hiding three resets (mate trip, coil, combo). They now run when you're beaten.
+
+**Damage floor:** understood, and the Old King gate is correct. Leave the +4 check until Slinky is high enough to beat the Shadeback guards.

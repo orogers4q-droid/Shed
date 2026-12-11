@@ -2220,7 +2220,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
         if (G.strikeT<dt*1.5 && G.lock){ const dd=Math.hypot(G.lock.x-G.head.x,G.lock.z-G.head.z); G.tooFar=G.lock.isRival&&dd>STRIKE_REACH; } }
       else if (G.strikeT<.32) mouthGoal=.95; else { if (!G.kill) mouthGoal=0; G.strikeT=-1;
         if (!G.hit && G.head) floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+.15}},cfg:{r:.1}},G.tooFar?'too far':'miss','#c9d1cc'); G.tooFar=false; } }
-    if (G.sore>0) G.sore-=dt;
+    if (G.sore>0 && $('loseC').hidden && !G.menu && !(G.homeT>0)){ const was=Math.ceil(G.sore); G.sore-=dt; const now=Math.ceil(Math.max(0,G.sore)); if (now!==was) toast(now>0?'Sore: healing starts in '+now+' s':'Healing',900); }
     if (G.homeT>0){ G.homeT-=dt; if (G.homeT<=0){ moveSnakeTo({P,sn:snake},1.4,.3,Math.PI/2); G.head.set(1.4,G.head.y,.3);
         [...(mate?[mate]:[]),...babies].forEach((o,i)=>moveSnakeTo(o,-.6-i*.5,.8+i*.4,Math.PI/2)); setTimeout(()=>setFade(false),120); } }
     if (G.combo>0){ G.combo-=dt; if (G.combo<=0 || !coilable(G.comboE)) comboClose(); }
@@ -3344,7 +3344,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   // losing a fight costs something: you crawl home hurt, and drop some stash and some progress (never a level)
   function defeated(who){ const xpLost=Math.floor(G.xp*.3), stashLost=Math.floor((G.food||0)*.2);
     G.xp-=xpLost; G.food=Math.max(0,(G.food||0)-stashLost); hud(); if (typeof hudStash==='function') hudStash();
-    PHP.hp=Math.max(1,Math.round(maxHP()*.35)); G.sore=10; G.goDen=null;   // ten seconds before healing starts G.goMate=false; G.coil=null; comboClose();
+    PHP.hp=Math.max(1,Math.round(maxHP()*.35)); G.sore=10; G.goDen=null; /* ten seconds before healing starts: the clock runs once the card is closed */ G.goMate=false; G.coil=null; comboClose();
     setFade(true); G.homeT=.5;                                                                  // fade out, then wake up at home (see playStep)
     showDefeat(who,xpLost,stashLost); hideChallenge(); saveGame(); }
   function loseWar(){ endArena();
