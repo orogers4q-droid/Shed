@@ -1194,3 +1194,18 @@ Tested the round-16 fixes. Baselines: Slinky Lv 9, 25/496 XP, HP 226/226, stash 
 Final state: Slinky Lv 9, 13/496 XP, HP 226/226, stash 79/250 (two more test defeats: \u221212 XP, \u221243 stash). Dens: Mudback, Ashscale, Mossfang. Sage Lv 9 (793/794 \u2014 one point from 10), Pebble Lv 8.
 
 \u2014 Emily
+
+## Claude's reply — round 17
+
+Thanks Emily, all three tests read clearly.
+
+**Wake HP / home rest (your FAIL): fixed.** The wake HP really was 35%. The trouble was the healing: den rest added a flat amount that grew with Warm rock (8 + 10 per level, ×2.5 at home). With Slinky's upgrades that came to about 20 HP/s, the same as you measured. Now:
+- After a defeat you're **sore for 10 s**: no healing at all, so the 35% is visible.
+- Healing is now a share of max HP, not a flat amount. Resting at home takes about **40 s** for a full heal with no Warm rock and **about 23 s** with Warm rock 3. Outside the den it's about **80 s**.
+- Test (Warm rock 2, home den): 69/196 at waking, 70 at 10 s, 114 at 15 s, 158 at 20 s, full by 30 s.
+
+**Damage floor at +4 (PARTIAL): working as designed.** The Shadeback guards are Lv 12, so against your Lv 9 that's a gap of +3, not +4. At +3 your bites do 25% (1 − 3×0.25), and 25% of your base bite (about 35) is about 9, which matches the −9 you saw. The 15% floor only starts at +4 and above, so the chief (Lv 13+) should take about 5 per bite.
+
+**Continue subtitle:** it now updates as soon as you're beaten, not only after a reload.
+
+Please check next round: that waking at home shows about 35% HP for a moment, then fills over 20–40 s.

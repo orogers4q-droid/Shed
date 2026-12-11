@@ -2220,6 +2220,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
         if (G.strikeT<dt*1.5 && G.lock){ const dd=Math.hypot(G.lock.x-G.head.x,G.lock.z-G.head.z); G.tooFar=G.lock.isRival&&dd>STRIKE_REACH; } }
       else if (G.strikeT<.32) mouthGoal=.95; else { if (!G.kill) mouthGoal=0; G.strikeT=-1;
         if (!G.hit && G.head) floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+.15}},cfg:{r:.1}},G.tooFar?'too far':'miss','#c9d1cc'); G.tooFar=false; } }
+    if (G.sore>0) G.sore-=dt;
     if (G.homeT>0){ G.homeT-=dt; if (G.homeT<=0){ moveSnakeTo({P,sn:snake},1.4,.3,Math.PI/2); G.head.set(1.4,G.head.y,.3);
         [...(mate?[mate]:[]),...babies].forEach((o,i)=>moveSnakeTo(o,-.6-i*.5,.8+i*.4,Math.PI/2)); setTimeout(()=>setFade(false),120); } }
     if (G.combo>0){ G.combo-=dt; if (G.combo<=0 || !coilable(G.comboE)) comboClose(); }
@@ -3046,7 +3047,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   // ---------- each frame ----------
   function familyStep(dt){
     if (G.menu){                                                      // a menu is open: the yard waits for you, but resting at home still heals
-      if (G.head && Math.hypot(G.head.x,G.head.z)<DEN_R-.8 && PHP.hp<PHP.max){ PHP.hp=Math.min(PHP.max,PHP.hp+dt*(8+10*upg('warm'))*2.5);
+      if (G.head && Math.hypot(G.head.x,G.head.z)<DEN_R-.8 && PHP.hp<PHP.max && !(G.sore>0)){ PHP.hp=Math.min(PHP.max,PHP.hp+dt*PHP.max*(.025+.01*upg('warm')));
         const pc=Math.round(PHP.hp/PHP.max*100); if (pc!==G.hpPc){ G.hpPc=pc; hpUI(); denHpLine(); } }
       return; }
     warStep(dt);
@@ -3067,7 +3068,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     PHP.max=maxHP();
     if (!(rival&&rival.state==='fight') && !war.length && !G.arena && PHP.hp<PHP.max){
       const inDen=Math.hypot(G.head.x,G.head.z)<DEN_R-.8;                                     // resting at home heals much faster
-      PHP.hp=Math.min(PHP.max,PHP.hp+dt*(8+10*upg('warm'))*(inDen?2.5:1));
+      if (!(G.sore>0)) PHP.hp=Math.min(PHP.max,PHP.hp+dt*PHP.max*(inDen?.025+.01*upg('warm'):.012));   // a share of your max: ~80 s outside, 22–40 s resting at home
       if (inDen && !G.restMsg && PHP.hp<PHP.max*.9){ G.restMsg=true; toast('Resting in the den: healing fast',1800); } if (!inDen) G.restMsg=false;
       const pc=Math.round(PHP.hp/PHP.max*100); if (pc!==G.hpPc){ G.hpPc=pc; hpUI(); } }
     // where to go
@@ -3244,7 +3245,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     $('chalP').innerHTML='Lv '+c.lvl+' · '+n+' snake'+(n>1?'s':'')+', one at a time in the ring, chief last.'+(gap>=2?'<br><span class="warn">They are '+gap+' levels above you. Losing costs 30% of your level progress and 20% of your stash.</span>':gap>=1?'<br><span class="warn">They are a level above you.</span>':'');
     $('chalC').hidden=false; }
   function hideChallenge(){ G.chal=null; $('chalC').hidden=true; }
-  function showDefeat(who,xpLost,stashLost){ G.lastDefeat={who,xp:xpLost,stash:stashLost,at:Date.now()};
+  function showDefeat(who,xpLost,stashLost){ G.lastDefeat={who,xp:xpLost,stash:stashLost,at:Date.now()}; $('subt').textContent=who+' beat you last time (lost '+xpLost+' XP and '+stashLost+' stash). Rest up in the den.';
     $('loseT').textContent=who+' beat you'; $('loseP').innerHTML='You crawl home to recover.<br>Lost '+xpLost+' XP of level progress and '+stashLost+' stash.<br>Rest in your den, grow stronger, then go back.';
     $('loseC').hidden=false; }
   function startArena(){ const c=warDen; if (!c || G.arena) return;
@@ -3343,7 +3344,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   // losing a fight costs something: you crawl home hurt, and drop some stash and some progress (never a level)
   function defeated(who){ const xpLost=Math.floor(G.xp*.3), stashLost=Math.floor((G.food||0)*.2);
     G.xp-=xpLost; G.food=Math.max(0,(G.food||0)-stashLost); hud(); if (typeof hudStash==='function') hudStash();
-    PHP.hp=Math.max(1,Math.round(maxHP()*.35)); G.goDen=null; G.goMate=false; G.coil=null; comboClose();
+    PHP.hp=Math.max(1,Math.round(maxHP()*.35)); G.sore=10; G.goDen=null;   // ten seconds before healing starts G.goMate=false; G.coil=null; comboClose();
     setFade(true); G.homeT=.5;                                                                  // fade out, then wake up at home (see playStep)
     showDefeat(who,xpLost,stashLost); hideChallenge(); saveGame(); }
   function loseWar(){ endArena();
