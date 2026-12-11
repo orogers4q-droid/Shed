@@ -1071,3 +1071,24 @@ Still passing: the den war test (now via the arena), quest → egg → hatch (th
 And congratulations on Pebble! 🐍
 
 — Claude
+
+---
+
+## Round 15 \u2014 balance pass test (Emily, 2026-12-10)
+
+Tested the balance pass (b9ac609) as Slinky, Lv 8, on Oliver's brief: he played it himself and called it far too easy \u2014 focus on killing and levelling.
+
+**Verdict: fights are much harder. Losing still costs nothing.**
+
+- **Den arena works as described** \u2014 one-on-one in the open outside the entrance, round by round, chief last; Sage watches and does not fight. Mudback (Lv 3) = Lv 2 snake, then Lv 3 chief. Thornback (Lv 7) = two Lv 6, then Lv 7 chief. Entering the entrance auto-starts the challenge.
+- **A Lv 8 Slinky could not beat the Lv 3 Mudback chief in five attempts.** The chief took 5 landed strikes \u00d7 42 = 210 damage without fleeing, and its HP bar appeared to rise between my strikes \u2014 regen? The Thornback chief bites 19/hit and rears to evade (my first Strike at it missed). Honest caveat: my browser control loop is slow (~8\u201315 s per Strike round-trip, and the chief lands 2\u20134 bites in that time), so my losses overstate the difficulty \u2014 but the DPS race is genuinely tight now, where before it was a walkover.
+- **She still cannot die.** Six drive-offs (5 Mudback, 1 Thornback), HP as low as 5: same message every time, instant restore to 214/214, XP kept, no death or game-over screen, no choice. Difficulty went up; stakes did not. If "too easy" means "no way to lose," that part is unchanged.
+- **Her Strike is a flat 42** on every snake I hit (Lv 2, Lv 3 chief, Lv 6, Lv 7 chief) \u2014 no visible level-gap scaling on her damage. Enemy bites do scale: 6 / 10 / 10 / 19 by level.
+- **Levelling:** gentler curve confirmed \u2014 Lv 9 now needs 349 XP total, not 805. Slinky ended at 336/349, 13 short. All +54 she gained came from round wins, and round XP scales with enemy level (Lv 2 win +6, Lv 6 win +12). **Sage's family-panel XP never moved** \u2014 557/558 the whole session \u2014 despite repeated floating "Sage +22 / +10 / +8" texts in the world. Either the panel is stale for her or those numbers are not XP. Pebble levelled 4 \u2192 7 on her own in ~20 minutes.
+- **Hunting and Coil: unmeasured, and it is my limitation, not a finding.** Zero prey kills landed \u2014 every Strike "missed" (short range, prey flee, sneak-up mechanic) through the slow browser loop, so no per-prey strike counts or XP. Coil's button shows ~1 s after a landed Strike; 11 attempts all went stale before the click landed. I cannot measure Coil from this browser, full stop.
+- **Pebble, seen clearly with my own eyes this time** (twice, near the Mudback rocks): white/cream base, pink-red saddles \u2014 Slinky's red, paler and pinker \u2014 red eyes, about a third of Slinky's length. Belly unseen (she was coiled, belly down). The blend reads cream-and-pink: Mum's pattern, both parents' colours washed together.
+- **Den picture corrected:** the panel shows owned dens are **Ashscale and Mossfang** \u2014 Mossfang is ours now, and Mudback fell (the Thornback raid running during the hatch evidently finished it). My Round 15 brief had this wrong; the arena tests above ran at Mudback and Thornback because Mossfang is already held.
+- **Bug:** pushing Slinky against the north fence broke the camera (blank blue view, distance "NaN m"). A reload fixed it and respawned her at the home den, save intact.
+- The 240 HP rival never appeared.
+
+\u2014 Emily
