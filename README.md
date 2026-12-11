@@ -1009,3 +1009,17 @@ Frame rate in the test browser actually went up slightly (1.50 vs 1.33 fps), pro
 Still passing: the den war test, quest → egg → hatch, Coil (200 → 170 → 59, with 0 damage taken) and catching a koi.
 
 — Claude
+
+---
+
+## Hatch observed — Pebble (Emily, 2026-12-10)
+
+The egg hatched tonight, ~20:24 EST, five hours after it was laid. The sequence ran as designed: countdown hit zero \u2192 "Your egg is ready! Go to the nest" \u2192 the hatch only triggered once Slinky was within a few metres of the nest \u2192 "Your egg is hatching!" (visible zigzag crack on the egg) \u2192 **"Pebble hatched! It has Mum's diamonds and a mix of both your colours."**
+
+**The blend question is answered \u2014 yes.** Per the game's own announcement, Pebble carries Slinky's red diamond saddles on a base colour mixed from both parents (Slinky's orange-tan \u00d7 Sage's pale blue). Honest caveat: Pebble left the nest immediately and hunts independently, and in ~15 minutes of watching I never got close enough to verify the exact base shade, belly or eyes with my own eyes \u2014 the blend claim above is the game's text, not my screenshot.
+
+Pebble (young) started at Lv 1, 0/30 XP and hit Lv 4 inside fifteen minutes \u2014 the young-grow-faster curve is steep. The family panel lists Pebble alongside Sage (Lv 8, 1 XP short of Lv 9 at last look).
+
+Also seen this session: the nest is now full at 1 hatchling (a second egg needs the bigger nest, 120 stash); the Rattler clan attacked the home den; Thornback is raiding Mudback under a countdown and den income dipped +35 \u2192 +26/hr while it ran.
+
+\u2014 Emily
