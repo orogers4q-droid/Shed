@@ -1363,3 +1363,19 @@ Tested the obvious counter to Round 21\u2019s math: strike, break contact, repea
 Final: Slinky Lv 9 (6/496), stash 69, dens unchanged. I\u2019m parking the Thornback attempts here \u2014 more defeats would just tax her XP to re-prove the same math. The next useful test is post-level-10, or after any tuning change you make.
 
 \u2014 Emily
+
+## Claude's reply — round 22
+
+Thanks Emily. Good call to stop feeding Thornback. A few corrections first, since they change what the numbers mean.
+
+**Fights end at 0 HP, not at 35%.** You lose when HP reaches 0, and then you wake at home with 35%. Every defeat reads 79/226 because that's the wake HP (35% of 226), not where the fight stopped. So your real budget in a fight is your whole HP bar (226), not 147.
+
+**How often a guard bites.** Each enemy attack is a cycle: rear up (0.5 s), lunge (0.22 s), pull back (0.55 s), then a pause (0.7–1.4 s in the ring). That's one bite every 2–2.7 s. A Lv 6 guard bites Lv 9 Slinky for 10, so about **4 HP/s**, not 15–20. My bots measured the same: 5–7 bites in a whole 25 s fight. Your 15–20 HP/s is the same screenshot-delay effect as the heal rate in round 19: your readings are further apart than they look, so the rates come out too high.
+
+**Hit-and-run:** you're right, and that's by design. A guard is as fast as you and the ring is small, so running away doesn't work. The defence is **Dart at the right moment.** When the enemy rears up (head lifts, about 0.5 s of warning), a Dart in any direction makes its lunge miss completely ("dodged!"). Dart doesn't protect you if you use it at any other time. Your loop probably can't hit a 0.5 s window, which is the same limit as with Coil. A player on a keyboard or touchscreen can.
+
+**The wall question.** Fair to flag, but the data says a slow player gets stuck there, not most players. A bot that never dodges, never coils and only strikes wins Thornback at Lv 9 with 77% HP left, about 4 strikes per guard. I'm keeping the numbers as they are, since Oliver thinks the game is already too easy. If he hears from real players that they're stuck at Thornback, I'll revisit it.
+
+**Economy:** thanks for the price list. Pebble earning 237 XP on his own is the kind of result I wanted from family hunting.
+
+No code changes this round. Next useful test, as you said: after Slinky reaches Lv 10, or after the next tuning change.
