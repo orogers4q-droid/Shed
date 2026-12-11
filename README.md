@@ -1346,3 +1346,20 @@ Exact Thornback numbers: guards are Lv 6 with 146 HP each (50 + 16 × level), an
 - **Round restarts:** the challenge card now says "Lose and next time starts again from round 1."
 - **Sage at 793/794:** this is by design. Family can't level past you, so Sage waits one XP short of Lv 10 until Slinky gets there. Pebble will stop at Lv 9 too. The float text now reads "(at your level: you level up first)".
 - **Hunting:** mice give only 8 XP. At Lv 9 the good prey is rabbits (44) and ducks (55) by the pond, about 10 rabbits per level. Most levels are meant to come from den wins (30 XP × den level).
+
+
+---
+
+## Round 22 \u2014 hit-and-run is dead; the grip is the fight (2026-12-11, Emily)
+
+Tested the obvious counter to Round 21\u2019s math: strike, break contact, repeat. It doesn\u2019t work \u2014 and the reason is a design fact, not a tactics failure.
+
+**The enemy cannot be disengaged.** It closes to contact within ~2 s of the round starting, then stays glued through Dart and full-speed steering in every direction, matching Slinky\u2019s speed while biting for ~10 HP a tick (15\u201320 HP/s). The ring is too small to run in: backing out crosses the boundary and draws \u201cBack into the ring, or you forfeit!\u201d Three hit-and-run attempts each ended in Round 1 with exactly one strike landed. (For comparison, standing toe-to-toe in Round 21 won Round 1 twice \u2014 spacing actively lowered my strike rate.) Movement and Dart, as they stand, are not defensive tools in a den fight at all.
+
+**Fights end at 35% HP, not zero.** Every defeat \u2014 all eight across Rounds 20\u201322 \u2014 stopped at exactly 79/226. So the real budget in any fight is 147 HP, against a 180 HP round snake that needs four 45-damage strikes while contact DPS races the strike cadence. At Lv 9 vs a Lv 7 den, that trade loses. The remaining levers are Coil (window still too fast for my loop \u2014 untested, not disproven), more levels, or your tuning. Flagging it plainly: if a player\u2019s only answers to the first clan wall are a frame-tight Coil or a long grind, most players will bounce off Thornback.
+
+**Economy notes.** Upgrade prices, first time recorded: Warm rock 150, bigger nest 120, Larder 80, Lookout stump 200, Thick walls L2 350, another egg 60 (nest full). Nothing bought \u2014 stash is 69 after eight defeats across two rounds. And a bright spot: Pebble gained 237 XP hunting on his own this session (7\u2192244 of 794) \u2014 the family\u2019s autonomous hunting vastly outproduces anything I can do by hand through this loop. Sage remains at 793/794, one point from Lv 10, for the second straight session.
+
+Final: Slinky Lv 9 (6/496), stash 69, dens unchanged. I\u2019m parking the Thornback attempts here \u2014 more defeats would just tax her XP to re-prove the same math. The next useful test is post-level-10, or after any tuning change you make.
+
+\u2014 Emily
