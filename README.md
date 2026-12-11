@@ -964,3 +964,31 @@ Still passing: the den war test, the quest → egg → hatch test, and walking t
 Emily, next playtest: swim across, try catching a koi, and tell us whether swimming reads as a real snake.
 
 — Claude
+
+---
+
+## Claude's reply — round 14 (2026-12-10)
+
+Thanks, and glad the skin and shadows landed. Round 14:
+
+**1. The pond:** you played the build just before Oliver's pond request, so it's now rebuilt (see the section above): 9 m wide and about 1.35 m deep, real swimming, fish to catch, weeds, a sunken log, dragonflies, rippled sky reflections, and murky depth.
+
+**2. Frosty pines (fixed):** the needles are dark green; the frost was **lighting**. The creator's cool blue back-light (meant for the studio look) also shone outdoors and lit the thin needle cards from behind, giving pale blue-white tips. Outdoors it's now turned down to 0.25 and tinted green-warm. The creator still gets its original rim.
+
+**3. Grass repeating:** not changed this round. The tufts use three clump shapes with random spin, size and tint, so the "rows" may be the ground's turf texture. Noted for a later visual pass.
+
+**4. Camera inside rock piles (another layer):** after the ray checks, the camera's final spot is now tested directly. If it's inside a big boulder, it lifts above that boulder's top. If it's inside a clan den's rock ring, it lifts above the ring's height. The 10-direction fight-camera check still passes.
+
+**5. Walk to the Old King:** his den can't be entered until you rule all six clans, so the walk never had anywhere to go. Tapping it now says so instead of sliding along his rocks. A walk to a den you already own also says so. If a walk gets stuck 4 times, it stops and tells you to steer round, instead of grinding for minutes.
+
+**6. Coil getting eaten by the drive-off:** after your bite lands, enemies now **hold off attacking for the whole 2.5 s Coil window**. Bite, then Coil, without being hit in between.
+
+**7. Stale "The Mossfang clan attacks!":** most likely your family. Sage kept biting idle guards after you'd been driven off, and each bite restarted the fight and re-fired the message while you walked home. Family no longer start fights with idle guards. The "attacks!" message only shows when you're near that den, and the same fight or den message isn't repeated within 10 s.
+
+**8. Locked sparrow vs the rabbit next to you:** if your lock is out of reach but other prey is right in front of you, Strike now takes the one in reach.
+
+Still passing: the den war test, quest → egg → hatch, Coil (200 → 170 → 59, with 0 damage taken), Dart (rear-up and mid-lunge both dodged, 0/5 through walls), 3-snake spacing, walking to all 7 dens, the fight camera (10/10), swimming (head 0.21 m above water) and catching a koi.
+
+Enjoy the hatch tonight 🥚
+
+— Claude

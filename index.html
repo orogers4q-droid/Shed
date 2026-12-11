@@ -2070,6 +2070,8 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     if (c.t>=COIL_T){ if (c.sq>0) floatText(e,'-'+Math.round(c.sq),'#ffb347'); endCoil(); } }
   function strike(){ if (mode!=='play' || G.cd>0 || G.kill || G.court || G.menu || G.dartT>0 || G.coil){ const b=$('strikeB'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
     if (G.combo>0 && G.comboE && coilable(G.comboE)){ startCoil(G.comboE); return; }          // right after a bite: Strike becomes Coil
+    if (G.lock && !G.lock.isRival && Math.hypot(G.lock.x-G.head.x,G.lock.z-G.head.z)>G.lock.cfg.r+1.1){ const near=prey.filter(p=>p.state!=='fly'&&p!==G.lock&&p.cfg.lvl<=G.level&&Math.hypot(p.x-G.head.x,p.z-G.head.z)<p.cfg.r+.9);
+      if (near.length) setLock(near.reduce((a,b)=>Math.hypot(a.x-G.head.x,a.z-G.head.z)<Math.hypot(b.x-G.head.x,b.z-G.head.z)?a:b)); }   // the one in reach beats the one you locked across the field
     if (!G.lock){ const en=[...fighting(),...(rival&&rival.state==='fight'?[rival]:[])].filter(e=>Math.hypot(e.x-G.head.x,e.z-G.head.z)<STRIKE_REACH);
       if (en.length) setLock(en.reduce((a,b)=>Math.hypot(a.x-G.head.x,a.z-G.head.z)<Math.hypot(b.x-G.head.x,b.z-G.head.z)?a:b));
       else { const pr=prey.filter(p=>p.state!=='fly'&&p.cfg.lvl<=G.level&&Math.hypot(p.x-G.head.x,p.z-G.head.z)<p.cfg.r+1.1);
@@ -2140,7 +2142,8 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     if (G.goDen){ const c=G.goDen, t=P.trail[P.trail.length-1], hx=t.x*scale, hz=t.z*scale, dc=Math.hypot(c.x-hx,c.z-hz);
       if ((joy.on && Math.hypot(joy.x,joy.y)>.3) || keys.arrowup||keys.w||keys.a||keys.d||keys.s || G.kill || fighting().length || dc<(c.wallIn!=null?c.wallIn-.3:c.R-.8)){
         if (dc<(c.wallIn!=null?c.wallIn+.2:c.R)) thrust=0; G.goDen=null; }
-      else { if (dc<(G.walkBest??1e9)-.4){ G.walkBest=dc; G.walkT=0; } else if ((G.walkT=(G.walkT||0)+dt)>2){ G.walkT=0; G.walkBest=dc; wriggleFree(P,scale); G.walkSide=(G.walkSide||1)*-1; G.walkDodge=1.3; }
+      else { if (dc<(G.walkBest??1e9)-.4){ G.walkBest=dc; G.walkT=0; } else if ((G.walkT=(G.walkT||0)+dt)>2){ G.walkT=0; G.walkBest=dc; wriggleFree(P,scale); G.walkSide=(G.walkSide||1)*-1; G.walkDodge=1.3; G.walkStuck=(G.walkStuck||0)+1;
+          if (G.walkStuck>=4){ G.goDen=null; G.walkStuck=0; toast('Couldn\'t find a way through here. Steer round the rocks, then tap the den again.',3200); } }
         let want=avoidSolids(hx,hz,routeTo(hx,hz,c.x,c.z)); if (G.walkDodge>0){ G.walkDodge-=dt; want+=G.walkSide*1.1; }   // stuck: back out, go round the other way
         const diff=wrapA(want-P.heading);
         P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*6))); thrust=Math.abs(diff)>1.2?.4:1; } }
@@ -2675,7 +2678,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   //  HUD, eating, levels
   // =====================================================================
   let toastT;
-  function toast(msg,ms=2200){ const t=$('toast'); t.textContent=msg; t.style.opacity=1; clearTimeout(toastT); toastT=setTimeout(()=>t.style.opacity=0,ms); }
+  function toast(msg,ms=2200){ const now=performance.now(); if (msg===G.lastToast && now-(G.lastToastAt||0)<10000 && /attacks!|den \(|den:/.test(msg)) return; G.lastToast=msg; G.lastToastAt=now; const t=$('toast'); t.textContent=msg; t.style.opacity=1; clearTimeout(toastT); toastT=setTimeout(()=>t.style.opacity=0,ms); }
   function fanfare(big,small){ const f=document.createElement('div'); f.className='lvlup'; const b=document.createElement('b'), s=document.createElement('span');
     b.textContent=big; s.textContent=small; f.append(b,s); stage.appendChild(f); setTimeout(()=>f.remove(),3200); }
   function hud(){ const need=xpNeed(G.level); $('lvN').textContent='Lv '+G.level; $('xpF').style.width=Math.min(100,G.xp/need*100)+'%'; $('xpT').textContent=G.xp+' / '+need+' XP'; }
@@ -2875,7 +2878,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       else if (!R.phase){
         const want=d>close?toP:toP+Math.PI*.5*R.side;               // circle you when it's close
         steer(want,1.3); thrust=d>close?.85:.5;
-        if (R.atk<=0 && d<hr*13){ R.phase='rear'; R.pt=0; }
+        if (R.atk<=0 && d<hr*13 && !(G.combo>0)){ R.phase='rear'; R.pt=0; }
         if (d>16){ R.state='roam'; G.quest='find'; setLock(null); if (R.bar){ R.bar.remove(); R.bar=null; } hpUI(); toast('You backed off. '+R.name+' goes back to guarding '+bride.name+'.',2600); }
       } else if (R.phase==='rear'){                                   // the warning: it stops, faces you, mouth opening
         steer(toP,2.5); mouthGoalR=.55;
@@ -3160,7 +3163,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       spawnFoe(c,i===0?c.lvl:Math.max(2,c.lvl-1),i===0,c.x+Math.cos(a)*r,c.z+Math.sin(a)*r,Math.random()*6.283,false); }
   }
   function engageWar(){ let first=false; G.lockAng0=Math.random()*6.28; setTimeout(autoLock,30); for (const f of foes) if (f.state==='guard'){ f.state='fight'; f.atk=.8+Math.random()*1.4; first=true; }
-    if (first){ PHP.max=maxHP(); toast(G.raid&&warDen===G.raid.den?'The raiders turn on you. Drive them out!':'The '+warDen.name+' clan attacks! Beat them all and the den is yours.',3600); hpUI(); } }
+    if (first && G.head && warDen && Math.hypot(warDen.x-G.head.x,warDen.z-G.head.z)<warDen.R+12){ PHP.max=maxHP(); toast(G.raid&&warDen===G.raid.den?'The raiders turn on you. Drive them out!':'The '+warDen.name+' clan attacks! Beat them all and the den is yours.',3600); hpUI(); } }
   function foeDown(f){ if (f.state==='flee') return; f.state='flee'; f.flee=6; f.poison=null; f.held=false; if (G.coil&&G.coil.e===f) endCoil(); if (f.bar){ f.bar.remove(); f.bar=null; } if (G.lock===f){ setLock(null); setTimeout(autoLock,350); }
     floatText(f,f.boss?'Beaten!':'Fled','#ffd166'); }
   function hitFoe(f){
@@ -3188,7 +3191,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       // one at a time: while another snake is attacking you (or you're coiled round one), the rest wait further out, spread round you
       const attacking=foes.some(o=>o!==f&&o.state==='fight'&&(o.phase==='rear'||o.phase==='lunge'||o.phase==='back'));
       const live=foes.filter(o=>o.state==='fight'&&!o.held), next=live.length?live.reduce((a,b)=>(a.atk<b.atk?a:b)):null;
-      const busy=attacking || (G.coil&&G.coil.e!==f) || (next&&next!==f&&!f.phase);           // only the next in line comes in close: no crowding
+      const busy=attacking || (G.coil&&G.coil.e!==f) || (next&&next!==f&&!f.phase) || G.combo>0;   // after your bite they hesitate: time to Coil           // only the next in line comes in close: no crowding
       const ring=busy?hr*15+f.cfg.r:hr*7+f.cfg.r, close=ring;
       if (f.held){ thrust=0; f.phase=null; mg=.35; f.atk=Math.max(f.atk,1.2); }
       else if (!f.phase){
@@ -3275,7 +3278,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     if (F.cd<=0 && d<hr*14+T.cfg.r){ F.lt=.25; F.cd=1.5+Math.random()*1.3; F.hit=false; }
     if (F.lt>0){ thrust=1; sp=base*3; weave=false; mg=.9;
       if (!F.hit && nearBody(T,x,z)<hr*2.4+T.cfg.r*.4){ F.hit=true; const dmg=Math.max(2,Math.round((13+2.2*G.level)*power)); T.hp-=dmg; floatText(T,'-'+dmg,'#9fd8ff');
-        if (T.state==='guard') engageWar(); if (T.hp<=0) foeDown(T); } }
+        if (T.hp<=0) foeDown(T); } }
     F.mouth=(F.mouth||0)+(mg-(F.mouth||0))*(1-Math.exp(-dt*14));
     moveHead(P,Math.abs(diff)>1.6?thrust*.4:thrust,sp,dt,s,weave); slitherPath(F.sn,P,dt); F.sn.setMouth(F.mouth);
   }
@@ -3319,7 +3322,10 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       if (!(G.raid&&warDen===G.raid.den)) warDen=null; hpUI(); }
   }
   const fighting=()=>foes.filter(f=>f.state==='fight');
-  function goToDen(c){ if (!c || mode!=='play') return; G.goDen=c; G.walkBest=null; G.walkT=0; G.walkDodge=0; G.goMate=false; setLock(null); toast('Heading to the '+(c.king?'Old King\'s':c.name)+' den… (touch the stick to stop)',2200); }
+  function goToDen(c){ if (!c || mode!=='play') return;
+    if (c.king && ownedDens().filter(o=>!o.king).length<6){ toast('The Old King only faces a snake who rules all six clans. Win them first.',3200); return; }
+    if (G.dens[c.id]==='you'){ toast('The '+c.name+' den is already yours.',1800); return; }
+    G.walkStuck=0; G.goDen=c; G.walkBest=null; G.walkT=0; G.walkDodge=0; G.goMate=false; setLock(null); toast('Heading to the '+(c.king?'Old King\'s':c.name)+' den… (touch the stick to stop)',2200); }
   function warBanner(){
     const hx=G.head.x, hz=G.head.z; G.pillDen=null;
     if (fighting().length){ const n=fighting().length; questUI((warDen?warDen.name+': ':'')+n+' snake'+(n>1?'s':'')+' left to beat'); return true; }
@@ -3545,7 +3551,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     if (!on && w) w.remove(); }
   function startWorld(){
     buildOutside(); outside.visible=true;
-    scene.fog=new THREE.Fog(SKY.fog.clone(),20,54); scene.environment=skyEnv; hemi.intensity=.42; key.intensity=2.5; key.color.set(0xffe9c8); renderer.setClearColor(0xa8c8de,1);
+    scene.fog=new THREE.Fog(SKY.fog.clone(),20,54); scene.environment=skyEnv; hemi.intensity=.42; key.intensity=2.5; key.color.set(0xffe9c8); rim.intensity=.25; rim.color.set(0xcfe0c8); renderer.setClearColor(0xa8c8de,1);
     Object.assign(G,{level:1,xp:0,strikeT:-1,cd:0,head:new THREE.Vector3(),kill:null,lock:null,digest:null,family:{mate:null,babies:[]},quest:null,court:false,
       food:0,foodAt:Date.now(),dens:{},upg:{},ruler:false,raid:null,raidT:null,truce:0});
     paintFlags(); denUpgrades(); hudStash();
@@ -3555,7 +3561,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     hud(); setTimeout(()=>mode==='play'&&toast('Head out through the gap in the rocks to hunt.'+(venomous()?' Your fangs carry venom.':''),3500),900);
   }
   function stopWorld(){
-    outside.visible=false; scene.fog=null; scene.environment=null; hemi.intensity=.8; key.intensity=2.1; key.color.set(0xfff0d8); renderer.setClearColor(0x000000,0);
+    outside.visible=false; scene.fog=null; scene.environment=null; hemi.intensity=.8; key.intensity=2.1; key.color.set(0xfff0d8); rim.intensity=1.1; rim.color.set(0x9fd8ff); renderer.setClearColor(0x000000,0);
     while (prey.length) removePrey(prey[0]);
     clearFamily();
     if (snake.growth!==0) snake.setGrowth(0);
@@ -3637,6 +3643,11 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       if (dist>.2){ camRay.set(b,dir.divideScalar(dist)); camRay.far=dist; camRay.near=.08; let h=camRay.intersectObjects(camBlockers,false)[0];
         if (!h){ camRay.set(camNow.pos,dir.clone().negate()); camRay.far=dist-.05; camRay.near=.02;                  // and back from the camera: catches rock the first ray started inside
           const hb=camRay.intersectObjects(camBlockers,false)[0]; if (hb) h={distance:.5}; camRay.set(b,dir); camRay.far=dist; }
+        { const c=camNow.pos;                                                                   // inside a boulder? out and up
+          for (const so of solids){ if (so.r<.45) continue; const dx=c.x-so.x, dz=c.z-so.z, d=Math.hypot(dx,dz), top=baseH(so.x,so.z)+so.r*1.5;
+            if (d<so.r*1.2 && c.y<top){ c.y=Math.max(c.y,top+.25); } }
+          for (const cl of CLANS){ if (cl.wallOut==null) continue; const d=Math.hypot(c.x-cl.x,c.z-cl.z);
+            if (d>cl.wallIn-.2 && d<cl.wallOut+.2){ const top=(cl.h0||0)+(cl.king?2.4:1.9); if (c.y<top) c.y=top+.2; } } }
         if (h && h.distance>.9){ camNow.pos.copy(b).addScaledVector(dir,h.distance-.25); }
         else if (h){
           // the snake has its back right against something (a trunk, a plank): pulling in won't help and neither will going up,
