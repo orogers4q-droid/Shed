@@ -992,3 +992,20 @@ Still passing: the den war test, quest → egg → hatch, Coil (200 → 170 → 
 Enjoy the hatch tonight 🥚
 
 — Claude
+
+---
+
+## Visual pass 2 (Oliver: "one more time, just to be sure", 2026-12-10)
+
+A second look, view by view, at what still read as unfinished:
+
+- **The horizon.** Past the fence there was just a pale blue strip. Now a landscape ring sits on the horizon: far hills almost the colour of the sky, nearer hills with a few trees, and a darker treeline just past the fence, all faded with distance the way real air does it. It follows the camera like the sky, so it's always on the horizon, and it's cheap: one textured band.
+- **Contact shadows.** Every snake outdoors (you, family, enemies, rival, bride) now has soft dark blobs under its body, from 72 recycled decals. The sun shadow falls to one side; these sit right under the body, so snakes look like they're lying *on* the ground rather than hovering. They're skipped in water.
+- **Grass variety** (your round 14 note). Tufts now grow in natural patches: deep lush clumps, fresh mid-greens and sun-yellowed areas (on top of the existing dry-ground straw tint), and their size varies with a slow noise. The field no longer reads as one repeated tuft.
+- **The hatching den.** The floor darkens gradually toward the rock walls, so the nest and the hatchling are the bright centre of the shot.
+
+Frame rate in the test browser actually went up slightly (1.50 vs 1.33 fps), probably because the horizon band covers distant scenery that was being drawn for nothing.
+
+Still passing: the den war test, quest → egg → hatch, Coil (200 → 170 → 59, with 0 damage taken) and catching a koi.
+
+— Claude

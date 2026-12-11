@@ -709,6 +709,10 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const dirtT=tex('#3b2a1c',['#2a1d13','#4a3624','#55402a','#20160e'],2600); dirtT.repeat.set(8,8);
     const dirt=new THREE.Mesh(new THREE.CircleGeometry(8.5,72),new THREE.MeshStandardMaterial({map:dirtT,roughness:1}));
     dirt.rotation.x=-Math.PI/2; dirt.receiveShadow=true; nest.add(dirt);
+    { const cv=document.createElement('canvas'); cv.width=cv.height=256; const x=cv.getContext('2d'), g=x.createRadialGradient(128,128,30,128,128,128);
+      g.addColorStop(0,'rgba(10,6,3,0)'); g.addColorStop(.45,'rgba(10,6,3,.08)'); g.addColorStop(1,'rgba(10,6,3,.62)'); x.fillStyle=g; x.fillRect(0,0,256,256);
+      const vg=new THREE.Mesh(new THREE.CircleGeometry(8.5,72),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}));
+      vg.rotation.x=-Math.PI/2; vg.position.y=.004; vg.renderOrder=1; nest.add(vg); }
     const strawT=tex('#a88a55',['#c8aa6a','#8a6d3e','#d9c18a','#6f5532'],3000); strawT.repeat.set(2,2);
     const bed=new THREE.Mesh(new THREE.CircleGeometry(1.45,48),new THREE.MeshStandardMaterial({map:strawT,roughness:.95}));
     bed.rotation.x=-Math.PI/2; bed.position.y=.012; bed.receiveShadow=true; nest.add(bed);
@@ -1682,6 +1686,19 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       for (let i=0;i<18;i++){ const m=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({color:0xe8f4f6,transparent:true,opacity:0,depthWrite:false})); m.visible=false; m.renderOrder=3; outside.add(m); ripples.push({m,t:9}); } }
   }
   function ripple(x,z,size){ const r=ripples.reduce((a,b)=>a.t>b.t?a:b); r.t=0; r.size=size; r.m.position.set(x,WATER_Y+.006,z); r.m.visible=true; }
+  const aoBlobs=[]; let aoTex=null;
+  function contactStep(){
+    if (!aoTex){ const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'), g=x.createRadialGradient(32,32,2,32,32,32);
+      g.addColorStop(0,'rgba(0,0,0,.55)'); g.addColorStop(.5,'rgba(0,0,0,.28)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); aoTex=new THREE.CanvasTexture(cv);
+      const geo=new THREE.PlaneGeometry(1,1); geo.rotateX(-Math.PI/2);
+      for (let i=0;i<72;i++){ const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:aoTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})); m.renderOrder=1; m.visible=false; outside.add(m); aoBlobs.push(m); } }
+    const list=[{sn:snake,P:play},...(mate?[mate]:[]),...babies,...foes,...(rival?[rival]:[]),...(bride&&bride.state!=='court'?[bride]:[])];
+    let k=0;
+    for (const o of list){ const P=o.P, sn=o.sn; if (!P||!sn) continue; const tr=P.trail, s=sn.group.scale.x, r=sn.rMe*s, n=tr.length; if (n<4) continue;
+      const step=Math.max(1,Math.floor(n/7));
+      for (let i=n-1;i>=0 && k<aoBlobs.length;i-=step){ const v=tr[i], x=v.x*s, z=v.z*s; if (inPond(x,z)&&waterDepth(x,z)>.1) continue;
+        const m=aoBlobs[k++]; m.visible=true; m.position.set(x,groundAt(x,z)+.012,z); const w=r*5.5*(i===n-1?1.2:1); m.scale.set(w,1,w); } }
+    for (;k<aoBlobs.length;k++) aoBlobs[k].visible=false; }
   function pondStep(dt){
     if (!fish.length) return; const now=performance.now()/1000;
     // ripples where snakes swim
@@ -1733,13 +1750,29 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
           #include <encodings_fragment>
         }`});
     skyDome=new THREE.Mesh(new THREE.SphereGeometry(50,32,16),mat); skyDome.renderOrder=-2; skyDome.frustumCulled=false; outside.add(skyDome);
+    { const W=2048, H=256, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+      const ridge=(seed,base,amp,rough,col,top)=>{ x.fillStyle=col; x.beginPath(); x.moveTo(0,H);
+        for (let i=0;i<=W;i+=4){ const u=i/W*Math.PI*2; let y=base-amp*(.55*Math.sin(u*3+seed)+.3*Math.sin(u*7+seed*2.1)+.15*Math.sin(u*13+seed*3.7));
+          if (rough){ y-=rough*Math.max(0,Math.sin(u*90+seed*5)*Math.sin(u*37+seed))*(.6+.4*Math.sin(u*11)); y-=rough*.5*Math.abs(Math.sin(u*160+seed)); }
+          x.lineTo(i,y); }
+        x.lineTo(W,H); x.closePath(); x.fill();
+        if (top){ const g=x.createLinearGradient(0,base-amp*1.4,0,H); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(1,top); x.globalCompositeOperation='source-atop'; x.fillStyle=g; x.fillRect(0,0,W,H); x.globalCompositeOperation='source-over'; } };
+      ridge(1.3,150,40,0,'#9fb5bf','rgba(150,170,175,.6)');                       // far hills, almost sky-coloured
+      ridge(4.1,176,26,10,'#7d968c','rgba(90,110,100,.5)');                        // nearer hills with a few trees
+      ridge(7.7,202,14,22,'#4f6a52','rgba(52,72,52,.7)');                          // the treeline just past the fence
+      const fade=x.createLinearGradient(0,0,0,H); fade.addColorStop(0,'rgba(168,200,222,0)'); fade.addColorStop(.7,'rgba(168,200,222,0)'); fade.addColorStop(1,'rgba(168,200,222,.55)');
+      x.globalCompositeOperation='source-atop'; x.fillStyle=fade; x.fillRect(0,0,W,H); x.globalCompositeOperation='source-over';
+      const t=new THREE.CanvasTexture(cv); t.encoding=THREE.sRGBEncoding; t.wrapS=THREE.RepeatWrapping; t.anisotropy=4;
+      const band=new THREE.Mesh(new THREE.CylinderGeometry(47,47,9,96,1,true),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.BackSide,fog:false,depthWrite:false}));
+      band.position.y=3; band.renderOrder=-1.5; band.frustumCulled=false; horizon=band; outside.add(band); }
     clouds=new THREE.Group(); outside.add(clouds);
     const tex=[0,1,2,3,4].map(i=>cloudTexture(i+1));
     for (let i=0;i<20;i++){ const az=i/20*6.283+h3(i,5,5)*.35, el=(2.5+h3(i,6,6)*13)*Math.PI/180, R=44, w=11+h3(i,7,7)*12;
       const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex[i%5],fog:false,depthWrite:false,transparent:true,opacity:.92}));
       sp.position.set(Math.cos(az)*Math.cos(el)*R,Math.sin(el)*R,Math.sin(az)*Math.cos(el)*R); sp.scale.set(w,w*.5,1); sp.renderOrder=-1; clouds.add(sp); }
   }
-  function skyStep(dt){ if (waterN){ waterN.offset.x+=dt*.018; waterN.offset.y+=dt*.011; } if (!skyDome) return; skyDome.position.copy(cam.position); clouds.position.copy(cam.position); clouds.rotation.y+=dt*.006; }
+  let horizon=null;
+  function skyStep(dt){ if (horizon) horizon.position.set(cam.position.x,cam.position.y+2.6,cam.position.z); /* the treeline sits just above eye level */ if (waterN){ waterN.offset.x+=dt*.018; waterN.offset.y+=dt*.011; } if (!skyDome) return; skyDome.position.copy(cam.position); clouds.position.copy(cam.position); clouds.rotation.y+=dt*.006; }
   function buildOutside(){
     if (built) return; built=true;
     const okSpot=(x,z,margin)=>Math.hypot(x,z)>11 && Math.hypot(x-POND.x,z-POND.z)>POND.r+margin && Math.hypot(x,z)<WORLD_R-1 && !nearClan(x,z,2.5+margin) && (margin<.45 || trailDist(x,z)>2.4+margin);
@@ -1912,15 +1945,16 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       const seedM=windy(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.85}),.09);
       const kinds=[[grassClumpGeo(1),grassM,2100,.75,1.35],[grassClumpGeo(2),grassM,2100,.75,1.35],[grassClumpGeo(3),grassM,1900,.8,1.5],
                    [weedGeo(1),weedM,900,.8,1.4],[weedGeo(2),weedM,800,.8,1.4],[seedGrassGeo(1),seedM,650,.8,1.3]];
-      const lush=new THREE.Color(1,1,1), dryC=new THREE.Color(1.3,1.12,.62);
+      const lush=new THREE.Color(1,1,1), dryC=new THREE.Color(1.3,1.12,.62), deepC=new THREE.Color(.72,.92,.78), sunC=new THREE.Color(1.15,1.1,.78);
       kinds.forEach(([geo,mat,N,s0,s1],ki)=>{ const im=new THREE.InstancedMesh(geo,mat,N); let n=0, guard=0;
         while (n<N && guard++<N*12){
           const near=Math.random()<.3, [x,z]=near?place(10.5,24,.3):place(10.5,WORLD_R-.5,.3);
           const patch=fbm3(x*.11+ki*.3,z*.11,17); if (Math.random()>.2+.8*sm(clN((patch-.38)/.3,0,1))) continue;   // grows in patches
           const [dirt,dry]=soilAt(x,z); if (dirt>.45 || Math.random()<dirt*1.6) continue;                         // not on bare earth
-          const sc=s0+Math.random()*(s1-s0); e.set((Math.random()-.5)*.2,Math.random()*6,(Math.random()-.5)*.2); q.setFromEuler(e);
+          const sc=(s0+Math.random()*(s1-s0))*(.75+.5*fbm3(x*.31,z*.31,23)); e.set((Math.random()-.5)*.3,Math.random()*6,(Math.random()-.5)*.3); q.setFromEuler(e);
           im.setMatrixAt(n,m4.compose(V(x,baseH(x,z)-.035,z),q,V(sc,sc*(.8+Math.random()*.45),sc)));
-          col.copy(lush).lerp(dryC,dry*.85).multiplyScalar(.9+Math.random()*.2); im.setColorAt(n,col); n++; }
+          const tone=fbm3(x*.07+11,z*.07,29);                                             // patches: deep lush ↔ fresh ↔ sun-yellowed
+          col.copy(tone<.42?deepC:tone>.6?sunC:lush).lerp(dryC,dry*.85).multiplyScalar(.86+Math.random()*.26); im.setColorAt(n,col); n++; }
         im.count=n; im.receiveShadow=true; outside.add(im); }); }
     buildSky();
     camBlockers.length=0;
@@ -3585,7 +3619,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       if (mode==='play'){ see0.set(G.head.x,G.head.y+.1*k,G.head.z,Math.max(.7,snake.rMe*k*5)); } else see0.w=0;
       const tg=G.lock||enemies[0]; if (mode==='play' && tg){ see1.set(tg.x,baseH(tg.x,tg.z)+.15,tg.z,1.0); } else see1.w=0; }
     const headR=snake.rMe*snake.group.scale.x;
-    killStep(dt); lockStep(dt); fxStep(dt); pondStep(dt);
+    killStep(dt); lockStep(dt); fxStep(dt); pondStep(dt); contactStep();
     for (const p of [...prey]){
       preyStep(p,dt);
       if (G.lunge && !G.hit && prey.includes(p)){                      // the strike connects if the head reaches it
