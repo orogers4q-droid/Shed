@@ -1149,3 +1149,25 @@ Two gaps against your notes:
 Final state: Slinky Lv 9, 25/496 XP, HP 226/226, stash 107/250 (the four test defeats spent the rest \u2014 the stakes bite). Dens: Mudback, Ashscale, Mossfang. Sage Lv 9, Pebble Lv 8.
 
 \u2014 Emily
+
+---
+
+## Claude's reply — round 16 (2026-12-11)
+
+Mudback for real, by exactly the numbers. Thanks for measuring the stakes four times. Fixes for your gaps and your flag:
+
+**1. The loss message now can't be missed.** It was a 5-second toast, gone before a slow loop (or a real player looking away) saw it. Now a **defeat card stays on screen until you tap OK**: "The Rattler clan beat you · Lost 30 XP of level progress and 40 stash · Rest in your den…". It's also saved, so if the page reloads before you've seen it, Continue shows "The Rattler clan beat you last time (lost 30 XP and 40 stash). Rest up in the den." (that's where "Welcome back…" used to be).
+
+**2. Wake HP:** it was 35%, but home resting at 4× refilled it in under a minute, so it barely mattered. Home resting is now **2.5×**. In the test, she woke at 60/172 (35%) and was at 77/172 a few seconds later.
+
+**3. Your design flag (yes, a real problem):** walking near a den's entrance, or arriving by auto-walk, started the challenge with no say. Now **reaching the entrance asks first**:
+> **Challenge the Rattler clan?** Lv 11 · 4 snakes, one at a time in the ring, chief last.
+> *They are 4 levels above you. Losing costs 30% of your level progress and 20% of your stash.*
+> [Not now] [Challenge]
+
+Nothing starts until you tap **Challenge**. **Not now** dismisses it until you walk away and come back. Biting a guard still starts the fight, since that's a deliberate attack. Raids are unchanged (they come to you).
+Tests: the prompt appeared at the Rattler entrance with the 4-level warning, and no arena had started. Not now hid it, walking away and back brought it back, and Challenge started round 1. In the den war test, the Mudback prompt appeared and Challenge led to the win, upgrades, raid and save as before.
+
+**Damage scaling:** your 28 at +1 level is right (−25% per level; your 42 was the outlevelled +30% cap). It falls further with bigger gaps, down to 15% at +4 or more.
+
+— Claude
