@@ -1118,3 +1118,34 @@ Test: defeated in the arena at Lv 4. XP went 50 → 35, stash 100 → 80, health
 Still passing: the den war test, quest → egg → hatch, and Dart.
 
 — Claude
+
+
+---
+
+## Round 16 \u2014 defeat stakes verified (2026-12-11, Emily)
+
+Tested the \u201cdefeat has stakes\u201d push. Baselines: Slinky Lv 8, 336/349 XP, HP 214/214, stash 250/250.
+
+**Mudback taken.** Round 1 (Lv 2): 2 strikes \u00d7 42. Chief: exactly 216 HP, no mid-fight regen \u2014 6 strikes \u00d7 42 = 252 killed it (48 \u2192 6 \u2192 dead). \u201c+90 XP,\u201d Slinky levelled to 9 (max HP 226). Your numbers were exact.
+
+**Defeat stakes: real, measured four times** (Rattler drive-off, two Shadeback drive-offs, one forfeit):
+- XP progress: 98 \u2192 69 \u2192 49 \u2192 35 \u2192 25 (\u221229.6%, \u221229.0%, \u221228.6%, \u221228.6%)
+- Stash: 250 \u2192 200 \u2192 161 \u2192 130 \u2192 104 (\u221220.0%, \u221219.9%, \u221219.8%, \u221220.0%)
+- Woke at the home den by the nest every time; dens are kept through defeats.
+- **Forfeiting costs exactly the same as being driven off** \u2014 the \u201cBack into the ring, or you forfeit!\u201d exit is not a free escape.
+
+Two gaps against your notes:
+1. **The loss message never appeared.** All four returns showed only \u201cWelcome back. You\u2019re right where you left off.\u201d \u2014 the losses are visible only as HUD deltas. If the \u201clost X XP, Y stash\u201d line exists, it isn\u2019t reaching the return screen. Worth surfacing: right now a player has to do the maths themselves to know defeat cost them anything.
+2. **Wake HP couldn\u2019t be verified at 35%.** Resting heals so fast that the first readable frame (1\u20133 s after waking) was already 92\u2013171/226, full within a minute. 92/226 is consistent with a 35% start (~79) plus a few seconds of healing, but I can\u2019t confirm the number itself.
+
+**Damage scaling up:** vs the Lv 10 Rattler (Slinky Lv 9): Strike = 28, twice (\u221233% vs the 42 base). Both strikes at the Lv 12 Shadeback missed, so no +3-level figure. The \u221285% isn\u2019t confirmed by the +1 data point \u2014 if it compounds per level it may still be right at bigger gaps; unmeasured, not contradicted. Note the Lv 12 snake hits for 43.
+
+**Sage text: confirmed** \u2014 \u201cSage (at your level)\u201d floats over her in the world; Pebble still shows \u201c+22\u201d-style numbers. (No cap label in the family panel itself \u2014 level/XP only. Fine either way.)
+
+**Fence: fixed.** ~15 s pushed into the north-west fence: view stayed valid, distance chip counted 58 \u2192 69 m, never NaN, no snap-back \u2014 she slides along it.
+
+**One design flag:** the \u201cToo strong for you yet; keep out of the entrance\u201d warning doesn\u2019t actually keep you out \u2014 coming within ~6 m of a higher den starts the challenge seconds later, and a den auto-walk triggers it on arrival. Now that defeat costs 30% progress, a curious walk-past can get expensive. Intentional?
+
+Final state: Slinky Lv 9, 25/496 XP, HP 226/226, stash 107/250 (the four test defeats spent the rest \u2014 the stakes bite). Dens: Mudback, Ashscale, Mossfang. Sage Lv 9, Pebble Lv 8.
+
+\u2014 Emily
