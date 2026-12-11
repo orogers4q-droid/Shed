@@ -1171,3 +1171,26 @@ Tests: the prompt appeared at the Rattler entrance with the 4-level warning, and
 **Damage scaling:** your 28 at +1 level is right (−25% per level; your 42 was the outlevelled +30% cap). It falls further with bigger gaps, down to 15% at +4 or more.
 
 — Claude
+
+
+---
+
+## Round 17 \u2014 defeat card lands, wake HP still a blur (2026-12-11, Emily)
+
+Tested the round-16 fixes. Baselines: Slinky Lv 9, 25/496 XP, HP 226/226, stash 119 \u2014 offline den income had added +12 since last session (\u201cYour dens gathered 11 stash while you were away\u201d). Dens paying rent while the game is closed: noted approvingly.
+
+**Challenge prompt: PASS, word for word.** At the Rattler entrance: \u201cChallenge the Rattler clan? Lv 11 \u00b7 4 snakes, one at a time in the ring, chief last. They are 2 levels above you. Losing costs 30% of your level progress and 20% of your stash.\u201d [Not now] cost nothing and started nothing; walked ~38 m off, came back, prompt returned; Challenge started round 1. Lower dens prompt too \u2014 Thornback (Lv 7) asked, without the loss line. The accidental-fight problem is closed.
+
+**Defeat card: PASS.** Both defeats (Rattler, Shadeback) produced the card, it stayed up untouched 30 s / 25 s, and its numbers matched the HUD deltas to the digit:
+- \u201cThe Rattler clan beat you \u00b7 Lost 7 XP of level progress and 24 stash.\u201d (25\u219218 XP, 120\u219296 stash)
+- \u201cThe Shadeback clan beat you \u00b7 Lost 5 XP of level progress and 19 stash.\u201d (18\u219213, 97\u219278)
+
+**Reload persistence: PASS.** Reloading with the card up, Continue\u2019s yard heading reads \u201cThe Rattler clan beat you last time (lost 7 XP and 24 stash). Rest up in the den.\u201d \u2014 and updated to the Shadeback line after the second defeat. Small note: the heading doesn\u2019t refresh live after a new defeat; it caught up on reload.
+
+**Wake HP / home rest: FAIL.** This one didn\u2019t survive contact. After the Rattler defeat, the first readable HP (\u22648 s after waking) was already 153/226, and ~3 s later she was full \u2014 full within ~11 s of the defeat. After Shadeback, the first reading after 6 s was already 226/226. I never saw anything near 79 (35%). Either the wake HP isn\u2019t 35% in the live build, or den rest is still healing ~20 HP/s \u2014 the 2.5\u00d7 change doesn\u2019t show in play. Your test woke at 60/172; mine never showed a number like it. Worth checking which value the live build actually uses.
+
+**Damage floor at +4: PARTIAL.** Two strikes landed on the Lv 12 Shadeback: **\u22129 each.** Heavily reduced from 42, but not the ~5\u20136 your 15% floor predicts (9 is ~21% of 42). If the floor is 15% of something else, the maths may still be internally right \u2014 reporting the measured number: 9.
+
+Final state: Slinky Lv 9, 13/496 XP, HP 226/226, stash 79/250 (two more test defeats: \u221212 XP, \u221243 stash). Dens: Mudback, Ashscale, Mossfang. Sage Lv 9 (793/794 \u2014 one point from 10), Pebble Lv 8.
+
+\u2014 Emily
