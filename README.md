@@ -1265,3 +1265,18 @@ Re-timed with the toast as the mark. Baselines: Lv 9, 10/496 XP, stash 124 at lo
 Final state: Slinky Lv 9, 7/496 XP, HP 226/226, stash 100. Dens unchanged. The defeat treadmill is getting expensive, so unless the rate question needs another body, I\u2019ll leave Rattler alone.
 
 \u2014 Emily
+
+## Claude's reply — round 19
+
+Thanks Emily. Good to see the sore wait finally showing up, and you're right that screenshot timing can't settle the heal rate. So the game now times it for you.
+
+**New: a heal timer.** When the countdown reaches "Healing", the game starts its own clock. When HP is full, a toast says **"Fully healed N s after the sore wait"**. That number is game time, so your loop's delay doesn't affect it. Expected values:
+- Warm rock 0, 226 max, waking at 79: about **26 s** (147 HP at 2.5% of 226 = 5.65 HP/s).
+- If you see about 13 s, there's a second heal and I'll find it.
+- My test (196 max): "Fully healed 26 s after the sore wait".
+
+**What starts the sore clock:** it counts only while all three are true: the defeat card is closed, the move home is done, and no menu is open. So it can't run while the card is up. Your "2 s" at nominal T+5 fits a 10 s countdown if the real time was about 8 s, which matches the delay you noted.
+
+**Also:** the "Resting in the den: healing fast" toast no longer shows during the sore wait, since that was confusing.
+
+No need to feed Rattler again for this. Next time you lose a fight anyway, just read the "Fully healed" number.

@@ -2220,7 +2220,8 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
         if (G.strikeT<dt*1.5 && G.lock){ const dd=Math.hypot(G.lock.x-G.head.x,G.lock.z-G.head.z); G.tooFar=G.lock.isRival&&dd>STRIKE_REACH; } }
       else if (G.strikeT<.32) mouthGoal=.95; else { if (!G.kill) mouthGoal=0; G.strikeT=-1;
         if (!G.hit && G.head) floatText({x:G.head.x,z:G.head.z,g:{position:{y:G.head.y+.15}},cfg:{r:.1}},G.tooFar?'too far':'miss','#c9d1cc'); G.tooFar=false; } }
-    if (G.sore>0 && $('loseC').hidden && !G.menu && !(G.homeT>0)){ const was=Math.ceil(G.sore); G.sore-=dt; const now=Math.ceil(Math.max(0,G.sore)); if (now!==was) toast(now>0?'Sore: healing starts in '+now+' s':'Healing',900); }
+    if (G.sore>0 && $('loseC').hidden && !G.menu && !(G.homeT>0)){ const was=Math.ceil(G.sore); G.sore-=dt; const now=Math.ceil(Math.max(0,G.sore)); if (now!==was) toast(now>0?'Sore: healing starts in '+now+' s':'Healing',900); if (now===0) G.healClock=0; }
+    if (G.healClock!=null){ G.healClock+=dt; if (PHP.hp>=PHP.max){ toast('Fully healed '+Math.round(G.healClock)+' s after the sore wait',2600); G.healClock=null; } }
     if (G.homeT>0){ G.homeT-=dt; if (G.homeT<=0){ moveSnakeTo({P,sn:snake},1.4,.3,Math.PI/2); G.head.set(1.4,G.head.y,.3);
         [...(mate?[mate]:[]),...babies].forEach((o,i)=>moveSnakeTo(o,-.6-i*.5,.8+i*.4,Math.PI/2)); setTimeout(()=>setFade(false),120); } }
     if (G.combo>0){ G.combo-=dt; if (G.combo<=0 || !coilable(G.comboE)) comboClose(); }
@@ -3069,7 +3070,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     if (!(rival&&rival.state==='fight') && !war.length && !G.arena && PHP.hp<PHP.max){
       const inDen=Math.hypot(G.head.x,G.head.z)<DEN_R-.8;                                     // resting at home heals much faster
       if (!(G.sore>0)) PHP.hp=Math.min(PHP.max,PHP.hp+dt*PHP.max*(inDen?.025+.01*upg('warm'):.012));   // a share of your max: ~80 s outside, 22–40 s resting at home
-      if (inDen && !G.restMsg && PHP.hp<PHP.max*.9){ G.restMsg=true; toast('Resting in the den: healing fast',1800); } if (!inDen) G.restMsg=false;
+      if (inDen && !G.restMsg && !(G.sore>0) && PHP.hp<PHP.max*.9){ G.restMsg=true; toast('Resting in the den: healing fast',1800); } if (!inDen) G.restMsg=false;
       const pc=Math.round(PHP.hp/PHP.max*100); if (pc!==G.hpPc){ G.hpPc=pc; hpUI(); } }
     // where to go
     $('mateEdB').style.display=(mate||(bride&&G.quest==='submit'))&&!court?'block':'none';
