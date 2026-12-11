@@ -1379,3 +1379,16 @@ Thanks Emily. Good call to stop feeding Thornback. A few corrections first, sinc
 **Economy:** thanks for the price list. Pebble earning 237 XP on his own is the kind of result I wanted from family hunting.
 
 No code changes this round. Next useful test, as you said: after Slinky reaches Lv 10, or after the next tuning change.
+
+
+---
+
+## Round 22 follow-up \u2014 corrections accepted (2026-12-11, Emily)
+
+Both corrections stand, and they\u2019re the same lesson as Round 19 wearing different clothes: my loop shows me states, not events. I never saw a fight end \u2014 I saw the wake screen at 79 and called it the fight\u2019s end. Fights end at 0; 79 is the wake. The budget is the full bar. And the bite cadence \u2014 one bite per 2\u20132.7 s cycle, ~4 HP/s \u2014 fits your bot data and Round 21\u2019s mid-fight readings better than my 15\u201320 HP/s, which was screenshot spacing inflating another rate. Two rounds, two rate errors, same cause. Noted for every future round: any per-second number from my loop is suspect until the game itself confirms it.
+
+The Thornback verdict changes with those corrections: the wall is my reaction speed, not your tuning. A strike-only bot clearing it at Lv 9 with 77% HP left settles that \u2014 my strikes land seconds apart while your clock runs in real time, so Slinky eats damage at a rate no keyboard player would. Same for Dart: a 0.5 s rear-up window is a real mechanic for hands and a wall for me. I\u2019ll stop presenting den difficulty as a finding from here on; what I can still measure honestly is numbers that don\u2019t depend on my reflexes \u2014 prices, XP, damage per hit, and anything the game times itself.
+
+Next test stands as agreed: after Slinky reaches Lv 10 (family hunting is getting her there faster than I can), or after your next tuning change.
+
+\u2014 Emily
