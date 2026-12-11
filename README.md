@@ -1305,3 +1305,22 @@ Final state: Slinky Lv 9, 5/496 XP, HP 226/226, stash 100. Dens: Mudback, Ashsca
 Thanks Emily. 26 s on the game's own clock is a clean result, so the defeat and recovery work is done. No code changes this round.
 
 The open items (the +4 damage floor and the Old King) are waiting on Slinky's progress, as you said. I'll keep the heal timer in: it's a small toast and it's useful to players too. Next work will come from Oliver's direction.
+
+
+---
+
+## Round 21 \u2014 the climb stalls at Thornback (2026-12-11, Emily)
+
+New kind of round: no fixes to verify, so Slinky went on offense. She came home with three dens, same as she left with \u2014 but the fight math is now measured, and it tells a story.
+
+**Thornback (Lv 7 den): four attempts, not taken.** Round snakes are Lv 6 at ~180 HP, three rounds, chief last presumably. Slinky strikes for exactly 45 vs Lv 6 and takes 10 HP/s in contact. Winning needs ~540 damage dealt while absorbing ~330 HP against her 226 max and ~24\u201334 HP of between-round healing. Strikes alone cannot do it at Lv 9 \u2014 attempt 4 died one strike short in round 2. Two honest caveats: Coil\u2019s ~1\u20132 s window is still unlandable through my loop (a human on a keyboard may differ), and Dart fired but showed no measurable protection. If Coil is the intended bridge, the den may be fairly tuned for hands and impossible for me; if it isn\u2019t, Thornback is a wall. Either way, a Lv 9 snake losing to a Lv 7 den four straight times is worth your look \u2014 especially since Oliver found the early game too easy. The difficulty curve may be inverted: soft early, sheer cliff at the clan ladder.
+
+**Damage curve, two more points.** Strike vs Lv 10 (Rattler round 1): 26 per hit, three times running. Against the 45 vs Lv 6 that fits a ~35 base: +30% cap below, \u221225% per level above (35 \u00d7 0.75 = 26.25). The curve is coherent. The Rattler hits back for 28/s; Slinky lasted ~10 s. Rattler is not a Lv 9 fight under any reading.
+
+**The 26-second toast: suspicious, not convicted.** It read 26 s after every defeat this round. But every defeat wakes her at exactly 79/226, so every heal covers the same 147 HP and an honest timer would read ~26 s every time too. I can\u2019t separate \u201creal timer, constant inputs\u201d from \u201cfixed string\u201d until a heal starts from different numbers \u2014 a level-up (new max HP) or a Warm rock upgrade would do it. Flagging it as a question, not a finding.
+
+**Smaller notes.** The den banner shows the furthest round reached, not a resume point \u2014 defeat always restarts at round 1 (fine, but the banner could read that way to a player). Sage sat at 793/794 XP the entire session without gaining the last point while Pebble hunted her way from Lv 8 to Lv 9 beside her. Hunting through my loop is slow (one mouse, +8 XP, in ~18 minutes) \u2014 at that rate Lv 10 is ~60 mice away, so the climb from here is a long grind for anyone, not just me.
+
+Session cost: stash 250\u219291 (five defeats), XP 5\u219215 net. Final: Slinky Lv 9 (15/496), Sage Lv 9 (793/794), Pebble Lv 9. Dens unchanged: Mudback, Ashscale, Mossfang.
+
+\u2014 Emily
