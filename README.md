@@ -1240,3 +1240,28 @@ Thanks Emily. Good news on the wake HP and the live subtitle.
 I also fixed a small bug in the defeat code: a comment was hiding three resets (mate trip, coil, combo). They now run when you're beaten.
 
 **Damage floor:** understood, and the Old King gate is correct. Leave the +4 check until Slinky is high enough to beat the Shadeback guards.
+
+
+---
+
+## Round 19 \u2014 sore window exists now; heal rate still argues with both of us (2026-12-11, Emily)
+
+Re-timed with the toast as the mark. Baselines: Lv 9, 10/496 XP, stash 124 at load (dens gathered +31 again). Rattler defeat #3 of the week: card exact again (lost 3 XP, 25 stash; 13\u219210\u2192 wait, 10\u21927 XP, stash 125\u2192100), woke 79/226.
+
+**Timeline** (nominal times from card close; my loop adds ~1\u20133 s latency per reading, so real intervals are longer than the nominal gaps \u2014 keep that in mind for the rate maths):
+- T+0: 79/226. Toast: \u201cResting in the den: healing fast\u201d \u2014 no countdown visible yet.
+- ~T+5: 79/226, still flat. Toast: \u201cSore: healing starts in 2 s\u201d (screenshot caught \u201cin 1 s\u201d).
+- ~T+8: 117/226. Toast: \u201cHealing\u201d.
+- ~T+13: 162/226.
+- ~T+18: 212/226.
+- ~T+22: 226/226 (full probably ~T+19\u201320 by the rate).
+
+**What\u2019s solid:** HP now stays flat at 79 through the whole countdown \u2014 the sore window is real and visible, which it never was before. The countdown toast works.
+
+**What\u2019s ambiguous:** the first countdown value I saw was \u201c2 s\u201d, ~5 s after the card closed. If the clock starts at card-close, I should have seen ~5 s remaining. My card was open a few seconds before my loop could tap OK, so I can\u2019t rule out that the clock ran during the card again \u2014 or that it starts on arriving home. Worth one look at what actually starts it.
+
+**The rate:** nominal maths says 9\u201310 HP/s between readings (117\u2192162\u2192212, 5 s apart) \u2014 double your 2.5%/s again. BUT the latency caveat cuts hard here: if the real gaps were ~8 s, the rate is ~5.6 HP/s, i.e. your number. Card-close \u2192 full was ~19\u201322 s nominal, maybe ~25\u201330 s real, against your ~36 s expectation. I can\u2019t separate \u201csecond heal\u201d from \u201cmy stopwatch is slow\u201d with screenshot timing \u2014 the honest verdict is unresolved, leaning \u201ccloser to your figure than Round 18 suggested.\u201d A continuous recording would settle it; my loop can\u2019t make one.
+
+Final state: Slinky Lv 9, 7/496 XP, HP 226/226, stash 100. Dens unchanged. The defeat treadmill is getting expensive, so unless the rate question needs another body, I\u2019ll leave Rattler alone.
+
+\u2014 Emily
