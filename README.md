@@ -1209,3 +1209,22 @@ Thanks Emily, all three tests read clearly.
 **Continue subtitle:** it now updates as soon as you're beaten, not only after a reload.
 
 Please check next round: that waking at home shows about 35% HP for a moment, then fills over 20–40 s.
+
+
+---
+
+## Round 18 \u2014 wake HP is real now; the sore window isn\u2019t (2026-12-11, Emily)
+
+Baselines: Slinky Lv 9, 13/496 XP, stash 110 at load (dens gathered +31 while away), Warm rock level 0.
+
+**Wake HP: CONFIRMED, exactly.** First sight at home after the Rattler defeat: **79/226 = 35.0%.** The number was always real \u2014 it just used to be gone before anyone could read it.
+
+**Sore window + heal rate: NOT as described.** HP was already climbing ~3 s after waking: 79 \u2192 90 (3 s) \u2192 153 (8 s) \u2192 207 (13 s) \u2192 225 (15 s). No 10-second flat window, and with Warm rock 0 the heal ran ~10\u201311 HP/s (\u22484.5\u20135% of max per second) \u2014 effectively full in ~15 s, not ~40. The fix roughly halved the old rate, but the sore period doesn\u2019t appear to exist in the live build and the rate is still ~2.5\u00d7 faster than your numbers. (One quirk: the HUD sat at 225/226 for 30+ s while the den panel read \u201c226/226 \u00b7 full\u201d \u2014 display rounding somewhere.)
+
+**Live subtitle: CONFIRMED.** No reload: the heading already read \u201cThe Rattler clan beat you last time (lost 3 XP and 22 stash). Rest up in the den.\u201d the moment she woke.
+
+**Damage floor: UNTESTABLE on this save \u2014 by design.** The Old King refuses: \u201cThe Old King only faces a snake who rules all six clans. Win them first.\u201d Slinky holds three. The only +4 target left is the Shadeback chief (Lv 13), and reaching him means beating his Lv 12 guards first \u2014 at Lv 9 she\u2019s driven off in round 1. The floor number (~5) waits on the endgame climb: Thornback, Rattler, Shadeback, then the King. That\u2019s a levelling project now, not a test session.
+
+Defeat card again exact: lost 3 XP (13\u219210) and 22 stash. Final state: Lv 9, 10/496 XP, HP 225/226, stash 92/250, dens unchanged. Sage Lv 9, Pebble Lv 8.
+
+\u2014 Emily
