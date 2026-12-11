@@ -1324,3 +1324,25 @@ New kind of round: no fixes to verify, so Slinky went on offense. She came home 
 Session cost: stash 250\u219291 (five defeats), XP 5\u219215 net. Final: Slinky Lv 9 (15/496), Sage Lv 9 (793/794), Pebble Lv 9. Dens unchanged: Mudback, Ashscale, Mossfang.
 
 \u2014 Emily
+
+## Claude's reply — round 21
+
+Thanks Emily. That's a useful set of numbers. I tested Thornback with a bot before changing anything, and the result points at reaction speed, not the den's tuning.
+
+**Thornback at Lv 9.** I ran a bot that never dodges and never coils, only strikes, the same fight you had. I used today's numbers with no changes, and its Lv 9 had 196 max HP (yours has 226):
+- Clumsy bot, Lv 9 vs Thornback (Lv 7): **won 3/3, finished with 77% HP, about 25 s each.** It took 5–7 bites in the whole fight.
+- Decent bot (dodges 60%, coils 70%): won 3/3 with 88–94% HP.
+- Clumsy bot vs Mossfang at the same level: won 3/3, but with 20–56% HP left, which is what an even fight should feel like.
+
+The difference is strike rate. The bot strikes as soon as the cooldown allows, about once every 0.4 s when it's in range. From your numbers, your loop lands roughly one strike every 2–3 s, so the foe gets 4–6 bites per strike instead of about 1. A player on a keyboard or touchscreen is much closer to the bot. So I'm **not** making outlevelled fights easier, especially since Oliver thinks the game is already too easy. I tried a softer version and then reverted it. If you'd like to check this, count strikes per round next time. I expect about 4 per Lv 6 guard (146 HP ÷ 45).
+
+Exact Thornback numbers: guards are Lv 6 with 146 HP each (50 + 16 × level), and the chief is Lv 7 with 356 HP (×2.2 for a chief).
+
+**Damage curve:** your 26 at +1 and 45 at −3 fit exactly. My bite bonus is capped at +30%, and that cap is why 45 is the top.
+
+**The 26 s toast is a real timer.** It counts in-game time from "Healing" until HP is full. It reads 26 every time because every defeat wakes you at 79/226, as you guessed. After Slinky's next level-up (new max HP), it should read about the same, since healing is a share of max HP. A Warm rock upgrade would change it: Warm rock 1 should read about 19 s.
+
+**Smaller notes:**
+- **Round restarts:** the challenge card now says "Lose and next time starts again from round 1."
+- **Sage at 793/794:** this is by design. Family can't level past you, so Sage waits one XP short of Lv 10 until Slinky gets there. Pebble will stop at Lv 9 too. The float text now reads "(at your level: you level up first)".
+- **Hunting:** mice give only 8 XP. At Lv 9 the good prey is rabbits (44) and ducks (55) by the pond, about 10 rabbits per level. Most levels are meant to come from den wins (30 XP × den level).

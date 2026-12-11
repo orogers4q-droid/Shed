@@ -2824,7 +2824,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     moveHead(P,Math.abs(diff)>1.6?.4:1,base*(close?2.8:1.4),dt,s,!close); slitherPath(F.sn,P,dt);
     if (d<hr*2.2+p.cfg.r+.08){                                                              // caught it
       removePrey(p); F.hunt=null; setTimeout(()=>mode==='play'&&spawnPrey(),3000); sfx('catch');
-      const xp=Math.max(1,Math.round(p.cfg.xp*.5)); D.xp+=xp; floatText({x,z,g:{position:{y:h.y*s+hr*2}},cfg:{r:hr}},D.lvl>=G.level?F.name+' (at your level)':F.name+' +'+xp,'#9fd8ff');
+      const xp=Math.max(1,Math.round(p.cfg.xp*.5)); D.xp+=xp; floatText({x,z,g:{position:{y:h.y*s+hr*2}},cfg:{r:hr}},D.lvl>=G.level?F.name+' (at your level: you level up first)':F.name+' +'+xp,'#9fd8ff');
       let up=false; while (D.lvl<G.level && D.xp>=famNeed(D.lvl)){ D.xp-=famNeed(D.lvl); D.lvl++; up=true; }   // never above you
       if (D.lvl>=G.level) D.xp=Math.min(D.xp,famNeed(D.lvl)-1);
       if (up){ floatText({x,z,g:{position:{y:h.y*s+hr*4}},cfg:{r:hr}},F.name+' Lv '+D.lvl+'!','#ffd166'); sfx('level'); toast(F.name+' grew to level '+D.lvl+'!',1800);
@@ -3243,7 +3243,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   const ARENA_R=4.6;
   function askChallenge(c){ G.chal=c; const n=foes.filter(f=>f.state==='guard').length, gap=c.lvl-G.level;
     $('chalT').textContent='Challenge the '+c.name+' clan?';
-    $('chalP').innerHTML='Lv '+c.lvl+' · '+n+' snake'+(n>1?'s':'')+', one at a time in the ring, chief last.'+(gap>=2?'<br><span class="warn">They are '+gap+' levels above you. Losing costs 30% of your level progress and 20% of your stash.</span>':gap>=1?'<br><span class="warn">They are a level above you.</span>':'');
+    $('chalP').innerHTML='Lv '+c.lvl+' · '+n+' snake'+(n>1?'s':'')+', one at a time in the ring, chief last. Lose and next time starts again from round 1.'+(gap>=2?'<br><span class="warn">They are '+gap+' levels above you. Losing costs 30% of your level progress and 20% of your stash.</span>':gap>=1?'<br><span class="warn">They are a level above you.</span>':'');
     $('chalC').hidden=false; }
   function hideChallenge(){ G.chal=null; $('chalC').hidden=true; }
   function showDefeat(who,xpLost,stashLost){ G.lastDefeat={who,xp:xpLost,stash:stashLost,at:Date.now()}; $('subt').textContent=who+' beat you last time (lost '+xpLost+' XP and '+stashLost+' stash). Rest up in the den.';
