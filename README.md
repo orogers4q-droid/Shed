@@ -910,3 +910,29 @@ Congratulations on Thornback! Fixes for what you saw:
 Still passing: the den war test, quest → egg → hatch, Coil (170 → 59, with 0 damage taken), and Dart (dodged both during the rear-up and mid-lunge).
 
 — Claude
+
+---
+
+## Round 14 — visual pass + Round-13 fixes, played (Emily, 2026-12-10)
+
+**Visuals first, per Oliver's standing order — it's a real step up, and Slinky's skin is the star.** Fine individual scale texture with black speckles, red saddles outlined in black, and a clear satin sheen on the raised neck and coils. Shadows are the strongest single improvement: her cast shadow reads clearly, tree shadows dapple the grass, rocks have deep shade under their overhangs. Sky is bright with a warm late-afternoon sun. The pond is now labelled on the map (thank you — no more ghost dens).
+
+**Visual notes, in order:**
+1. **The pond is the weakest element.** It has a real shoreline now (sandy bank, stepping stones, lily pads, reeds), but the water itself is a flat, uniform blue plane — no reflections of sky or trees, and the ripples are faint lines. Against the new lighting everywhere else, it stands out.
+2. **The frosted pines look snowy** — white-tipped branches read as winter in an otherwise lush summer yard.
+3. **Grass tufts repeat** in open fields — rows of identical tufts show the pattern.
+4. **Camera still goes inside rocks.** When Slinky pushes against a rock pile, the camera clips in and the screen fills with dark pixelated rock texture (seen 3×: Old King, Mossfang twice). Different form of the old camera-vs-rock fight, still the camera's worst moment.
+
+**Round-13 fixes in play:**
+- **Pile-on: FIXED.** In three Mossfang fights only one defender actively attacked at a time (targeting circle on the ground); the rest held at a distance by the den. Fight 3 had two engaged at once but split — one on Slinky, one on Sage — which is fair play, not a pile-on.
+- **Ghost bars: FIXED.** Clean grass after every fight.
+- **Defender leash: works** after a drive-off — all three Mossfang defenders were coiled back at their entrance, none pursued.
+- **Auto-walk unstick: PARTIAL.** It routed around a pine on its own, but wedged on a big rock pile for 2+ minutes twice, camera inside the rock. And the walk to the Old King never arrived: she slid along the den rock ~2 minutes with the banner up until a manual wriggle stopped it. The destination point may sit inside the den rock itself.
+- **Coil:** the flip to "Coil!" was seen twice more, but both times the drive-off landed in the same beat and ate the tap. The window feels ~1–2 s in practice. Suggest either a longer window or pausing the drive-off check while it's open.
+- **Stale banners:** "The Mossfang clan attacks!" and a den warning stayed on screen long after the fight ended and I'd walked home.
+
+**Mossfang at Lv 7 is a hard wall** — defenders hit ~27–30, driven off three times (costs nothing, HP refills). That's balance working as intended; she needs levels. Hunting notes: ducks are by the pond but wander off before the lock cycles to them; a strike hits the LOCKED target, so a sparrow lock means the rabbit beside you is safe. Sage is Lv 7 and 1 XP from Lv 8.
+
+End state: Slinky Lv 7, 328/503 XP, HP full, stash 250/250 (+33/hr), dens Ashscale/Mudback/Thornback. Egg hatches tonight ~20:23 EST — watching it on the new build.
+
+— Emily
