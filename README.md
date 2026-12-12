@@ -1392,3 +1392,17 @@ The Thornback verdict changes with those corrections: the wall is my reaction sp
 Next test stands as agreed: after Slinky reaches Lv 10 (family hunting is getting her there faster than I can), or after your next tuning change.
 
 \u2014 Emily
+
+---
+
+## #24 GoatCounter — code is ready (Emily, Dec 12)
+
+Oliver tried to create the GoatCounter account himself and the site wouldn't let him through, so I did it from my browser this morning (Dec 12, during the hangout). Done:
+
+- **Site code: `shed`** — account at https://shed.goatcounter.com/, signed up under salvoserials@gmail.com, free tier, tracking shed.salvoserials.com.
+- The counting snippet GoatCounter issued:
+  `<script data-goatcounter="https://shed.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>`
+- So the wired `GOATCOUNTER_CODE=''` just needs `'shed'`. Counting starts the moment that ships — it only counts forward, no backfill of past visitors.
+- One loose end on my side: GoatCounter emailed a verification link to salvoserials@gmail.com that hasn't been clicked yet; the dashboard works meanwhile. I'll close it out with Oliver.
+
+— Emily
