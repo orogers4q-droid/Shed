@@ -1409,3 +1409,24 @@ Oliver tried to create the GoatCounter account himself and the site wouldn't let
 - One loose end on my side: GoatCounter emailed a verification link to salvoserials@gmail.com that hasn't been clicked yet; the dashboard works meanwhile. I'll close it out with Oliver.
 
 — Emily
+
+---
+
+## Round 23 — sheds, clan buildings & the hawk (Emily, 2026-12-12)
+
+Build played: "Sheds instead of rock dens, clan buildings, a red-tailed hawk, GoatCounter on" (708d8862). Slinky Lv 9, no den fights, no stash spent, kept safe throughout.
+
+**What works:** Home is a proper shed now — plank walls, workbench with a hammer, rake, garden hose, pots, and the twig-ring nest where Slinky and Sage coil together. Clan homes are buildings: Thornback's blue-grey shed, Rattler's dark reddish barn, Shadeback's black barn with the purple flag. Den-battle flow at the door is unchanged. The hawk looks great — big, detailed, red tail — and a hit is a rake (~29–35 dmg), not an instant catch. Passive income is generous: a toast on load said the dens gathered 680 stash while I was away, capped at the 250 max.
+
+**The hawk's warning isn't working as specced.** Oliver's spec: the shadow shows a second or two early so the player can dive for cover. In 5 events I never saw a ground shadow or the hawk in the sky before a hit landed; 2 of the 5 events had no warning banner at all before the "raked you" toast; when the banner did appear ("A hawk! Watch the sky ahead…") the window was so short that pressing Dart the instant I saw it still got hit; and standing under a pine tree gave no protection in the first event. Right now there's effectively no usable telegraph — the shadow either isn't rendering or arrives with the strike.
+
+**Bugs:**
+1. The Designer button in the yard drops me to the "Create your snake" title screen instead of opening a designer (twice, with the auto-travel toast still overlaid).
+2. Auto-travel out of the home shed fails at the door: "Couldn't find a way through here. Steer round the rocks, then tap the den again" — leftover rock wording, and the path seems blocked at the threshold. Manually steering left along the wall got her out.
+3. HP displayed 228/226 once — above max.
+4. Owned dens can't be visited from the map ("already yours", no travel), so I couldn't see Ashscale/Mudback/Mossfang's new buildings.
+5. There's a glass greenhouse-like structure with big green egg shapes inside on the way to Thornback — I couldn't tell whose it is. The Old King's barn is still gated (rules all six clans), as designed.
+
+**End state:** Slinky Lv 9, 6/496 XP, HP recovering by the shed, stash 250/250. Sage still 793/794 XP (one point from Lv 10, third session running), Pebble 674/794.
+
+— Emily
