@@ -705,6 +705,22 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   const nest=new THREE.Group(); nest.visible=false; turntable.add(nest);
   const DEN_R=6.2, GAP_A=0, GAP_HALF=.42;           // the den's opening faces +x
   const nearGap=(a,extra)=>Math.abs(Math.atan2(Math.sin(a-GAP_A),Math.cos(a-GAP_A)))<GAP_HALF+extra;
+  // ---------- buildings: your shed and the clans' sheds, barn, coop and greenhouse ----------
+  // Every building is a square box of walls with one door. In its own frame the door faces +x;
+  // gapA is the world direction the door faces. S = inner half-width, So = outer half-width,
+  // inR = how far inside a snake may roam (a circle that fits within the walls; the corners hold clutter).
+  const HOME={x:0,z:0,gapA:GAP_A,S:5.2,So:5.34,door:1.5,inR:DEN_R-1.3,H:2.8,h0:0,home:true};
+  const BUILDINGS=[HOME];
+  function bLocal(b,x,z){ const dx=x-b.x, dz=z-b.z, c=Math.cos(b.gapA), s=Math.sin(b.gapA); return [dx*c+dz*s,-dx*s+dz*c]; }
+  function bWorld(b,lx,lz){ const c=Math.cos(b.gapA), s=Math.sin(b.gapA); return [b.x+lx*c-lz*s,b.z+lx*s+lz*c]; }
+  const bInside=(b,x,z,m)=>{ const [lx,lz]=bLocal(b,x,z); return Math.max(Math.abs(lx),Math.abs(lz))<b.So+(m||0); };
+  const bDoor=(b,lx,lz)=>lx>0 && Math.abs(lz)<b.door-.15;
+  const inCover=(x,z)=>BUILDINGS.some(b=>b.So!=null && bInside(b,x,z,-.1));
+  // keep a point out of a building's walls: back inside the roaming circle, or out past the wall, whichever is nearer
+  function bPush(b,x,z,m){ if (b.So==null) return null; m=m??.3; const [lx,lz]=bLocal(b,x,z), out=b.So+m, ext=Math.max(Math.abs(lx),Math.abs(lz));
+    if (ext>=out) return null; const r=Math.hypot(lx,lz); if (r<=b.inR || bDoor(b,lx,lz)) return null;
+    if (r-b.inR<out-ext) return bWorld(b,lx*b.inR/r,lz*b.inR/r);
+    return Math.abs(lx)>=Math.abs(lz)?bWorld(b,Math.sign(lx)*out,lz):bWorld(b,lx,Math.sign(lz)*out); }
   let rockKit=null;
   const bumps=[];                                   // things the snake climbs over: {kind, x, z, ...} in world units                                  // walkable radius inside the rock wall (world units)
   { const tex=(base,spots,n)=>{ const cv=document.createElement('canvas'); cv.width=cv.height=256; const x=cv.getContext('2d');
@@ -1275,19 +1291,166 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
         uv[(f+k)*2]=u0*scale; uv[(f+k)*2+1]=v0*scale; } }
     q.setAttribute('uv',new THREE.BufferAttribute(uv,2)); return q;
   }
-  // ---------- den: a ring of boulders around a dirt floor, with a few props ----------
+  // ---------- sheds: weathered boards, tin or shingle roofs, doors, windows (all drawn here, no image files) ----------
+  const texCache={};
+  function canvasTex(key,w,h,draw){ if (texCache[key]) return texCache[key]; const cv=document.createElement('canvas'); cv.width=w; cv.height=h; draw(cv.getContext('2d'),w,h);
+    const t=new THREE.CanvasTexture(cv); t.encoding=THREE.sRGBEncoding; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; texCache[key]=t; return t; }
+  // one board: pale wood with long wavy grain, a knot or two, nail holes, and darker worn edges (tinted per board)
+  const plankTex=()=>canvasTex('plank',128,512,(x,w,h)=>{ x.fillStyle='#d6c9b4'; x.fillRect(0,0,w,h);
+    for (let i=0;i<70;i++){ let px=Math.random()*w; x.strokeStyle=Math.random()<.7?'#6e5a44':'#efe6d6'; x.globalAlpha=.08+Math.random()*.22; x.lineWidth=.6+Math.random()*1.6; x.beginPath(); x.moveTo(px,0);
+      for (let y=0;y<=h;y+=16){ px+=(Math.random()-.5)*2.2; x.lineTo(px,y); } x.stroke(); }
+    for (let k=0;k<2;k++){ const kx=20+Math.random()*(w-40), ky=60+Math.random()*(h-120); x.globalAlpha=.55; x.fillStyle='#4a3826'; x.beginPath(); x.ellipse(kx,ky,4+Math.random()*4,8+Math.random()*7,0,0,6.29); x.fill();
+      x.globalAlpha=.25; x.strokeStyle='#4a3826'; for (let r=1;r<4;r++){ x.beginPath(); x.ellipse(kx,ky,6+r*5,13+r*9,0,0,6.29); x.stroke(); } }
+    for (let i=0;i<500;i++){ x.globalAlpha=Math.random()*.12; x.fillStyle=Math.random()<.5?'#2e2418':'#fff'; x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,2+Math.random()*10); }
+    x.globalAlpha=.85; x.fillStyle='#1c150e'; for (const ny of [h*.1,h*.9]) for (const nx of [w*.3,w*.7]){ x.beginPath(); x.arc(nx,ny,2.2,0,6.29); x.fill(); }
+    const eg=x.createLinearGradient(0,0,w,0); eg.addColorStop(0,'rgba(30,20,10,.75)'); eg.addColorStop(.07,'rgba(30,20,10,0)'); eg.addColorStop(.93,'rgba(30,20,10,0)'); eg.addColorStop(1,'rgba(30,20,10,.75)');
+    x.globalAlpha=1; x.fillStyle=eg; x.fillRect(0,0,w,h);
+    const vg=x.createLinearGradient(0,0,0,h); vg.addColorStop(0,'rgba(40,30,15,.25)'); vg.addColorStop(.15,'rgba(0,0,0,0)'); vg.addColorStop(.85,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(40,30,15,.45)'); x.fillStyle=vg; x.fillRect(0,0,w,h); });
+  // corrugated tin: bright ridges, dark troughs, rust running down from the nails
+  const tinTex=()=>canvasTex('tin',256,256,(x,w,h)=>{ for (let i=0;i<w;i++){ const v=.62+.38*Math.sin(i/w*Math.PI*2*12); const g=Math.round(110+v*120); x.fillStyle=`rgb(${g},${g},${g})`; x.fillRect(i,0,1,h); }
+    for (let i=0;i<34;i++){ const px=Math.random()*w, L=20+Math.random()*h*.8, py=Math.random()*h; const gr=x.createLinearGradient(0,py,0,py+L); gr.addColorStop(0,'rgba(120,55,20,.65)'); gr.addColorStop(1,'rgba(120,55,20,0)');
+      x.fillStyle=gr; x.fillRect(px,py,2+Math.random()*7,L); }
+    for (let i=0;i<900;i++){ x.globalAlpha=Math.random()*.25; x.fillStyle=Math.random()<.6?'#5a2e14':'#e8e2d8'; x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,1+Math.random()*3); } x.globalAlpha=1; });
+  // shingles: staggered rows of tabs with dark gaps and a shadow under each row
+  const shingleTex=()=>canvasTex('shingle',256,256,(x,w,h)=>{ const rows=8, rh=h/rows; x.fillStyle='#222'; x.fillRect(0,0,w,h);
+    for (let r=0;r<rows;r++){ const off=(r%2)*16, tabs=8; for (let k=-1;k<=tabs;k++){ const tx=k*w/tabs+off, g=Math.round(150+Math.random()*70);
+        x.fillStyle=`rgb(${g},${g*.97|0},${g*.93|0})`; x.fillRect(tx+1.5,r*rh+1,w/tabs-3,rh-2);
+        for (let s=0;s<40;s++){ x.globalAlpha=Math.random()*.3; x.fillStyle=Math.random()<.5?'#000':'#fff'; x.fillRect(tx+Math.random()*w/tabs,r*rh+Math.random()*rh,1.5,1.5); } x.globalAlpha=1; }
+      const sg=x.createLinearGradient(0,r*rh+rh*.65,0,r*rh+rh); sg.addColorStop(0,'rgba(0,0,0,0)'); sg.addColorStop(1,'rgba(0,0,0,.45)'); x.fillStyle=sg; x.fillRect(0,r*rh,w,rh); } });
+  const strawTex=()=>canvasTex('straw',256,256,(x,w,h)=>{ x.fillStyle='#b8984f'; x.fillRect(0,0,w,h);
+    for (let i=0;i<1600;i++){ x.strokeStyle=['#e0c47a','#8f7236','#d4b765','#6e5528','#efdc9a'][i%5]; x.globalAlpha=.35+Math.random()*.5; x.lineWidth=.8+Math.random()*1.4;
+      const px=Math.random()*w, py=Math.random()*h, a=Math.random()*6.28, L=8+Math.random()*26; x.beginPath(); x.moveTo(px,py); x.lineTo(px+Math.cos(a)*L,py+Math.sin(a)*L); x.stroke(); } x.globalAlpha=1; });
+  const floorTex=()=>canvasTex('floorboards',512,512,(x,w,h)=>{ const n=8; for (let i=0;i<n;i++){ const g=Math.round(95+Math.random()*35); x.fillStyle=`rgb(${g},${g*.8|0},${g*.6|0})`; x.fillRect(i*w/n,0,w/n,h);
+      for (let k=0;k<30;k++){ x.globalAlpha=.1+Math.random()*.15; x.fillStyle='#2a1c10'; x.fillRect(i*w/n+Math.random()*w/n,0,1,h); } x.globalAlpha=1; x.fillStyle='rgba(15,10,5,.8)'; x.fillRect(i*w/n,0,2,h);
+      const cut=Math.random()*h; x.fillRect(i*w/n,cut,w/n,2); }
+    for (let i=0;i<1200;i++){ x.globalAlpha=Math.random()*.2; x.fillStyle=Math.random()<.6?'#120c06':'#d9c9a8'; x.fillRect(Math.random()*w,Math.random()*h,2,2); } x.globalAlpha=1; });
+  const roofTex=(kind,rx,ry)=>{ const base=kind==='tin'?tinTex():shingleTex(), t=base.clone(); t.needsUpdate=true; t.repeat.set(rx,ry); return t; };
+  const unitBox=new THREE.BoxGeometry(1,1,1);
+  // build one shed in its own frame (door on +x). Returns {g, up}: `up` holds the roof and gable ends, hidden when you're inside
+  function makeShed(o){
+    const g=new THREE.Group(), up=new THREE.Group(); g.add(up);
+    const S=o.S, H=o.H, rise=o.rise, door=o.door, t=.12, bw=o.bw||.3, E=S+t, doorH=o.doorH||Math.min(H-.35,2.1);
+    const pal=(o.wood||['#9c8a72']).map(c=>lin(c)), trim=new THREE.MeshStandardMaterial({color:lin(o.trim||'#5a4632'),roughness:.85,map:plankTex()});
+    const woodMat=new THREE.MeshStandardMaterial({map:plankTex(),roughness:.9}), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), col=new THREE.Color();
+    const glassTop=o.glass?.55:null, win=o.windows?{w:Math.min(.85,S*.22),y0:H*.42,y1:H*.42+Math.min(.9,H*.3)}:null;
+    const segs=[], gsegs=[];
+    for (const [ax,sg] of [['x',1],['x',-1],['z',1],['z',-1]]){
+      let n=0; for (let u=-E+bw/2; u<E-bw*.2; u+=bw, n++){
+        const gable=ax==='x'?rise*Math.max(0,1-(Math.abs(u)+bw/2)/(E+.3)):0;
+        let parts=[[-.35,glassTop??H]];
+        if (ax==='x' && sg===1 && Math.abs(u)<door) parts=glassTop!=null?[]:[[doorH,H]];
+        else if (win && ax==='z' && Math.abs(u)<win.w && glassTop==null) parts=[[-.35,win.y0],[win.y1,H]];
+        for (const p of parts) segs.push([ax,sg,u,p[0],p[1],n]);
+        if (gable>.05 && glassTop==null) gsegs.push([ax,sg,u,H-.02,H+gable,n]); } }
+    const boards=(list,par)=>{ if (!list.length) return; const im=new THREE.InstancedMesh(unitBox,woodMat,list.length);
+      list.forEach(([ax,sg,u,y0,y1,n],i)=>{ const h=y1-y0, w=bw*.96, j=(h3(n,u*7,o.seed||1)-.5);
+        e.set(0,0,ax==='z'?j*.012:0); if (ax==='x') e.set(j*.012,0,0); q.setFromEuler(e);
+        const p=ax==='x'?new THREE.Vector3(sg*(S+t/2+j*.012),(y0+y1)/2,u):new THREE.Vector3(u,(y0+y1)/2,sg*(S+t/2+j*.012));
+        im.setMatrixAt(i,m4.compose(p,q,ax==='x'?new THREE.Vector3(t,h,w):new THREE.Vector3(w,h,t)));
+        im.setColorAt(i,col.copy(pal[(n*7+(sg>0?3:0))%pal.length]).multiplyScalar(.78+h3(n,sg,ax==='x'?3:5)*.36)); });
+      im.castShadow=im.receiveShadow=true; par.add(im); };
+    boards(segs,g); boards(gsegs,up);
+    const box=(par,mat,x,y,z,sx,sy,sz,ry=0)=>{ const m=new THREE.Mesh(unitBox,mat); m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.rotation.y=ry; m.castShadow=m.receiveShadow=true; par.add(m); return m; };
+    // corner posts and the outside rails the boards are nailed to
+    for (const sx of [-1,1]) for (const sz of [-1,1]) box(g,trim,sx*(S+t/2),(H-.35)/2,sz*(S+t/2),.24,H+.35,.24);
+    const railYs=glassTop!=null?[glassTop-.06]:[.32,H-.22];
+    for (const y of railYs){ for (const sz of [-1,1]) box(g,trim,0,y,sz*(E+.03),2*E,.12,.06);
+      box(g,trim,-(E+.03),y,0,.06,.12,2*E);
+      const side=(E-door)/2; if (side>.05) for (const sz of [-1,1]) box(g,trim,E+.03,y,sz*(door+side),.06,.12,side*2); }
+    // the door frame, and the door itself swung open flat against the wall
+    if (glassTop==null){ for (const sz of [-1,1]) box(g,trim,E+.02,doorH/2-.15,sz*(door+.06),.16,doorH+.3,.12);
+      box(g,trim,E+.02,doorH+.04,0,.16,.14,door*2+.3); }
+    if (o.doorLeaf!==false){ const pv=new THREE.Group(); pv.position.set(E+.1,0,-door); pv.rotation.y=o.doorOpen??2.75; g.add(pv);
+      const dh=glassTop!=null?2:doorH-.05, nb=Math.max(3,Math.round(door*2/bw)), lw=door*2/nb;
+      for (let k=0;k<nb;k++) box(pv,woodMat,0,dh/2,lw*(k+.5),.07,dh,lw*.95).material=new THREE.MeshStandardMaterial({color:pal[(k+2)%pal.length].clone().multiplyScalar(.9),map:plankTex(),roughness:.9});
+      for (const y of [dh*.2,dh*.8]) box(pv,trim,.06,y,door,.05,.13,door*2-.1);
+      const br=box(pv,trim,.06,dh/2,door,.05,.12,Math.hypot(dh*.6,door*2-.2)); br.rotation.x=Math.atan2(dh*.6,door*2-.2);
+      if (o.xDoor){ const b2=box(pv,trim,.06,dh/2,door,.05,.12,Math.hypot(dh*.6,door*2-.2)); b2.rotation.x=-Math.atan2(dh*.6,door*2-.2); }
+      const knob=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),new THREE.MeshStandardMaterial({color:lin('#2a2622'),metalness:.6,roughness:.4})); knob.position.set(.1,dh*.5,door*2-.18); pv.add(knob); }
+    // windows: a frame with a cross, and old dusty glass
+    if (win){ const glass=new THREE.MeshStandardMaterial({color:lin('#a9bcb8'),roughness:.15,metalness:.2,transparent:true,opacity:.28,depthWrite:false});
+      for (const sz of [-1,1]){ const z=sz*(E+.03), ym=(win.y0+win.y1)/2, hh=win.y1-win.y0;
+        box(g,trim,0,win.y0,z,win.w*2+.2,.1,.1); box(g,trim,0,win.y1,z,win.w*2+.2,.1,.1);
+        for (const sx of [-1,1]) box(g,trim,sx*win.w,ym,z,.1,hh,.1);
+        box(g,trim,0,ym,z,.05,hh,.05); box(g,trim,0,ym,z,win.w*2,.05,.05);
+        const p=new THREE.Mesh(new THREE.PlaneGeometry(win.w*2,hh),glass); p.position.set(0,ym,sz*(S+t/2)); p.rotation.y=sz>0?0:Math.PI; g.add(p); } }
+    // greenhouse: glass walls on a low wooden base, with a frame of thin posts
+    if (glassTop!=null){ const glass=new THREE.MeshStandardMaterial({color:lin('#c9e0d8'),roughness:.05,metalness:.1,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide});
+      const fr=new THREE.MeshStandardMaterial({color:lin(o.trim||'#e8e4da'),roughness:.6});
+      for (const [ax,sg] of [['x',1],['x',-1],['z',1],['z',-1]]){ const n=Math.max(2,Math.round(2*E/1.1));
+        for (let k=0;k<=n;k++){ const u=-E+k*2*E/n; if (ax==='x'&&sg===1&&Math.abs(u)<door-.05) continue;
+          ax==='x'?box(g,fr,sg*E,(glassTop+H)/2,u,.07,H-glassTop,.07):box(g,fr,u,(glassTop+H)/2,sg*E,.07,H-glassTop,.07); }
+        const pane=(u0,u1)=>{ const p=new THREE.Mesh(new THREE.PlaneGeometry(u1-u0,H-glassTop),glass); const um=(u0+u1)/2, ym=(glassTop+H)/2;
+          if (ax==='x'){ p.position.set(sg*E,ym,um); p.rotation.y=Math.PI/2; } else p.position.set(um,ym,sg*E); g.add(p); };
+        if (ax==='x'&&sg===1){ pane(-E,-door); pane(door,E); box(g,fr,E,H-.05,0,.08,.1,door*2); } else pane(-E,E);
+        ax==='x'?box(g,fr,sg*E,H,0,.08,.08,2*E):box(g,fr,0,H,sg*E,2*E,.08,.08); }
+      for (const sg of [-1,1]){ const tri=new THREE.Shape(); tri.moveTo(-E,0); tri.lineTo(E,0); tri.lineTo(0,rise); tri.lineTo(-E,0);
+        const gm=new THREE.Mesh(new THREE.ShapeGeometry(tri),glass); gm.position.set(sg*E,H,0); gm.rotation.y=Math.PI/2; up.add(gm); } }
+    // the roof: two slopes from the ridge out past the walls, a ridge cap, and fascia boards under the eaves
+    { const W=E+.45, L=2*E+.7, a=Math.atan2(rise,E), wl=W/Math.cos(a);
+      const mat=o.roof==='glass'?new THREE.MeshStandardMaterial({color:lin('#d4e8e0'),roughness:.05,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide})
+        :new THREE.MeshStandardMaterial({color:lin(o.roofCol||'#8a8a86'),roughness:o.roof==='tin'?.55:.9,metalness:o.roof==='tin'?.35:0,map:roofTex(o.roof,o.roof==='tin'?L/2.2:L/2.4,o.roof==='tin'?1:wl/2.2)});
+      for (const sg of [-1,1]){ const m=new THREE.Mesh(unitBox,mat); m.scale.set(L,.07,wl); m.rotation.x=sg*a;
+        m.position.set(0,H+rise-rise*W/(2*E)+.08,sg*W/2); m.castShadow=o.roof!=='glass'; m.receiveShadow=true; up.add(m);
+        if (o.roof==='glass') for (let k=0;k<=Math.round(L/1.1);k++){ const r=new THREE.Mesh(unitBox,trim); r.scale.set(.06,.08,wl); r.rotation.x=sg*a; r.position.set(-L/2+k*L/Math.round(L/1.1),m.position.y+.02,sg*W/2); r.castShadow=true; up.add(r); }
+        const f=new THREE.Mesh(unitBox,trim); f.scale.set(L,.16,.06); f.position.set(0,H+rise-rise*W/E+.04,sg*W); f.castShadow=true; up.add(f); }
+      const cap=new THREE.Mesh(unitBox,o.roof==='glass'?trim:mat); cap.scale.set(L+.04,.1,.24); cap.position.set(0,H+rise+.09,0); cap.castShadow=true; up.add(cap);
+      for (const sx of [-1,1]) for (const sg of [-1,1]){ const b=new THREE.Mesh(unitBox,trim); b.scale.set(.07,.16,wl); b.rotation.x=sg*a; b.position.set(sx*(L/2+.02),H+rise-rise*W/(2*E)+.05,sg*W/2); up.add(b); } }
+    if (o.floor){ const ft=o.floor==='straw'?strawTex().clone():floorTex().clone(); ft.needsUpdate=true; ft.repeat.set(S/2.5,S/2.5);
+      const fl=new THREE.Mesh(new THREE.PlaneGeometry(2*S,2*S),new THREE.MeshStandardMaterial({map:ft,roughness:.95})); fl.rotation.x=-Math.PI/2; fl.position.y=o.floorY??.035; fl.receiveShadow=true; g.add(fl); }
+    up.traverse(m=>{ m.userData.noCam=true; });
+    return {g,up,box,trim,woodMat};
+  }
+  // ---------- den: your shed. A dirt floor, the nest, and the clutter of an old garden shed ----------
   { const rockMats=['#ffffff','#e6e0d6','#d6dade','#cfc6b8','#efe9e0'].map(c=>new THREE.MeshStandardMaterial({color:lin(c),vertexColors:true,roughness:.92,map:stoneTexture(),bumpMap:stoneTexture(),bumpScale:.04}));
     const geos=[1,2,3,4,5,6].map(i=>makeStoneGeo(i*2.3,.3));
     const rock=(x,y,z,sx,sy,sz,ry)=>{ const m=new THREE.Mesh(geos[Math.random()*6|0],rockMats[Math.random()*5|0]);
       m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.rotation.set(Math.random()*.4,ry??Math.random()*6,Math.random()*.4);
       m.castShadow=m.receiveShadow=true; den.add(m); return m; };
-    for (let i=0;i<44;i++){ const a=i/44*Math.PI*2+Math.random()*.08, r=DEN_R+.6+Math.random()*.6, sy=.9+Math.random()*1.3;
-      if (nearGap(a,.08)) continue;                                                                       // leave the way out open
-      rock(Math.cos(a)*r,sy*.45,Math.sin(a)*r,1+Math.random()*.9,sy,1+Math.random()*.8); }
-    for (let i=0;i<30;i++){ const a=Math.random()*Math.PI*2, r=DEN_R+1.1+Math.random()*.5;               // second tier, leaning in
-      if (nearGap(a,.14)) continue;
-      rock(Math.cos(a)*r,1.5+Math.random()*.9,Math.sin(a)*r,.9+Math.random()*.8,.7+Math.random()*.8,.9+Math.random()*.7); }
-    for (let i=0;i<70;i++){ const a=Math.random()*Math.PI*2, r=2+Math.random()*(DEN_R-2.3), sc=.05+Math.random()*.11;   // pebbles
+    { const sh=makeShed({S:HOME.S,H:HOME.H,rise:2.1,door:HOME.door,doorH:2.2,wood:['#8d7b66','#7a6a58','#9a8873','#6f6152','#a39079','#857565'],trim:'#4f3f2e',roof:'tin',roofCol:'#b3ada3',windows:true,seed:3});
+      den.add(sh.g); HOME.up=sh.up; const {box,trim,woodMat}=sh, P=new THREE.Group(); den.add(P);
+      const M=c=>new THREE.MeshStandardMaterial({color:lin(c),roughness:.8}), metal=c=>new THREE.MeshStandardMaterial({color:lin(c),roughness:.45,metalness:.6});
+      const cyl=(r0,r1,h,mat,x,y,z,seg=16)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,h,seg),mat); m.position.set(x,y,z); m.castShadow=m.receiveShadow=true; P.add(m); return m; };
+      const terra=new THREE.MeshStandardMaterial({color:lin('#b8653a'),roughness:.85,map:stoneTexture()});
+      const pot=(x,y,z,s)=>{ cyl(.17*s,.12*s,.28*s,terra,x,y+.14*s,z); const rim=cyl(.19*s,.19*s,.06*s,terra,x,y+.27*s,z); return rim; };
+      // workbench in the back corner, with a vice, a paint tin and a saw
+      { const x0=-4.35, z0=-4.6; box(P,woodMat,x0,.95,z0,1.6,.09,.9).material=M('#7a5c3e');
+        for (const dx of [-.72,.72]) for (const dz of [-.36,.36]) box(P,trim,x0+dx,.47,z0+dz,.09,.95,.09);
+        box(P,trim,x0,.25,z0,1.5,.05,.8);
+        cyl(.11,.11,.2,metal('#3f6a8a'),x0-.4,1.1,z0+.1); cyl(.115,.115,.02,metal('#8a8a8a'),x0-.4,1.21,z0+.1);
+        box(P,metal('#555'),x0+.25,1.02,z0-.15,.55,.02,.16).rotation.y=.3; box(P,M('#7a3a22'),x0+.6,1.03,z0-.1,.14,.05,.08).rotation.y=.3;
+        box(P,metal('#4a4a48'),x0+.55,1.08,z0+.25,.18,.14,.12); cyl(.03,.03,.3,metal('#9a9a96'),x0+.55,1.12,z0+.38).rotation.x=Math.PI/2;
+        const jar=cyl(.07,.07,.16,new THREE.MeshStandardMaterial({color:lin('#c9d6cf'),roughness:.1,transparent:true,opacity:.5}),x0-.05,1.08,z0+.25); jar.castShadow=false; }
+      // shelves on the back wall by the other corner: paint tins, flowerpots, a bottle
+      { const x0=-4.92, z0=4.35; for (const dz of [-.72,.72]) box(P,trim,x0,1.05,z0+dz,.38,2.1,.07);
+        const cans=['#c23a2a','#e0b84a','#3a6a9a','#e8e4da','#4a7a3a','#5a4a3a'];
+        [.45,1.05,1.65].forEach((y,k)=>{ box(P,woodMat,x0,y,z0,.42,.05,1.5).material=M('#6e5640');
+          for (let i=0;i<3;i++){ const z=z0-.5+i*.5+(h3(i,k,7)-.5)*.1;
+            if ((i+k)%3===1) pot(x0,y+.03,z,.8); else { const c=cyl(.09,.09,.2+h3(i,k,8)*.08,metal(cans[(i+k*2)%cans.length]),x0,y+.13,z); } } }); }
+      // stacked crates by the door
+      { const crate=(x,y,z,s,ry)=>{ const g2=new THREE.Group(); g2.position.set(x,y+s/2,z); g2.rotation.y=ry; P.add(g2);
+          const b=new THREE.Mesh(unitBox,M('#8a6a44')); b.scale.setScalar(s*.92); b.castShadow=b.receiveShadow=true; g2.add(b);
+          for (const yy of [-.4,0,.4]) for (const [sx,sz] of [[1,0],[-1,0],[0,1],[0,-1]]){ const sl=new THREE.Mesh(unitBox,trim); sl.scale.set(sz?s:.04,s*.18,sx?s:.04); sl.position.set(sx*s*.47,yy*s,sz*s*.47); g2.add(sl); } };
+        crate(4.55,0,-4.5,.85,.1); crate(3.75,0,-4.65,.75,-.15); crate(4.5,.85,-4.45,.7,.35); }
+      // sacks, a stack of pots, and a rake leaning in the other corner
+      { const sack=new THREE.MeshStandardMaterial({color:lin('#a8936a'),roughness:1,map:strawTex()});
+        [[4.5,4.45,.42],[3.85,4.7,.36],[4.6,3.75,.34]].forEach(([x,z,r],i)=>{ const m=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),sack); m.scale.set(r,r*1.25,r*.85); m.position.set(x,r*1.1,z); m.rotation.set(.1,i,.15*(i-1)); m.castShadow=m.receiveShadow=true; P.add(m); });
+        for (let k=0;k<4;k++) pot(3.4,k*.12,4.95,1.1-k*.02);
+        const rake=new THREE.Group(); rake.position.set(2.5,0,5.05); rake.rotation.x=-.16; P.add(rake);
+        box(rake,M('#8a6a44'),0,1.15,0,.05,2.3,.05); box(rake,metal('#4a4a48'),0,2.3,0,.5,.05,.05);
+        for (let k=0;k<9;k++) box(rake,metal('#4a4a48'),-.22+k*.055,2.38,0,.015,.14,.015); }
+      // tools hanging on the back wall, over the snake's head
+      { const sh2=new THREE.Group(); sh2.position.set(-5.08,1.2,-1.1); P.add(sh2); box(sh2,M('#8a6a44'),0,.5,0,.05,1.2,.05);
+        const bl=box(sh2,metal('#6a6c6a'),0,-.25,0,.03,.5,.32); bl.scale.set(.03,.5,.32);
+        const ho=new THREE.Group(); ho.position.set(-5.08,1.3,.2); P.add(ho); box(ho,M('#7a5a3a'),0,.55,0,.05,1.3,.05); box(ho,metal('#555'),0,-.08,.1,.03,.12,.25);
+        const coil=new THREE.Mesh(new THREE.TorusGeometry(.32,.045,8,28),M('#3e7a3a')); coil.position.set(-5.05,1.6,1.4); coil.rotation.y=Math.PI/2; coil.castShadow=true; P.add(coil);
+        const coil2=coil.clone(); coil2.scale.setScalar(.82); coil2.position.x+=.03; P.add(coil2);
+        for (let k=0;k<5;k++) box(P,metal('#5a5a58'),-5.1,1.0+k*.012,-2.4,.04,.04,.04); }
+      // a bare bulb hanging from the ridge (with the roof)
+      { const cord=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,1.4,5),M('#111')); cord.position.set(0,HOME.H+2.1-.7,0); sh.up.add(cord);
+        const bulb=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),new THREE.MeshStandardMaterial({color:lin('#fff4d0'),emissive:lin('#ffcf70'),emissiveIntensity:1.4})); bulb.position.set(0,HOME.H+2.1-1.45,0); sh.up.add(bulb); }
+    }
+    for (let i=0;i<34;i++){ const a=Math.random()*Math.PI*2, r=2+Math.random()*2.6, sc=.05+Math.random()*.11;   // pebbles
       rock(Math.cos(a)*r,sc*.5,Math.sin(a)*r,sc,sc*.7,sc); bumps.push({kind:'dome',x:Math.cos(a)*r,z:Math.sin(a)*r,r:sc,h:sc*.95}); }
     const bark=new THREE.MeshStandardMaterial({color:lin('#4a3424'),roughness:.95});
     const log=makeLog(2.8,.3,1); log.rotation.y=.7; log.position.set(3.1,.25,-2.5); den.add(log);
@@ -1402,7 +1565,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   const $=id=>document.getElementById(id);
   // ---------- visitor counting (GoatCounter: free, no cookies, no personal data) ----------
   // Put the GoatCounter site code here (the "shed" in shed.goatcounter.com). Empty = counting is off.
-  const GOATCOUNTER_CODE='';
+  const GOATCOUNTER_CODE='shed';
   const counting=!!GOATCOUNTER_CODE && !(window.claude&&window.claude.use);   // the public site only: inside Claude, outside requests are blocked
   if (counting){ const sc=document.createElement('script'); sc.async=true; sc.src='https://gc.zgo.at/count.js';
     sc.dataset.goatcounter='https://'+GOATCOUNTER_CODE+'.goatcounter.com/count'; document.head.appendChild(sc); }   // also counts the page visit
@@ -1426,6 +1589,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const c=audio(); if (!c || SND.muted || c.state!=='running') return; const t=c.currentTime;
     if (name==='strike'){ hiss(c,t,.18,4200,.35); tone(c,t,240,120,.12,'triangle',.12); }
     else if (name==='dart'){ hiss(c,t,.14,2600,.28); }
+    else if (name==='screech'){ tone(c,t,2900,1700,.85,'sawtooth',.05); tone(c,t,2350,1500,.8,'triangle',.07); hiss(c,t,.7,3800,.12); }   // a red-tail's long, falling kee-eeer
     else if (name==='splash'){ hiss(c,t,.35,1500,.4); hiss(c,t+.06,.25,3200,.18); tone(c,t,160,60,.25,'sine',.15); }
     else if (name==='catch'){ tone(c,t,180,70,.22,'sine',.5); tone(c,t+.18,140,60,.35,'sine',.35); hiss(c,t,.08,900,.2); }        // the bite, then a gulp
     else if (name==='level'){ [523,659,784,1047].forEach((f,i)=>tone(c,t+i*.09,f,f,.45,'triangle',.22)); }
@@ -1515,7 +1679,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     $('welcome').hidden=true; previewing=false;
     mode='nest'; mouthGoal=0; setCamGoal();
     $('design').style.display='none'; $('title').textContent=name.trim()+"'s nest";
-    $('subt').textContent='Your egg is in a nest, deep in its den. Watch it hatch.';
+    $('subt').textContent='Your egg is in a nest, tucked away in an old shed. Watch it hatch.';
     nest.visible=den.visible=true; ground.visible=ao.visible=false; snake.setPath(null); play=null;
     egg.visible=true; egg.position.set(0,EGG.ry*1.02,0); egg.rotation.set(0,0,0); egg.scale.setScalar(.001);
     eggWhole.visible=true; egg.remove(eggBottom); drawCracks(0);
@@ -1594,11 +1758,11 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const n=clanGuards(c)+1, cr=Math.max(coilSize(c.species,foeGrowth(c.lvl,true)),coilSize(c.species,foeGrowth(Math.max(2,c.lvl-1),false)))+.08;
     c.coilR=cr; c.ringR=n>1?cr/Math.sin(Math.PI/n):0;                  // the den's snakes lie coiled side by side round the nest
     c.R=Math.max(c.king?4.2:3.1,c.ringR+cr+1)+(c.king?1.2:0); });      // the King's den also needs room for his throne                     // and the den is built big enough to hold them all
-  const nearClan=(x,z,m)=>CLANS.some(c=>Math.hypot(x-c.x,z-c.z)<c.R+m);
+  const nearClan=(x,z,m)=>CLANS.some(c=>Math.hypot(x-c.x,z-c.z)<c.R*1.45+m);
   // distance from (x,z) to the trail between your den and a clan's den (a gentle curve, not a ruler line)
   function trailDist(x,z){ let best=1e9; for (const c of CLANS){ const L=Math.hypot(c.x,c.z), ux=c.x/L, uz=c.z/L, t=x*ux+z*uz; if (t<DEN_R||t>L-c.R) continue;
     const off=Math.sin(t*.18+c.a*3)*1.4, px=-uz, pz=ux, d=Math.abs((x-ux*t)*px+(z-uz*t)*pz-off); if (d<best) best=d; } return best; }
-  const inGap=(x,z)=>nearGap(Math.atan2(z,x),0);
+  const inGap=(x,z)=>{ const [lx,lz]=bLocal(HOME,x,z); return lx>0 && Math.abs(lz)<HOME.door; };
   // rolling ground outside the den (the den and its yard stay flat), with a hollow for the pond
   const TS=2*WORLD_R+30, TN=150, TSTEP=TS/TN;
   function baseH(x,z){                                   // height of the drawn ground mesh at (x,z)
@@ -1607,9 +1771,9 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     return (a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v; }
   function baseH0(x,z){
     let h=baseHraw(x,z);
-    for (const c of CLANS){ const d=Math.hypot(x-c.x,z-c.z); if (d<c.R+6){                    // each clan den sits on a flat floor
+    for (const c of CLANS){ const d=Math.hypot(x-c.x,z-c.z); if (d<c.R*1.45+6){               // each clan den sits on a flat floor, corners and all
       if (c.h0===undefined) c.h0=baseHraw(c.x,c.z);
-      const f=sm(clampV((d-c.R-1)/5,0,1)); h=h*f+c.h0*(1-f); } }
+      const f=sm(clampV((d-c.R*1.45-1)/5,0,1)); h=h*f+c.h0*(1-f); } }
     return h;
   }
   function baseHraw(x,z){
@@ -1951,8 +2115,8 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
           dirt=Math.max(dirt,clN((w-Math.abs(z-zc))*1.6,0,1)*clN((DEN_R+9-x)/3,0,1)); }
         let occ=0; for (const s of sol){ const dx=x-s.x, dz=z-s.z; if (Math.abs(dx)>s.r+1.2||Math.abs(dz)>s.r+1.2) continue;
           occ=Math.max(occ,clN(1-(Math.hypot(dx,dz)-s.r*.85)/1.1,0,1)); }
-        for (const c of CLANS){ if (c.wallOut==null) continue; const cd=Math.hypot(x-c.x,z-c.z); occ=Math.max(occ,clN(1-Math.abs(cd-(c.wallIn+c.wallOut)/2)/((c.wallOut-c.wallIn)/2+.9),0,1)*.9); }
-        { const hd=Math.abs(r-(DEN_R+.5)); if (hd<2.8 && !inGap(x,z)) occ=Math.max(occ,clN(1-hd/2.8,0,1)*.85); }
+        for (const c of BUILDINGS){ if (c.So==null) continue; const [lx,lz]=bLocal(c,x,z), hd=Math.max(Math.abs(lx),Math.abs(lz))-c.So;
+          if (hd>-.3 && hd<1.6 && !(lx>0 && Math.abs(lz)<c.door)) occ=Math.max(occ,clN(1-Math.max(0,hd)/1.6,0,1)*.8); }
         return [Math.min(1,dirt),Math.min(1,dry),occ]; };
     { const gm=[], go=[]; for (let i=0;i<gp.count;i++){ const [d,dr,oc]=soilAt(gp.getX(i),gp.getZ(i)); gm.push(d,dr); go.push(oc); }
       g.setAttribute('gmix',new THREE.Float32BufferAttribute(gm,2)); g.setAttribute('gocc',new THREE.Float32BufferAttribute(go,1)); }
@@ -1977,7 +2141,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     camBlockers.length=0;
     const isAnimal=o=>{ for (let p=o;p;p=p.parent) if (p.userData&&p.userData.rig) return true; return false; };
     for (const root of [outside,den]) root.traverse(o=>{ if (!(o.isMesh||o.isInstancedMesh) || !o.castShadow) return;
-      const m=Array.isArray(o.material)?o.material[0]:o.material; if (!m || m.alphaTest>0 || m.transparent || isAnimal(o)) return;
+      const m=Array.isArray(o.material)?o.material[0]:o.material; if (!m || m.alphaTest>0 || m.transparent || isAnimal(o) || o.userData.noCam) return;
       if (o.geometry && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       if (!o.isInstancedMesh){ o.updateWorldMatrix(true,false); const sc=new THREE.Vector3().setFromMatrixScale(o.matrixWorld); if (o.geometry.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)<.3) return; }   // twigs and pebbles don't count
       camBlockers.push(o); });
@@ -1987,12 +2151,9 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   const waterDepth=(x,z)=>inPond(x,z)?Math.max(0,WATER_Y-baseH(x,z)):0;
 
   // clan dens: the boulder ring acts as one smooth wall with a single way in, so nothing can wedge between two rocks
-  const clanWall=(x,z)=>{ for (const c of CLANS){ if (c.wallOut==null) continue; const dx=x-c.x, dz=z-c.z, r=Math.hypot(dx,dz);
-      if (r<=c.wallIn || r>=c.wallOut || r<1e-4) continue;
-      if (Math.abs(wrapA(Math.atan2(dz,dx)-c.gapA))<c.gapHalf) continue;                     // the entrance
-      const t=r<(c.wallIn+c.wallOut)/2?c.wallIn:c.wallOut; return [c.x+dx/r*t, c.z+dz/r*t]; } return null; };
+  const clanWall=(x,z)=>{ for (const b of BUILDINGS){ const p=bPush(b,x,z); if (p) return p; } return null; };
   // which way to head for (tx,tz) from (x,z): through the den entrance if a clan wall is in between
-  const HOME_WALL={x:0,z:0,wallIn:DEN_R-1.3,wallOut:DEN_R+2.3,gapA:GAP_A,gapHalf:GAP_HALF*.85};   // your own den's ring has one way out too
+  const HOME_WALL=Object.assign(HOME,{wallIn:HOME.inR,wallOut:HOME.So*1.42+.1,gapHalf:Math.atan(HOME.door/HOME.So)});   // your own shed has one way out too
   // look a couple of metres ahead along `want`: if a rock or trunk is in the way, aim past its nearer side instead
   function avoidSolids(x,z,want,look){ look=look||2.6; const fx=Math.sin(want), fz=Math.cos(want); let best=null, bt=1e9;
     for (const s of solids){ const dx=s.x-x, dz=s.z-z; if (Math.abs(dx)>look+s.r||Math.abs(dz)>look+s.r) continue;
@@ -2002,7 +2163,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const {s:o,side}=best, px=fz, pz=-fx, k=side>0?-1:1;                                               // pass on the side away from its centre
     const gx=o.x+px*k*(o.r+.7), gz=o.z+pz*k*(o.r+.7); return Math.atan2(gx-x,gz-z); }
   function routeTo(x,z,tx,tz){ for (const c of [HOME_WALL,...CLANS]){ if (c.wallOut==null) continue;
-      const rA=Math.hypot(x-c.x,z-c.z), inA=rA<c.wallOut-.25, inB=Math.hypot(tx-c.x,tz-c.z)<c.wallOut-.25;
+      const rA=Math.hypot(x-c.x,z-c.z), inA=bInside(c,x,z,.1), inB=bInside(c,tx,tz,.1);
       if (!inA && !inB){                                                    // both outside: if the straight line cuts across the den, go round it
         const vx=tx-x, vz=tz-z, L2=vx*vx+vz*vz||1, t=Math.max(0,Math.min(1,((c.x-x)*vx+(c.z-z)*vz)/L2));
         if (Math.hypot(x+vx*t-c.x,z+vz*t-c.z)>c.wallOut+.3 || rA>c.wallOut+6) continue;
@@ -2021,8 +2182,6 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   // keep a head (in a snake's own units) out of walls, trees and big rocks
   function constrain(head,scale){
     let x=head.x*scale, z=head.z*scale, r=Math.hypot(x,z);
-    const inner=DEN_R-1.3, outer=DEN_R+2.3;
-    if (r>inner && r<outer && !inGap(x,z)){ const t=r<(inner+outer)/2?inner:outer; x*=t/r; z*=t/r; r=t; }
     if (r>WORLD_R){ x*=WORLD_R/r; z*=WORLD_R/r; }
     for (const s of solids){ const dx=x-s.x, dz=z-s.z; if (Math.abs(dx)>s.r||Math.abs(dz)>s.r) continue;
       const d=Math.hypot(dx,dz); if (d<s.r && d>1e-4){ x=s.x+dx/d*s.r; z=s.z+dz/d*s.r; } }
@@ -2043,8 +2202,9 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       const nx=dx/d, nz=dz/d, fx=Math.sin(P.heading), fz=Math.cos(P.heading);
       if (fx*nx+fz*nz<0){ const side=(fx*nz-fz*nx)>0?1:-1, tx=nz*side, tz=-nx*side;          // the way round that's closest to where you were going
         const diff=wrapA(Math.atan2(tx,tz)-P.heading), k=d<s.r+.15?7:3.5; P.heading+=Math.max(-k*dt,Math.min(k*dt,diff)); } }   // glance off: harder the closer she is
-    for (const c of CLANS){ if (c.wallOut==null) continue; const dx=hx-c.x, dz=hz-c.z, r=Math.hypot(dx,dz);   // den walls: glance along them too
-      if (r<c.wallOut+.4 && r>c.wallOut-.2 && Math.abs(wrapA(Math.atan2(dz,dx)-c.gapA))>c.gapHalf){ const nx=dx/r, nz=dz/r, fx=Math.sin(P.heading), fz=Math.cos(P.heading);
+    for (const c of BUILDINGS){ if (c.So==null) continue; const [lx,lz]=bLocal(c,hx,hz), ext=Math.max(Math.abs(lx),Math.abs(lz));   // shed walls: glance along them too
+      if (ext<c.So+.7 && ext>c.So-.1 && Math.hypot(lx,lz)>c.inR && !bDoor(c,lx,lz)){ const nl=Math.abs(lx)>=Math.abs(lz), cs=Math.cos(c.gapA), sn=Math.sin(c.gapA), sl=Math.sign(nl?lx:lz);
+        const nx=nl?sl*cs:-sl*sn, nz=nl?sl*sn:sl*cs, fx=Math.sin(P.heading), fz=Math.cos(P.heading);
         if (fx*nx+fz*nz<0){ const side=(fx*nz-fz*nx)>0?1:-1, diff=wrapA(Math.atan2(nz*side,-nx*side)-P.heading); P.heading+=Math.max(-4*dt,Math.min(4*dt,diff)); } } }
     constrain(head,scale);
     if (head.distanceTo(tr[tr.length-2])>.06) tr.push(head.clone());
@@ -2263,9 +2423,11 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     if (tgt){ const ty=baseH(tgt.x,tgt.z); anchor.lerp(new THREE.Vector3(tgt.x,ty,tgt.z),.3); }
     camGoal.pos.copy(anchor).addScaledVector(fwd,-D*Math.cos(camPitch)).add(new THREE.Vector3(0,D*Math.sin(camPitch)+.2*k,0));
     const cr2=Math.hypot(camGoal.pos.x,camGoal.pos.z), hr=Math.hypot(hw.x,hw.z);
-    if (!inGap(camGoal.pos.x,camGoal.pos.z)){                       // keep the camera out of the den's rock wall
-      if (hr<DEN_R && cr2>DEN_R-1.5){ const lim=DEN_R-1.5; camGoal.pos.x*=lim/cr2; camGoal.pos.z*=lim/cr2; camGoal.pos.y+=(cr2-lim)*.6; }
-      else if (hr>=DEN_R && cr2<DEN_R+2.6 && cr2>DEN_R-2){ const lim=DEN_R+2.6; camGoal.pos.x*=lim/cr2; camGoal.pos.z*=lim/cr2; camGoal.pos.y+=.8; } }
+    if (!inGap(camGoal.pos.x,camGoal.pos.z)){                       // keep the camera out of the shed's walls
+      const headIn=bInside(HOME,hw.x,hw.z,0);
+      if (headIn && cr2>DEN_R-1.5){ const lim=DEN_R-1.5; camGoal.pos.x*=lim/cr2; camGoal.pos.z*=lim/cr2; camGoal.pos.y+=(cr2-lim)*.6; }
+      else if (!headIn && bInside(HOME,camGoal.pos.x,camGoal.pos.z,.6)){ const out=HOME.So+.6; let [lx,lz]=bLocal(HOME,camGoal.pos.x,camGoal.pos.z);
+        if (Math.abs(lx)>=Math.abs(lz)) lx=Math.sign(lx)*out; else lz=Math.sign(lz)*out; const w=bWorld(HOME,lx,lz); camGoal.pos.x=w[0]; camGoal.pos.z=w[1]; camGoal.pos.y+=.8; } }
     // keep a clear view of the snake: if a rock, trunk, log or fence is in the way, first try rising over it,
     // and only if that's blocked too, move in closer. Checked every third frame; the result is eased in.
     if (camBlockers.length){ camRayT=(camRayT+1)%3;
@@ -3169,7 +3331,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   let warDen=null;                       // the den those snakes belong to / are attacking
   const UPG={
     nest:   {name:'Bigger nest',   max:3, cost:[120,400,1100], icon:'🪺', desc:'Room for one more hatchling per level. Once you have a mate, lay more eggs below.'},
-    walls:  {name:'Thick walls',   max:3, cost:[100,350,900],  icon:'🪨', desc:'+30 max health per level, and raiders take longer to break in.'},
+    walls:  {name:'Thick walls',   max:3, cost:[100,350,900],  icon:'🔨', desc:'+30 max health per level, and raiders take longer to break in.'},
     larder: {name:'Larder',        max:3, cost:[80,300,800],   icon:'🍂', desc:'+25% stash from every meal and from your dens, and room to store more.'},
     warm:   {name:'Warm rock',     max:3, cost:[150,450,1000], icon:'☀️', desc:'Bask between fights: you heal much faster.'},
     lookout:{name:'Lookout stump', max:2, cost:[200,700],      icon:'🪵', desc:'Spot raiders sooner: +45 seconds to get there.'},
@@ -3184,30 +3346,61 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   function accrue(){ const now=Date.now(), hrs=Math.max(0,(now-(G.foodAt||now))/36e5); G.foodAt=now; const got=denRate()*hrs; if (got>0) addFood(got); return got; }
 
   // ---------- the clan dens: a small ring of boulders, a twig nest, and a standard flying the owner's colour ----------
+  // each clan has its own kind of building in the yard; your shed is the plain old one by the fence
+  const CLAN_HOUSE={
+    mud:   {wood:['#5e4a38','#6b5440','#544232','#735c46'],trim:'#3a2c20',roof:'tin',roofCol:'#9a6a4a',floor:'boards',kind:'tool shed'},
+    ash:   {wood:['#93ad8c','#8aa585','#9fb896','#86a07f'],trim:'#e8e2d4',roof:'shingle',roofCol:'#6a5650',windows:true,floor:'boards',pots:true,kind:'garden shed'},
+    thorn: {wood:['#5d7090','#566a8a','#64789a','#50637f'],trim:'#2e3a4c',roof:'tin',roofCol:'#9aa0a6',windows:true,floor:'boards',kind:'blue shed'},
+    moss:  {wood:['#7a6a54','#6e604c'],trim:'#ece8dc',roof:'glass',glass:true,floor:'boards',plants:true,kind:'greenhouse'},
+    rattle:{wood:['#8a4a32','#7e4430','#95533a','#723e2c'],trim:'#efe6d2',roof:'tin',roofCol:'#8e8a84',floor:'straw',coop:true,kind:'chicken coop'},
+    shade: {wood:['#2e2a2c','#343032','#292527','#3a3436'],trim:'#1a1718',roof:'shingle',roofCol:'#3a3638',floor:'boards',kind:'tar-black shed'},
+    king:  {wood:['#8e2b22','#962f25','#84281f','#9c3428'],trim:'#efe8dc',roof:'shingle',roofCol:'#4e4a48',floor:'straw',xDoor:true,windows:true,kind:'barn'},
+  };
   function buildClanDens(){
     const {geos,rockMats}=rockKit, tw=new THREE.MeshStandardMaterial({color:lin('#6a4c30'),roughness:.95});
-    for (const c of CLANS){ c.wallIn=1e9; c.wallOut=0; let gapEdge=Math.PI;
-      const grp=new THREE.Group(); grp.position.set(c.x,baseH(c.x,c.z)-.03,c.z); outside.add(grp); c.grp=grp;
-      const gapA=Math.atan2(-c.z,-c.x), n=Math.round(c.king?34*c.R/4.2:24*c.R/3.1);   // more rocks round a bigger den             // the opening faces your den
-      for (let i=0;i<n;i++){ const a=i/n*Math.PI*2; if (Math.abs(wrapA(a-gapA))<.62) continue;
-        const sc=(c.king?1.15:.8)+h3(i,c.lvl,40)*.55, rr=c.R+h3(i,c.lvl,41)*.35;
-        const m=new THREE.Mesh(geos[i%6],rockMats[(i+c.lvl)%5]); m.position.set(Math.cos(a)*rr,sc*.3,Math.sin(a)*rr);
-        m.scale.set(sc,sc*(.8+h3(i,1,42)*.7),sc); m.rotation.y=h3(i,2,43)*6; m.castShadow=m.receiveShadow=true; grp.add(m);
-        const gb=geos[i%6]; if (!gb.boundingBox) gb.computeBoundingBox(); const bb=gb.boundingBox;
-        const vis=Math.max(-bb.min.x,bb.max.x,-bb.min.z,bb.max.z)*sc;                   // how big the rock really looks
-        solids.push({x:c.x+Math.cos(a)*rr,z:c.z+Math.sin(a)*rr,r:vis*.82});              // so the snake can't slide inside it
-        c.wallIn=Math.min(c.wallIn,rr-vis*.82); c.wallOut=Math.max(c.wallOut,rr+vis*.82);
-        gapEdge=Math.min(gapEdge,Math.abs(wrapA(a-gapA))-Math.asin(Math.min(1,vis*.82/rr))); }
-      c.gapA=gapA; c.gapHalf=Math.max(.16,gapEdge);                                       // the clear part of the entrance
-      for (let i=0;i<30;i++){ const a=i/30*Math.PI*2, L=.7+h3(i,c.lvl,44)*.5;                 // twig nest
-        const st=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,L,5),tw); st.rotation.set(0,a+.7,Math.PI/2);
-        st.position.set(Math.cos(a)*(c.king?1.3:.95),.05+(i%3)*.035,Math.sin(a)*(c.king?1.3:.95)); st.castShadow=true; grp.add(st); }
-      const pa=gapA+.75, px=Math.cos(pa)*(c.R-.7), pz=Math.sin(pa)*(c.R-.7);
-      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,2.3,6),tw); pole.position.set(px,1.15,pz); pole.castShadow=true; grp.add(pole);
+    for (const c of CLANS){
+      const st=CLAN_HOUSE[c.id], S=c.R, H=c.king?3.6:1.85+S*.14, gapA=Math.atan2(-c.z,-c.x);   // the door faces your shed
+      Object.assign(c,{S,So:S+.14,door:Math.min(c.king?1.6:1.3,S*.4),inR:S-.35,H,gapA,h0:c.h0??baseH(c.x,c.z)});
+      c.wallIn=c.inR; c.wallOut=c.So*1.42+.1; c.gapHalf=Math.atan(c.door/c.So); BUILDINGS.push(c);
+      const grp=new THREE.Group(); grp.position.set(c.x,baseH(c.x,c.z)-.03,c.z); grp.rotation.y=-gapA; outside.add(grp); c.grp=grp;
+      const sh=makeShed({S,H,rise:c.king?3:S*.55,door:c.door,doorH:c.king?2.8:Math.min(H-.25,1.75),seed:c.lvl,...st}); grp.add(sh.g); c.up=sh.up;
+      const {box,trim}=sh, M=col=>new THREE.MeshStandardMaterial({color:lin(col),roughness:.85});
+      // the clan's twig nest in the middle of the floor
+      for (let i=0;i<30;i++){ const a=i/30*Math.PI*2;
+        const tg=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.7+h3(i,c.lvl,44)*.5,5),tw); tg.rotation.set(0,a+.7,Math.PI/2);
+        tg.position.set(Math.cos(a)*(c.king?1.3:.95),.07+(i%3)*.035,Math.sin(a)*(c.king?1.3:.95)); tg.castShadow=true; grp.add(tg); }
+      // a few things that say whose place it is (in the corners, where no snake goes)
+      const corner=(sx,sz,inset)=>[sx*(S-inset),sz*(S-inset)];
+      if (st.pots){ const terra=new THREE.MeshStandardMaterial({color:lin('#b8653a'),roughness:.85}), leaf=M('#4f7a34');
+        [[1,1],[-1,1],[-1,-1]].forEach(([sx,sz],k)=>{ const [x,z]=corner(sx,sz,.45); for (let j=0;j<3;j++){ const px=x-sx*j*.3*(k%2), pz=z-sz*j*.3*((k+1)%2);
+          const pm=new THREE.Mesh(new THREE.CylinderGeometry(.16,.11,.26,14),terra); pm.position.set(px,.13,pz); pm.castShadow=true; grp.add(pm);
+          const pl=new THREE.Mesh(new THREE.IcosahedronGeometry(.17,1),leaf); pl.position.set(px,.36,pz); pl.scale.set(1,.8,1); pl.castShadow=true; grp.add(pl); } });
+        for (const sz of [-1,1]){ const pm=new THREE.Mesh(new THREE.CylinderGeometry(.22,.15,.34,14),terra); pm.position.set(S+.75,.17,sz*(c.door+.55)); grp.add(pm);
+          const fl=new THREE.Mesh(new THREE.IcosahedronGeometry(.24,1),M(sz>0?'#d8536a':'#e8c34a')); fl.position.set(S+.75,.46,sz*(c.door+.55)); fl.castShadow=true; grp.add(fl); } }
+      if (st.plants){ const leaf=['#3f7a34','#5a9a44','#2f6a2c'].map(M), bench=M('#7a6a54');
+        for (const sz of [-1,1]){ box(grp,bench,-S*.15,.55,sz*(S-.3),S*1.5,.06,.5); for (const dx of [-.6,.6]) box(grp,bench,-S*.15+dx*S,.27,sz*(S-.3),.06,.55,.4);
+          for (let k=0;k<5;k++){ const p=new THREE.Mesh(new THREE.IcosahedronGeometry(.2+h3(k,sz,9)*.12,1),leaf[k%3]); p.position.set(-S*.85+k*S*.35,.82,sz*(S-.3)); p.scale.y=1.3; p.castShadow=true; grp.add(p); } }
+        const moss=new THREE.MeshStandardMaterial({color:lin('#5a8a3a'),roughness:1}); for (let k=0;k<10;k++){ const m=new THREE.Mesh(new THREE.CircleGeometry(.3+h3(k,2,3)*.4,12),moss);
+          const a=k*.63, r=S*.6+h3(k,1,3)*S*.3; m.rotation.x=-Math.PI/2; m.position.set(Math.cos(a)*r,.045,Math.sin(a)*r); grp.add(m); } }
+      if (st.coop){ const ramp=box(grp,M('#7e5a3a'),S+.9,.22,c.door+.45,1.4,.06,.5); ramp.rotation.z=-.3;
+        for (let k=0;k<4;k++) box(grp,trim,S+.45+k*.3,.27+k*.09-.1,c.door+.45,.04,.04,.5);
+        const wire=new THREE.MeshStandardMaterial({color:lin('#c8c8c0'),metalness:.5,roughness:.5,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide});
+        for (const sz of [-1,1]){ const w=new THREE.Mesh(new THREE.PlaneGeometry(S*1.2,.7),wire); w.position.set(-S*.2,H-.5,sz*(S+.2)); grp.add(w); }
+        const nb=M('#9a7a4a'); for (const sz of [-1,1]){ const [x,z]=corner(-1,sz,.5); box(grp,nb,x,.4,z,.7,.5,.7); const egg=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),M('#f2ead8')); egg.scale.y=1.3; egg.position.set(x,.7,z); grp.add(egg); } }
+      if (c.id==='mud'){ const rust=new THREE.MeshStandardMaterial({color:lin('#7a4a2a'),metalness:.5,roughness:.6});
+        const [x,z]=corner(-1,-1,.5); const bucket=new THREE.Mesh(new THREE.CylinderGeometry(.22,.17,.36,14,1,true),rust); bucket.position.set(x,.18,z); bucket.castShadow=true; grp.add(bucket);
+        const [x2,z2]=corner(-1,1,.55); box(grp,M('#4a3a2a'),x2,.35,z2,.5,.7,.9); const can=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.5,12),M('#6a7a3a')); const [x3,z3]=corner(1,1,.4); can.position.set(x3,.25,z3); can.castShadow=true; grp.add(can); }
+      if (c.id==='thorn'||c.id==='shade'){ for (const [sx,sz] of [[-1,-1],[-1,1]]){ const [x,z]=corner(sx,sz,.45); box(grp,M(c.id==='shade'?'#1e1b1c':'#6a5240'),x,.3,z,.6,.6,.6).rotation.y=.3; } }
+      if (c.king){ const bale=new THREE.MeshStandardMaterial({color:lin('#c9a85a'),map:strawTex(),roughness:1});
+        for (const [x,z,y] of [[-S+.7,-S+.9,0],[-S+.7,-S+2.1,0],[-S+.7,-S+1.5,.6],[-S+.7,S-.9,0],[-S+.7,S-2.1,0]]) box(grp,bale,x,y+.3,z,1.1,.6,1.1);
+        const th=new THREE.Mesh(geos[2],rockMats[1]); th.scale.set(1.6,1.1,1.3); th.position.set(-(S-1.9),.4,0); th.castShadow=true; grp.add(th); }   // the King's basking throne
+      // the clan's flag on a pole beside the door, outside
+      const fl=bWorld(c,c.So+.55,-(c.door+.55)), lx=c.So+.55, lz=-(c.door+.55);
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,2.6,6),tw); pole.position.set(lx,1.3,lz); pole.castShadow=true; grp.add(pole);
+      solids.push({x:fl[0],z:fl[1],r:.16});
       const fg=new THREE.PlaneGeometry(1,.46,10,2); fg.translate(.5,0,0);
       c.flagM=new THREE.MeshStandardMaterial({color:lin(c.col),side:THREE.DoubleSide,roughness:.8});
-      c.flag=new THREE.Mesh(fg,c.flagM); c.flag.position.set(px,2,pz); c.flag.castShadow=true; grp.add(c.flag); c.flagBase=fg.attributes.position.array.slice();
-      if (c.king){ const th=new THREE.Mesh(geos[2],rockMats[1]); th.scale.set(1.6,1.1,1.3); th.position.set(-Math.cos(gapA)*(c.R-1.9),.4,-Math.sin(gapA)*(c.R-1.9)); th.castShadow=true; grp.add(th); }   // the King's basking throne
+      c.flag=new THREE.Mesh(fg,c.flagM); c.flag.position.set(lx,2.35,lz); c.flag.castShadow=true; grp.add(c.flag); c.flagBase=fg.attributes.position.array.slice();
     }
     paintFlags();
   }
@@ -3498,10 +3691,14 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     for (let i=0;i<nl*16;i++){ const a=i/(nl*16)*Math.PI*2, L=.6+h3(i,nl,60)*.4;                  // extra rings of woven twigs round the nest
       const st=new THREE.Mesh(new THREE.CylinderGeometry(.03,.035,L,5),tw); st.rotation.set(0,a+.7,Math.PI/2+.25);
       const r=1.55+Math.floor(i/16)*.22; st.position.set(Math.cos(a)*r,.08+(i%2)*.05,Math.sin(a)*r); st.castShadow=true; denDeco.add(st); }
-    for (let i=0;i<wl*18;i++){ const a=i/(wl*18)*Math.PI*2+h3(i,wl,61)*.2; if (nearGap(a,.1)) continue;   // the ring wall built higher
-      const sc=.5+h3(i,wl,62)*.4, m=new THREE.Mesh(geos[i%6],rockMats[i%5]);
-      m.position.set(Math.cos(a)*(DEN_R+.9),2.1+Math.floor(i/18)*.45+h3(i,1,63)*.3,Math.sin(a)*(DEN_R+.9)); m.scale.set(sc,sc*.8,sc); m.rotation.y=i;
-      m.castShadow=m.receiveShadow=true; denDeco.add(m); }
+    { const nw=new THREE.MeshStandardMaterial({color:lin('#b89a74'),map:plankTex(),roughness:.85}), tin=new THREE.MeshStandardMaterial({color:lin('#c8c4bc'),map:tinTex(),metalness:.4,roughness:.5});
+      const S=HOME.S-.04, D=HOME.door+.15;                                                   // thick walls: fresh planks across the inside, then tin sheets
+      const plank=(mat,y,h,th)=>{ for (const [ax,sg] of [['x',1],['x',-1],['z',1],['z',-1]]){ const spans=ax==='x'&&sg===1?[[-S,-D],[D,S]]:[[-S,S]];
+        for (const [a,b] of spans){ const m=new THREE.Mesh(unitBox,mat), L=b-a, u=(a+b)/2; m.castShadow=m.receiveShadow=true;
+          if (ax==='x'){ m.position.set(sg*(S-th/2),y,u); m.scale.set(th,h,L); } else { m.position.set(u,y,sg*(S-th/2)); m.scale.set(L,h,th); } denDeco.add(m); } } };
+      if (wl>=1){ plank(nw,.55,.26,.06); plank(nw,1.9,.26,.06); }
+      if (wl>=2){ plank(nw,1.2,.26,.06); plank(nw,2.5,.22,.06); }
+      if (wl>=3) plank(tin,.6,1.0,.03); }
     if (ll){ const lg=makeLog(1.4,.24,7); lg.position.set(-3.7,.2,-1.6); lg.rotation.y=.4; denDeco.add(lg);        // the larder: a hollow log with the stores piled up
       bmp({kind:'log',x:-3.7,z:-1.6,dx:Math.cos(.4),dz:-Math.sin(.4),half:.7,top:.45,R:.24,yc:.2,slope:0,r:.7+.5});
       const nut=new THREE.MeshStandardMaterial({color:lin('#7a5230'),roughness:.6});
@@ -3533,7 +3730,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const el=(t,a)=>{ const e=document.createElementNS(ns,t); for (const k in a) e.setAttribute(k,a[k]); svg.appendChild(e); return e; };
     el('circle',{cx:S/2,cy:S/2,r:WORLD_R*sc,fill:'#2d4a24',stroke:'#7a6a50','stroke-width':3});
     const [px,pz]=P(POND.x,POND.z); el('circle',{cx:px,cy:pz,r:POND.r*sc,fill:'#2b5866'}); { const t=el('text',{x:px,y:pz+3,'text-anchor':'middle','font-size':8.5,'font-style':'italic',fill:'#cfe6ee','font-family':'Inter,sans-serif'}); t.textContent='pond'; }
-    el('circle',{cx:S/2,cy:S/2,r:DEN_R*sc,fill:'#5a4632',stroke:'#f2c230','stroke-width':2});
+    el('rect',{x:S/2-HOME.So*sc,y:S/2-HOME.So*sc,width:HOME.So*2*sc,height:HOME.So*2*sc,rx:2,fill:'#5a4632',stroke:'#f2c230','stroke-width':2});
     for (const c of CLANS){ const [x,y]=P(c.x,c.z), mine=G.dens[c.id]==='you', raid=G.raid&&G.raid.den===c;
       el('circle',{cx:x,cy:y,r:c.R*sc+3,fill:mine?'#f2c230':c.col,stroke:raid?'#ff4d4d':'#10140f','stroke-width':raid?3:1.5});
       const hit=el('circle',{cx:x,cy:y,r:20,fill:'transparent',style:'cursor:pointer',role:'button','aria-label':'Go to the '+(c.king?'Old King':c.name)+' den'});
@@ -3706,7 +3903,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     while (prey.length) removePrey(prey[0]);
     for (let i=0;i<PREY_N;i++) spawnPrey();
     G.venomTold=false; clearFx();
-    hud(); setTimeout(()=>mode==='play'&&toast('Head out through the gap in the rocks to hunt.'+(venomous()?' Your fangs carry venom.':''),3500),900);
+    hud(); setTimeout(()=>mode==='play'&&toast('Head out through the shed door to hunt.'+(venomous()?' Your fangs carry venom.':''),3500),900);
   }
   function stopWorld(){
     outside.visible=false; scene.fog=null; scene.environment=null; hemi.intensity=.8; key.intensity=2.1; key.color.set(0xfff0d8); rim.intensity=1.1; rim.color.set(0x9fd8ff); renderer.setClearColor(0x000000,0);
@@ -3714,6 +3911,110 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     clearFamily();
     if (snake.growth!==0) snake.setGrowth(0);
     clearFx(); mouthGoal=0; G.strikeT=-1; if (play) play.wob=null; if (G.kill){ outside.remove(G.kill.p.g); G.kill=null; } setLock(null); G.digest=null; snake.setBulge(0,0);
+  }
+  // =====================================================================
+  //  THE HAWK: a red-tailed hawk circles high over the yard. Every so often it stoops at you:
+  //  its shadow races in and it screams. Dart away, or get indoors, or its talons rake you.
+  // =====================================================================
+  const HAWK=(()=>{
+    const g=new THREE.Group(), R={}; g.userData.rig=R; g.rotation.order='YXZ'; g.visible=false; scene.add(g);
+    const brown='#553824', dark='#2e1e12', cream='#efe4cc', rufous='#a84a28';
+    const body=pivot(g,0,0,0);
+    add(body,ball(.13,.12,.3,brown,cream,11,.35,'#3a2414'),furM,0,0,0);
+    add(body,ball(.115,.125,.17,'#6a4a2e','#f4ecdc',12,.25),furM,0,-.01,.17);
+    for (let k=0;k<7;k++){ const a=(k/6-.5)*2.4; add(body,ball(.035,.018,.03,'#4a2e1a','#4a2e1a',13+k,.2),furM,Math.sin(a)*.105,-.06+Math.abs(Math.sin(a))*.03,.02+(k%2)*.05); }   // the dark belly band
+    const head=pivot(body,0,.065,.34); R.head=head;
+    add(head,ball(.078,.074,.118,'#5a3a24','#ece0c8',14,.25,'#3e2816'),furM,0,0,0);
+    add(head,ball(.062,.06,.07,'#6a4a30','#f2e8d6',17,.2),furM,0,-.03,.01);                        // pale throat and cheeks
+    add(head,ball(.068,.018,.07,'#3a2414','#3a2414',15,.1),furM,0,.038,.05);                       // the heavy brow that makes hawks look fierce
+    const iris=new THREE.MeshPhysicalMaterial({color:lin('#5a2e12'),roughness:.05,clearcoat:1});
+    [-1,1].forEach(s=>{ add(head,new THREE.SphereGeometry(.021,14,10),iris,s*.05,.016,.062); add(head,new THREE.SphereGeometry(.011,10,8),eyeM,s*.064,.017,.068);
+      add(head,ball(.006,.03,.03,'#2a1a10','#2a1a10',18,.05),furM,s*.058,-.012,.05,.4,0,0); });  // the dark stripe below the eye
+    add(head,ball(.034,.026,.032,'#e6b83a','#e6b83a',16,.05),skinM,0,.004,.108);                  // the yellow cere
+    const beak=new THREE.MeshPhysicalMaterial({color:lin('#2a2624'),roughness:.3,clearcoat:.6});
+    add(head,new THREE.ConeGeometry(.032,.1,12).rotateX(Math.PI/2),beak,0,-.006,.16,.42,0,0);
+    add(head,new THREE.ConeGeometry(.015,.05,8).rotateX(Math.PI/2),beak,0,-.04,.19,1.35,0,0);         // the hook
+    const tail=pivot(body,0,.02,-.26); R.tail=tail;
+    for (let k=0;k<7;k++){ const a=(k/6-.5)*.75, f=pivot(tail,0,0,0); f.rotation.y=a; add(f,ball(.05,.008,.22,k%2?rufous:'#9a4226','#ead4bc',20+k,.15),furM,0,k*.0015,-.18);
+      add(f,ball(.045,.006,.02,'#24160c','#8a6a50',28+k,.1),furM,0,k*.0015+.004,-.34); }              // the thin dark band near the tip
+    R.legs=[]; [-1,1].forEach(s=>{ const l=pivot(body,s*.055,-.08,.04); R.legs.push(l);
+      add(l,ball(.045,.06,.045,'#e8dcc2','#e8dcc2',30,.1),furM,0,-.02,0);
+      add(l,taper(.13,.016,.013,0,'#d8a830'),skinM,0,-.05,0,-Math.PI/2,0,0);
+      for (let k=0;k<4;k++){ const a=k<3?(k-1)*.45:Math.PI; add(l,new THREE.ConeGeometry(.009,.06,6).rotateX(Math.PI/2),beak,Math.sin(a)*.03,-.19,Math.cos(a)*.03,.6,a,0); } });
+    // wings: an arm and a hand, coverts, a row of secondaries, and six fingered primaries; dark on top, pale under with the dark bar
+    [-1,1].forEach(s=>{ const arm=pivot(body,s*.1,.05,.06); R['arm'+s]=arm;
+      add(arm,ball(.34,.026,.19,brown,cream,40,.3,dark),furM,s*.32,0,-.03);
+      add(arm,ball(.3,.012,.028,dark,'#2a1a10',41,.1),furM,s*.3,-.014,.11);
+      for (let i=0;i<8;i++) add(arm,ball(.055,.008,.16,i%2?'#5a3a24':'#4a2f1c','#e6dac2',42+i,.2),furM,s*(.06+i*.08),-.004,-.19);
+      const hand=pivot(arm,s*.62,0,0); R['hand'+s]=hand;
+      add(hand,ball(.24,.02,.13,brown,cream,50,.4,dark),furM,s*.17,0,-.04);
+      add(hand,ball(.07,.02,.06,'#2a1a10','#2a1a10',51,.1),furM,s*.12,-.012,.02);                  // the dark wrist comma
+      for (let k=0;k<6;k++){ const fp=pivot(hand,s*.33,0,.05-k*.045); fp.rotation.y=s*(k*.14-.05);
+        add(fp,ball(.2,.008,.034,'#2a1c12','#d8ccb2',52+k,.25),furM,s*.16,0,0); } });
+    // its shadow on the ground
+    const cv=document.createElement('canvas'); cv.width=cv.height=128; const x=cv.getContext('2d'), gr=x.createRadialGradient(64,64,4,64,64,62);
+    gr.addColorStop(0,'rgba(0,0,0,.85)'); gr.addColorStop(.6,'rgba(0,0,0,.45)'); gr.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=gr; x.fillRect(0,0,128,128);
+    const sh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,opacity:.5}));
+    sh.rotation.x=-Math.PI/2; sh.renderOrder=2; sh.visible=false; scene.add(sh);
+    g.traverse(o=>{ if (o.isMesh){ o.castShadow=true; o.receiveShadow=false; } });
+    return {g,R,sh,state:'soar',t:0,cd:70,ang:0,cx:0,cz:0,x:0,y:14,z:0,yaw:0,flap:0,sc:1.2,inited:false};
+  })();
+  function hawkPose(H,dt,mode2){ const R=H.R; H.flap+=dt*(mode2==='beat'?9:mode2==='dive'?0:6);
+    const beat=mode2==='beat'||(mode2==='glide'&&(H.t%7)<1.4);
+    const lift=mode2==='dive'?.28:beat?Math.sin(H.flap)*.75+.15:.12+Math.sin(H.t*.7)*.03, lag=mode2==='dive'?.1:beat?Math.sin(H.flap-.9)*.55:.06;
+    const sweep=mode2==='dive'?1.05:mode2==='strike'?.35:beat?.08+Math.max(0,-Math.sin(H.flap))*.25:0;
+    [-1,1].forEach(s=>{ R['arm'+s].rotation.set(0,s*sweep,s*lift); R['hand'+s].rotation.set(0,s*(mode2==='dive'?1.35:sweep*.6),s*lag); });
+    const legs=mode2==='strike'?-.35:Math.PI/2*.92; R.legs.forEach(l=>{ l.rotation.x+=(legs-l.rotation.x)*Math.min(1,dt*8); });
+    R.tail.rotation.x=mode2==='strike'?-.5:Math.sin(H.t*.9)*.05; R.tail.scale.x=mode2==='dive'?.6:1;
+    R.head.rotation.y=mode2==='glide'?Math.sin(H.t*.4)*.35:0; }
+  function hawkStep(dt){ const H=HAWK;
+    if (mode!=='play' || !G.head || !play || G.level<2){ H.g.visible=H.sh.visible=false; return; }
+    H.g.visible=H.sh.visible=true; H.t+=dt;
+    const hx=G.head.x, hz=G.head.z, gy=groundAt(H.x,H.z);
+    const snakeLen=(play.L||1)*snake.group.scale.x; H.sc+=(clampV(snakeLen*.8,1.25,2.6)-H.sc)*Math.min(1,dt*.3); H.g.scale.setScalar(H.sc);
+    if (!H.inited){ H.inited=true; H.cx=hx; H.cz=hz; H.ang=Math.random()*6.28; }
+    const busy=!!G.arena || fighting().length>0 || (typeof rival!=='undefined' && rival && rival.state==='fight') || G.menu || !$('loseC').hidden;
+    let fx=0, fz=0, pitch=0, poseM='glide';
+    if (H.state==='soar'){
+      H.cx+=(hx-H.cx)*Math.min(1,dt*.12); H.cz+=(hz-H.cz)*Math.min(1,dt*.12);
+      const rad=11+Math.sin(H.t*.05)*2; H.ang+=dt*4.2/rad;
+      const nx=H.cx+Math.cos(H.ang)*rad, nz=H.cz+Math.sin(H.ang)*rad, ny=groundAt(H.cx,H.cz)+13+Math.sin(H.t*.3)*1.5;
+      fx=nx-H.x; fz=nz-H.z; H.x=nx; H.z=nz; H.y+=(ny-H.y)*Math.min(1,dt*.8);
+      if (!busy && !inCover(hx,hz)) H.cd-=dt;
+      if (H.cd<=0 && !busy && !inCover(hx,hz)){ const cy=play.camYaw??play.heading;
+        H.state='swing'; H.t0=H.t; H.p0=new THREE.Vector3(H.x,H.y,H.z);
+        H.p1=new THREE.Vector3(hx+Math.sin(cy)*11,0,hz+Math.cos(cy)*11); H.p1.y=groundAt(H.p1.x,H.p1.z)+4.2;   // out ahead of you, where the camera's looking
+        sfx('screech'); toast('🦅 A hawk! Watch the sky ahead. Dart away or get inside!',2800); }
+    } else if (H.state==='swing'){                                         // it banks round to line up its stoop
+      const u=clampV((H.t-H.t0)/1.6,0,1), e=u*u*(3-2*u);
+      const nx=H.p0.x+(H.p1.x-H.p0.x)*e, nz=H.p0.z+(H.p1.z-H.p0.z)*e, ny=H.p0.y+(H.p1.y-H.p0.y)*e;
+      fx=hx-nx; fz=hz-nz; H.x=nx; H.z=nz; H.y=ny; poseM='beat';
+      if (u>=1){ H.state='stoop'; H.t0=H.t; H.p0=new THREE.Vector3(H.x,H.y,H.z); H.tgt=new THREE.Vector3(hx,0,hz); }
+    } else if (H.state==='stoop'){
+      const T=1.9, u=clampV((H.t-H.t0)/T,0,1);
+      if (u<.72) H.tgt.set(hx,0,hz);                                      // it tracks you until it commits
+      if (u<.8 && inCover(hx,hz)){ H.state='climb'; H.t0=H.t; toast('The hawk pulled up. You made it to cover.',2000); }
+      else { const e=u*u*(3-2*u)*.35+u*u*.65, ty=groundAt(H.tgt.x,H.tgt.z)+.35*H.sc;
+        const nx=H.p0.x+(H.tgt.x-H.p0.x)*e, nz=H.p0.z+(H.tgt.z-H.p0.z)*e, ny=H.p0.y+(ty-H.p0.y)*e;
+        fx=nx-H.x; fz=nz-H.z; const fy=ny-H.y; H.x=nx; H.z=nz; H.y=ny; pitch=Math.atan2(-fy,Math.hypot(fx,fz)+1e-4); poseM=u>.86?'strike':'dive';
+        if (u>=1){ const d=Math.hypot(hx-H.x,hz-H.z), hit=d<.75*H.sc && !(G.dartT>0) && !inCover(hx,hz);
+          const at={x:hx,z:hz,g:{position:{y:(G.head.y||0)+.4}},cfg:{r:.2}};
+          if (hit){ const dmg=Math.round(PHP.max*.16); PHP.hp=Math.max(1,PHP.hp-dmg); hurtFlash(); floatText(at,'-'+dmg,'#ff6b6b'); hpUI(); toast('The hawk raked you with its talons!',2000); }
+          else { floatText(at,'dodged!','#8ff0e0'); toast('You dodged the hawk!',1600); }
+          H.state='climb'; H.t0=H.t; H.cd=45+Math.random()*60; } }
+    } else {                                                                // climb back up, beating hard
+      const u=clampV((H.t-H.t0)/3.2,0,1), dir=H.yaw, sp=6*(1-u*.4);
+      fx=Math.sin(dir)*sp*dt; fz=Math.cos(dir)*sp*dt; H.x+=fx; H.z+=fz; const ty=groundAt(H.x,H.z)+13; H.y+=(ty-H.y)*Math.min(1,dt*(.5+u)); pitch=-.35*(1-u); poseM='beat';
+      if (u>=1){ H.state='soar'; if (H.cd<=0) H.cd=45+Math.random()*60; const rad=11; H.ang=Math.atan2(H.z-hz,H.x-hx); H.cx=H.x-Math.cos(H.ang)*rad; H.cz=H.z-Math.sin(H.ang)*rad; }
+    }
+    if (Math.hypot(fx,fz)>1e-5){ const want=Math.atan2(fx,fz); H.yaw+=wrapA(want-H.yaw)*Math.min(1,dt*(H.state==='stoop'?10:3)); }
+    // bank into the turn: the wing toward the circle's centre dips
+    const rx=Math.cos(H.yaw), rz=-Math.sin(H.yaw), side=(H.cx-H.x)*rx+(H.cz-H.z)*rz;
+    const roll=H.state==='soar'?-Math.sign(side)*.38:0;
+    H.g.position.set(H.x,H.y,H.z); H.g.rotation.set(H.g.rotation.x+(pitch-H.g.rotation.x)*Math.min(1,dt*6),H.yaw,H.g.rotation.z+(roll-H.g.rotation.z)*Math.min(1,dt*3));
+    hawkPose(H,dt,poseM);
+    const alt=Math.max(0,H.y-gy), sz=H.sc*2.2*(1+alt*.05);
+    H.sh.position.set(H.x,gy+.04,H.z); H.sh.scale.set(sz,sz*.45,1); H.sh.rotation.z=-H.yaw+Math.PI/2; H.sh.material.opacity=clampV(.62-alt*.03,.12,.62);
   }
   function worldStep(dt){
     windU.value=performance.now()/1000; skyStep(dt);
@@ -3783,6 +4084,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     mouthNow+=(mouthGoal-mouthNow)*(1-Math.exp(-dt*(mode==='play'?22:7))); snake.setMouth(mouthNow);
     if (hatchT>=0 && mode==='nest'){ hatchT+=dt; hatchStep(hatchT,dt); }
     if (mode==='play' && play){ playStep(dt); worldStep(dt); }
+    hawkStep(dt);
     snake.update(t); familyUpdate(t);
     const cl=camSnap&&mode==='play'?1:1-Math.exp(-dt*(mode==='play'?7:3.6)); if (mode==='play') camSnap=false; camNow.pos.lerp(camGoal.pos,cl); camNow.look.lerp(camGoal.look,cl);
     // the camera glides toward its goal, and the glide can pass through rock: check where it actually is, every frame,
@@ -3794,8 +4096,8 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
         { const c=camNow.pos;                                                                   // inside a boulder? out and up
           for (const so of solids){ if (so.r<.45) continue; const dx=c.x-so.x, dz=c.z-so.z, d=Math.hypot(dx,dz), top=baseH(so.x,so.z)+so.r*1.5;
             if (d<so.r*1.2 && c.y<top){ c.y=Math.max(c.y,top+.25); } }
-          for (const cl of CLANS){ if (cl.wallOut==null) continue; const d=Math.hypot(c.x-cl.x,c.z-cl.z);
-            if (d>cl.wallIn-.2 && d<cl.wallOut+.2){ const top=(cl.h0||0)+(cl.king?2.4:1.9); if (c.y<top) c.y=top+.2; } } }
+          for (const cl of BUILDINGS){ if (cl.So==null) continue; const [lx,lz]=bLocal(cl,c.x,c.z);
+            if (Math.max(Math.abs(lx),Math.abs(lz))<cl.So+.25 && Math.hypot(lx,lz)>cl.inR-.2 && !bDoor(cl,lx,lz)){ const top=(cl.h0||0)+cl.H; if (c.y<top) c.y=top+.2; } } }
         if (h && h.distance>.9){ camNow.pos.copy(b).addScaledVector(dir,h.distance-.25); }
         else if (h){
           // the snake has its back right against something (a trunk, a plank): pulling in won't help and neither will going up,
@@ -3808,6 +4110,8 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
             if (done) break; }
           if (!done) camNow.pos.copy(b).add(new THREE.Vector3(0,dist*.9,0));          // boxed in: look straight down
         } } }
+    // roofs come off a building while you (or the camera) are inside it, like a doll's house
+    for (const b of BUILDINGS){ if (!b.up) continue; b.up.visible=mode==='play' && !!G.head && !bInside(b,G.head.x,G.head.z,.25) && !bInside(b,camNow.pos.x,camNow.pos.z,.7); }
     cam.position.copy(camNow.pos); cam.lookAt(camNow.look);
     renderer.render(scene,cam); requestAnimationFrame(loop);
   })();

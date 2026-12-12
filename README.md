@@ -13,6 +13,9 @@ A browser game where you are a snake. Design your own snake (ball python, corn s
 - **Open world**: hunt crickets, mice, frogs, lizards, sparrows, rats, rabbits and ducks. Lock on, strike, and swallow (venomous species poison their prey).
 - **Levels**: every level unlocks bigger prey, and your snake grows.
 - **Level 5 quest**: find a mate guarded by a rival, win the fight, court her, and she lays an egg in your den. It hatches 5 real hours later into a baby that mixes both parents' looks. You can customise your mate.
+- **The shed**: your home is an old garden shed (the roof lifts off while you're inside). Each rival clan lives in its own building: a tool shed, a garden shed, a blue shed, a greenhouse, a chicken coop, a tar-black shed, and the Old King's red barn.
+- **The hawk**: from level 2 a red-tailed hawk circles over the yard and now and then stoops at you. Dart away or get indoors, or its talons take a chunk of your health.
+- **Visitor counting**: GoatCounter, site code `shed`.
 - **Saving**: progress is kept in your browser.
 
 ## How it's built
