@@ -1583,7 +1583,17 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     {id:'shade', name:'Shadeback', species:'ball',   lvl:13, col:'#7a4a9a', a:5.05},
     {id:'king',  name:"Old King's",species:'king',   lvl:15, col:'#e8c040', a:5.85, r:47, king:true},
   ];
-  CLANS.forEach(c=>{ const r=c.r||36; c.x=Math.cos(c.a)*r; c.z=Math.sin(c.a)*r; c.R=c.king?4.2:3.1; });
+  const foeGrowth=(lvl,boss)=>Math.min(1,(lvl-1)/9+(boss?.1:0));
+  const clanGuards=c=>c.king?3:c.lvl<=3?1:c.lvl<=9?2:3;            // Mudback 2 snakes, Ashscale to Mossfang 3, Rattler, Shadeback and the King 4
+  // how wide a snake is when it lies coiled up: a flat spiral, one body-width between turns, as long as the snake really is
+  function coilSize(species,growth){ const sn=createSnake(THREE,defaultSpec(species)); sn.setGrowth(growth);
+    const s=sn.group.scale.x, d=sn.rMe*s*2.1, L=sn.coilLength()*s, r0=d*.8;
+    sn.group.traverse(o=>{ if (o.geometry) o.geometry.dispose(); });
+    return Math.sqrt(L*d/Math.PI+r0*r0); }
+  CLANS.forEach(c=>{ const r=c.r||36; c.x=Math.cos(c.a)*r; c.z=Math.sin(c.a)*r;
+    const n=clanGuards(c)+1, cr=Math.max(coilSize(c.species,foeGrowth(c.lvl,true)),coilSize(c.species,foeGrowth(Math.max(2,c.lvl-1),false)))+.08;
+    c.coilR=cr; c.ringR=n>1?cr/Math.sin(Math.PI/n):0;                  // the den's snakes lie coiled side by side round the nest
+    c.R=Math.max(c.king?4.2:3.1,c.ringR+cr+1)+(c.king?1.2:0); });      // the King's den also needs room for his throne                     // and the den is built big enough to hold them all
   const nearClan=(x,z,m)=>CLANS.some(c=>Math.hypot(x-c.x,z-c.z)<c.R+m);
   // distance from (x,z) to the trail between your den and a clan's den (a gentle curve, not a ruler line)
   function trailDist(x,z){ let best=1e9; for (const c of CLANS){ const L=Math.hypot(c.x,c.z), ux=c.x/L, uz=c.z/L, t=x*ux+z*uz; if (t<DEN_R||t>L-c.R) continue;
@@ -2780,7 +2790,14 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   // a snake in the world that isn't you: lying straight out behind its head at world (wx,wz), facing h
   function placeSnake(sp,growth,wx,wz,h,coil){
     const sn=createSnake(THREE,sp); sn.setGrowth(growth); holder.add(sn.group);
-    const s=sn.group.scale.x, L=sn.coilLength(), trail=[], n=48;
+    const s=sn.group.scale.x, L=sn.coilLength(), trail=[];
+    if (coil==='fit'){                                                  // a flat spiral exactly as long as the body, head in the middle
+      const d=sn.rMe*2.1, r0=d*.8, k=d/(2*Math.PI), m=110;
+      for (let i=0;i<m;i++){ const sl=(m-1-i)/(m-1)*L, th=(-r0+Math.sqrt(r0*r0+2*k*sl))/k, r=r0+k*th, a=h+th;
+        trail.push(new THREE.Vector3(wx/s+Math.sin(a)*r,0,wz/s+Math.cos(a)*r)); }
+      const A=trail[m-2], B=trail[m-1];
+      return {sn,P:{trail,origY:[],heading:Math.atan2(B.x-A.x,B.z-A.z),dist:0,L,blend:1},sp:JSON.parse(JSON.stringify(sp))}; }
+    const n=48;
     for (let i=0;i<n;i++){ const f=(n-1-i)/(n-1);                    // f: 1 at the tail → 0 at the head
       if (coil){ const a=h+f*14, r=(.35+f*1.0)*sn.rMe*3.0; trail.push(new THREE.Vector3(wx/s+Math.sin(a)*r,0,wz/s+Math.cos(a)*r)); }   // curled up, like a hatchling
       else { const b=f*L*.9; trail.push(new THREE.Vector3(wx/s-Math.sin(h)*b+Math.cos(h)*Math.sin(f*7)*sn.rMe*2,0,wz/s-Math.cos(h)*b-Math.sin(h)*Math.sin(f*7)*sn.rMe*2)); } }
@@ -3171,7 +3188,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const {geos,rockMats}=rockKit, tw=new THREE.MeshStandardMaterial({color:lin('#6a4c30'),roughness:.95});
     for (const c of CLANS){ c.wallIn=1e9; c.wallOut=0; let gapEdge=Math.PI;
       const grp=new THREE.Group(); grp.position.set(c.x,baseH(c.x,c.z)-.03,c.z); outside.add(grp); c.grp=grp;
-      const gapA=Math.atan2(-c.z,-c.x), n=c.king?34:24;             // the opening faces your den
+      const gapA=Math.atan2(-c.z,-c.x), n=Math.round(c.king?34*c.R/4.2:24*c.R/3.1);   // more rocks round a bigger den             // the opening faces your den
       for (let i=0;i<n;i++){ const a=i/n*Math.PI*2; if (Math.abs(wrapA(a-gapA))<.62) continue;
         const sc=(c.king?1.15:.8)+h3(i,c.lvl,40)*.55, rr=c.R+h3(i,c.lvl,41)*.35;
         const m=new THREE.Mesh(geos[i%6],rockMats[(i+c.lvl)%5]); m.position.set(Math.cos(a)*rr,sc*.3,Math.sin(a)*rr);
@@ -3190,7 +3207,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       const fg=new THREE.PlaneGeometry(1,.46,10,2); fg.translate(.5,0,0);
       c.flagM=new THREE.MeshStandardMaterial({color:lin(c.col),side:THREE.DoubleSide,roughness:.8});
       c.flag=new THREE.Mesh(fg,c.flagM); c.flag.position.set(px,2,pz); c.flag.castShadow=true; grp.add(c.flag); c.flagBase=fg.attributes.position.array.slice();
-      if (c.king){ const th=new THREE.Mesh(geos[2],rockMats[1]); th.scale.set(1.6,1.1,1.3); th.position.set(-Math.cos(gapA)*2.2,.4,-Math.sin(gapA)*2.2); th.castShadow=true; grp.add(th); }   // the King's basking throne
+      if (c.king){ const th=new THREE.Mesh(geos[2],rockMats[1]); th.scale.set(1.6,1.1,1.3); th.position.set(-Math.cos(gapA)*(c.R-1.9),.4,-Math.sin(gapA)*(c.R-1.9)); th.castShadow=true; grp.add(th); }   // the King's basking throne
     }
     paintFlags();
   }
@@ -3203,8 +3220,8 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     for (const k in s.colors) s.colors[k]=shade(s.colors[k],(boss?.8:1)+(h3(i,c.lvl,50)-.5)*.2);
     s.fangs.on=c.species==='rattle'; return s; }
   function spawnFoe(c,lvl,boss,x,z,h,raider){
-    const growth=Math.min(1,(lvl-1)/9+(boss?.1:0));
-    const o=placeSnake(clanSpec(c,boss,foes.length),growth,x,z,h);
+    const growth=foeGrowth(lvl,boss);
+    const o=placeSnake(clanSpec(c,boss,foes.length),growth,x,z,h,raider?false:'fit');   // at home they lie coiled up; raiders arrive stretched out
     const nm=boss?(c.king?'the Old King':c.name+' chief'):c.name+' snake';
     const hp=Math.round((50+16*lvl)*(boss?(c.king?3.2:2.2):1));
     const f={...o,isRival:true,isFoe:true,name:nm,clan:c,lvl,boss,raider,state:'guard',hp,maxHp:hp,atk:1.5+Math.random(),phase:null,pt:0,
@@ -3215,8 +3232,8 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     warDen=c; c.warned=false;
     const dd=Math.max(0,Math.round(Math.hypot(c.x-G.head.x,c.z-G.head.z)-(c.wallOut||c.R)));
     if (G.dens[c.id]!=='you' && !(G.raid&&G.raid.den===c) && !(performance.now()-(c.toldAt||-1e9)<60000) && (c.toldAt=performance.now())) toast((dd>0?'('+dd+' m) ':'')+(c.lvl>G.level+1?'⚠ The '+c.name+' den: Lv '+c.lvl+' snakes. Too strong for you yet; keep out of the entrance.':'The '+c.name+' den (Lv '+c.lvl+'). Go in through the entrance to fight.'),3200);
-    const guards=c.king?3:c.lvl<=3?1:c.lvl<=9?2:3;                // Mudback 2 snakes, Ashscale to Mossfang 3, Rattler and Shadeback 4
-    for (let i=0;i<=guards;i++){ const a=i/(guards+1)*Math.PI*2+Math.random(), r=i===0?.4:1.6;
+    const guards=clanGuards(c), a0=c.gapA+Math.PI/(guards+1);              // coiled side by side, none of them blocking the entrance
+    for (let i=0;i<=guards;i++){ const a=a0+i/(guards+1)*Math.PI*2, r=c.ringR;
       spawnFoe(c,i===0?c.lvl:Math.max(2,c.lvl-1),i===0,c.x+Math.cos(a)*r,c.z+Math.sin(a)*r,Math.random()*6.283,false); }
   }
   // =============== THE ARENA: challenge a den and it's one-on-one, round by round, in a stone ring outside ===============
@@ -3296,7 +3313,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     const steer=(want,k)=>{ const diff=wrapA(want-P.heading); P.heading+=Math.max(-TURN*k*dt,Math.min(TURN*k*dt,diff)); };
     if (f.state==='guard'){                                           // patrol inside the den
       f.t-=dt; if (f.t<=0){ f.turn=(Math.random()-.5)*2; f.t=1+Math.random()*2; }
-      P.heading+=f.turn*dt*.6; thrust=.3; speed=base*.7; if (hd2>(home.wallIn||home.R)-.7) steer(toHome,1.6);
+      thrust=0;                                                        // resting coiled up in the den: they wake when you challenge them
     } else if (f.state==='fight'){
       f.atk-=dt; f.pt+=dt;
       if (f.poison){ f.hp-=f.poison.dps*dt; f.poison.t-=dt; f.poison.tick+=dt;
@@ -3429,7 +3446,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     for (const f of [...foes]) foeStep(f,dt);
     { G.barT=(G.barT||0)+dt; if (G.barT>1){ G.barT=0; const own=new Set([...prey.map(p=>p.bar),...foes.map(f=>f.bar),rival&&rival.bar]);   // sweep: no bar without a living owner
         document.querySelectorAll('#fx .hpb').forEach(b=>{ if (!own.has(b)) b.remove(); }); } }
-    { const live=foes.filter(f=>f.state==='fight'||f.state==='guard');            // push heads apart: a fight you can read, not a heap
+    { const live=foes.filter(f=>f.state==='fight');            // push heads apart: a fight you can read, not a heap
       const push=(o,dx,dz)=>{ const h=o.P.trail[o.P.trail.length-1], s=o.sn.group.scale.x; h.x+=dx/s; h.z+=dz/s; o.x+=dx; o.z+=dz; };
       for (let i=0;i<live.length;i++){ const a=live[i];
         for (let j=i+1;j<live.length;j++){ const b=live[j], dx=a.x-b.x, dz=a.z-b.z, d=Math.hypot(dx,dz), m=1.3;
