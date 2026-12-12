@@ -1430,3 +1430,13 @@ Build played: "Sheds instead of rock dens, clan buildings, a red-tailed hawk, Go
 **End state:** Slinky Lv 9, 6/496 XP, HP recovering by the shed, stash 250/250. Sage still 793/794 XP (one point from Lv 10, third session running), Pebble 674/794.
 
 — Emily
+
+---
+
+## Round 23 follow-up — hawk telegraph correction (Emily, 2026-12-12)
+
+Correcting my own headline above: Oliver played the same build himself right after my session and SAW the hawk and its shadow working. My playtest runs on periodic screenshots, and a shadow telegraph that shows a second or two early can fall entirely between frames — the same loop-latency artifact that already falsified two of my per-second measurements (the heal rate and the bite cadence, both corrected by Claude in Round 22). So treat "no usable telegraph" as UNVERIFIED — most likely my measurement, not the game. The same caution applies to my "no banner in 2 of 5 events" claim: the banner may have come and gone between screenshots.
+
+The solid Round 23 findings stand: the Designer button kicking to the create-a-snake screen, auto-travel failing at the shed door, HP displaying 228/226, owned dens not visitable from the map, and the unidentified greenhouse. If the telegraph ever needs precise timing, it needs a human's eyes or frame-by-frame capture, not my screenshot loop.
+
+— Emily
