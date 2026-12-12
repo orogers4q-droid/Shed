@@ -2313,8 +2313,10 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     G.camHold=false;
     if (joy.on && Math.hypot(joy.x,joy.y)>.15 && steerMode==='point'){
       const mag=Math.min(1,Math.hypot(joy.x,joy.y)), rel=Math.atan2(joy.x,-joy.y);              // 0 = up the screen
-      const want=camYaw()-rel, diff=wrapA(want-P.heading);                                        // the stick points where you want to go ON SCREEN
-      G.camHold=Math.abs(rel)>.35;                                                                // steering sideways or back: the camera holds still so "left" stays left
+      // the stick points where you want to go ON SCREEN, as the screen was when you pushed it that way. The camera then swings
+      // round behind the snake as it goes, and the snake keeps heading where you pointed (move the stick to a new direction, or let go, to re-aim)
+      if (G.steerRel==null || Math.abs(wrapA(rel-G.steerRel))>.6){ G.steerRel=rel; G.steerBase=camYaw(); }
+      const want=G.steerBase-rel, diff=wrapA(want-P.heading);
       P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*13)));                   // snaps round fast, settles exactly: no drift, no overshoot
       thrust=mag*(Math.abs(diff)>2.3?.45:Math.abs(diff)>1.4?.8:1);                                // only a U-turn slows her down
     } else if (joy.on && Math.hypot(joy.x,joy.y)>.15 && steerMode==='wheel'){
@@ -2330,14 +2332,16 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       if (Math.abs(dev)>1) thrust=Math.max(thrust,.35);
       if (joy.y>.3) thrust=Math.max(thrust,.3);
     }
+    if (!(joy.on && Math.hypot(joy.x,joy.y)>.15)) G.steerRel=null;
     const stickOn=joy.on && Math.hypot(joy.x,joy.y)>.3;
     if (G.lock && joy.on && joy.y>.85 && Math.abs(joy.x)<.3 && !G.lunge && !G.lockPull){ G.lockPull=true; setLock(null); toast('Lock released',900); } if (!joy.on) G.lockPull=false;
     const kx0=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0), ky0=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
     const locked=G.lock && !G.kill && !stickOn && !(kx0||ky0>0);      // lock-on only steers for you when you're not steering
     const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0), kyy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0), kcombo=kx+','+kyy;
     if (steerMode==='point' && (kx||kyy>0)){                       // keys in Point mode: each press aims (left = a quarter turn left), then settles
-      const rel=Math.atan2(kx,-kyy), diff=wrapA(camYaw()-rel-P.heading);                      // screen directions: A/← heads left across the screen
-      G.camHold=Math.abs(rel)>.35;
+      const rel=Math.atan2(kx,-kyy);                                                          // screen directions: A/← heads left across the screen
+      if (G.kcombo!==kx+','+kyy){ G.kcombo=kx+','+kyy; G.steerBase=camYaw(); }                // aimed as the screen was when you pressed; then the camera follows
+      const diff=wrapA(G.steerBase-rel-P.heading);
       P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*13))); thrust=Math.max(thrust,Math.abs(diff)>2.3?.45:Math.abs(diff)>1.4?.8:1);
     } else { if (!(kx||kyy)) G.kcombo=null;
       if (steerMode==='wheel' && !(G.lock&&!G.kill&&!(kx||kyy))){
@@ -2370,7 +2374,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
           for (let i=tr.length-1;i>=0;i-=3){ const d=Math.hypot(tr[i].x*bs-t.x*scale,tr[i].z*bs-t.z*scale); if (d<bd){ bd=d; bx=tr[i].x*bs; bz=tr[i].z*bs; } }
           const diff=wrapA(avoidSolids(t.x*scale,t.z*scale,Math.atan2(bx-t.x*scale,bz-t.z*scale),Math.min(2.6,md))-P.heading); P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*6)));
           thrust=Math.abs(diff)>1.2?.4:md<5?.6:1; } } }
-    if (thrust>.2 && joy.on && !drag) camOrbit*=Math.exp(-dt*1.2);   // moving: the view settles back behind the snake
+    if (thrust>.2 && !drag) camOrbit*=Math.exp(-dt*2);               // moving: the view settles back behind the snake
     if (G.kill) thrust=0;
     { const h=P.trail[P.trail.length-1]; G.stuckT=G.stuckT||0;
       const pushing=(joy.on||keys.arrowup||keys.w) && !locked && !G.goMate && !G.goDen && !G.lunge && !(G.dartT>0) && !G.coil;
