@@ -2360,8 +2360,13 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     if (G.goDen){ const c=G.goDen, t=P.trail[P.trail.length-1], hx=t.x*scale, hz=t.z*scale, dc=Math.hypot(c.x-hx,c.z-hz);
       if ((joy.on && Math.hypot(joy.x,joy.y)>.3) || keys.arrowup||keys.w||keys.a||keys.d||keys.s || G.kill || fighting().length || dc<(c.wallIn!=null?c.wallIn-.3:c.R-.8)){
         if (dc<(c.wallIn!=null?c.wallIn+.2:c.R)) thrust=0; G.goDen=null; }
-      else { if (dc<(G.walkBest??1e9)-.4){ G.walkBest=dc; G.walkT=0; } else if ((G.walkT=(G.walkT||0)+dt)>2){ G.walkT=0; G.walkBest=dc; wriggleFree(P,scale); G.walkSide=(G.walkSide||1)*-1; G.walkDodge=1.3; G.walkStuck=(G.walkStuck||0)+1;
-          if (G.walkStuck>=4){ G.goDen=null; G.walkStuck=0; toast('Couldn\'t find a way through here. Steer round the rocks, then tap the den again.',3200); } }
+      else { const nearB=BUILDINGS.some(b=>b.So!=null && bInside(b,hx,hz,3));      // getting out of a shed (or round one) means going away from the den for a bit
+        let stuck=false; if (!G.walkP) G.walkP={x:hx,z:hz,t:0}; G.walkP.t+=dt;
+        if (G.walkP.t>2){ stuck=Math.hypot(hx-G.walkP.x,hz-G.walkP.z)<.6; G.walkP={x:hx,z:hz,t:0}; }               // hardly moved in 2 s
+        if (nearB) { G.walkBest=null; G.walkT=0; }
+        else if (dc<(G.walkBest??1e9)-.4){ G.walkBest=dc; G.walkT=0; } else if ((G.walkT=(G.walkT||0)+dt)>3){ G.walkT=0; G.walkBest=dc; stuck=true; }
+        if (stuck){ wriggleFree(P,scale); G.walkSide=(G.walkSide||1)*-1; G.walkDodge=1.3; G.walkStuck=(G.walkStuck||0)+1;
+          if (G.walkStuck>=4){ G.goDen=null; G.walkStuck=0; toast('Couldn\'t find a way through here. Steer round whatever\'s in the way, then tap the den again.',3200); } }
         let want=avoidSolids(hx,hz,routeTo(hx,hz,c.x,c.z)); if (G.walkDodge>0){ G.walkDodge-=dt; want+=G.walkSide*1.1; }   // stuck: back out, go round the other way
         const diff=wrapA(want-P.heading);
         P.heading+=Math.max(-TURN*dt,Math.min(TURN*dt,diff*Math.min(1,dt*6))); thrust=Math.abs(diff)>1.2?.4:1; } }
@@ -3039,7 +3044,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     a.style.display='block'; a.style.transform=`rotate(${qaShown.toFixed(3)}rad)`;
     const deg=bearing*180/Math.PI, words=Math.abs(deg)<25?'straight ahead':Math.abs(deg)>155?'behind you':(deg>0?'to your right':'to your left')+(Math.abs(deg)<70?', a little ahead':Math.abs(deg)>110?', a little behind':'');
     if (a.getAttribute('aria-label')!==words) a.setAttribute('aria-label',words); }
-  function hpUI(){ $('hpRow').style.display=mode==='play'?'flex':'none'; $('hpF').style.width=Math.max(0,PHP.hp/PHP.max*100)+'%'; $('hpT').textContent=Math.max(0,Math.ceil(PHP.hp))+' / '+Math.round(PHP.max); }
+  function hpUI(){ if (PHP.hp>PHP.max) PHP.hp=PHP.max; $('hpRow').style.display=mode==='play'?'flex':'none'; $('hpF').style.width=Math.max(0,PHP.hp/PHP.max*100)+'%'; $('hpT').textContent=Math.max(0,Math.ceil(PHP.hp))+' / '+Math.round(PHP.max); }
   function hurtFlash(){ sfx('hurt'); const h=$('hurt'); h.style.transition='none'; h.style.opacity=1; requestAnimationFrame(()=>{ h.style.transition='opacity .6s'; h.style.opacity=0; }); }
   const camYaw=()=>Math.atan2(camNow.look.x-camNow.pos.x,camNow.look.z-camNow.pos.z);   // from where the camera is actually looking, steady even when it tilts
 
@@ -3383,7 +3388,10 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
           const fl=new THREE.Mesh(new THREE.IcosahedronGeometry(.24,1),M(sz>0?'#d8536a':'#e8c34a')); fl.position.set(S+.75,.46,sz*(c.door+.55)); fl.castShadow=true; grp.add(fl); } }
       if (st.plants){ const leaf=['#3f7a34','#5a9a44','#2f6a2c'].map(M), bench=M('#7a6a54');
         for (const sz of [-1,1]){ box(grp,bench,-S*.15,.55,sz*(S-.3),S*1.5,.06,.5); for (const dx of [-.6,.6]) box(grp,bench,-S*.15+dx*S,.27,sz*(S-.3),.06,.55,.4);
-          for (let k=0;k<5;k++){ const p=new THREE.Mesh(new THREE.IcosahedronGeometry(.2+h3(k,sz,9)*.12,1),leaf[k%3]); p.position.set(-S*.85+k*S*.35,.82,sz*(S-.3)); p.scale.y=1.3; p.castShadow=true; grp.add(p); } }
+          for (let k=0;k<5;k++){ const px=-S*.85+k*S*.35, pz=sz*(S-.3);
+            const pot=new THREE.Mesh(new THREE.CylinderGeometry(.13,.09,.18,12),M('#a85a34')); pot.position.set(px,.67,pz); grp.add(pot);
+            for (let j=0;j<7;j++){ const a=j/7*6.28+k, lf=new THREE.Mesh(new THREE.ConeGeometry(.05,.42+h3(j,k,4)*.2,5),leaf[(j+k)%3]);
+              lf.position.set(px+Math.cos(a)*.06,.92,pz+Math.sin(a)*.06); lf.rotation.set(Math.sin(a)*.6,0,-Math.cos(a)*.6); lf.castShadow=true; grp.add(lf); } } }
         const moss=new THREE.MeshStandardMaterial({color:lin('#5a8a3a'),roughness:1}); for (let k=0;k<10;k++){ const m=new THREE.Mesh(new THREE.CircleGeometry(.3+h3(k,2,3)*.4,12),moss);
           const a=k*.63, r=S*.6+h3(k,1,3)*S*.3; m.rotation.x=-Math.PI/2; m.position.set(Math.cos(a)*r,.045,Math.sin(a)*r); grp.add(m); } }
       if (st.coop){ const ramp=box(grp,M('#7e5a3a'),S+.9,.22,c.door+.45,1.4,.06,.5); ramp.rotation.z=-.3;
@@ -3666,8 +3674,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
   const fighting=()=>foes.filter(f=>f.state==='fight');
   function goToDen(c){ if (!c || mode!=='play') return;
     if (c.king && ownedDens().filter(o=>!o.king).length<6){ toast('The Old King only faces a snake who rules all six clans. Win them first.',3200); return; }
-    if (G.dens[c.id]==='you'){ toast('The '+c.name+' den is already yours.',1800); return; }
-    G.walkStuck=0; G.goDen=c; G.walkBest=null; G.walkT=0; G.walkDodge=0; G.goMate=false; setLock(null); toast('Heading to the '+(c.king?'Old King\'s':c.name)+' den… (touch the stick to stop)',2200); }
+    G.walkStuck=0; G.goDen=c; G.walkBest=null; G.walkT=0; G.walkP=null; G.walkDodge=0; G.goMate=false; setLock(null); toast('Heading to '+(G.dens[c.id]==='you'?'your ':'the ')+(c.king?'Old King\'s':c.name)+' den… (touch the stick to stop)',2200); }
   function warBanner(){
     const hx=G.head.x, hz=G.head.z; G.pillDen=null;
     if (G.arena){ const A=G.arena; questUI(A.c.name+' challenge · round '+Math.min(A.total,A.round+1)+' of '+A.total); return true; }
@@ -3960,8 +3967,14 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     gr.addColorStop(0,'rgba(0,0,0,.85)'); gr.addColorStop(.6,'rgba(0,0,0,.45)'); gr.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=gr; x.fillRect(0,0,128,128);
     const sh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,opacity:.5}));
     sh.rotation.x=-Math.PI/2; sh.renderOrder=2; sh.visible=false; scene.add(sh);
+    // the warning: where it's going to strike, a dark spot that grows and a red ring that pulses
+    const mark=new THREE.Group(); mark.visible=false; scene.add(mark);
+    const spot=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:sh.material.map,transparent:true,depthWrite:false,opacity:.5}));
+    spot.rotation.x=-Math.PI/2; spot.renderOrder=3; mark.add(spot);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.8,1,48),new THREE.MeshBasicMaterial({color:0xff4a3a,transparent:true,depthWrite:false,depthTest:false,opacity:.8,side:THREE.DoubleSide}));   // drawn over the grass so you always see it
+    ring.rotation.x=-Math.PI/2; ring.position.y=.01; ring.renderOrder=20; mark.add(ring);
     g.traverse(o=>{ if (o.isMesh){ o.castShadow=true; o.receiveShadow=false; } });
-    return {g,R,sh,state:'soar',t:0,cd:70,ang:0,cx:0,cz:0,x:0,y:14,z:0,yaw:0,flap:0,sc:1.2,inited:false};
+    return {g,R,sh,mark,spot,ring,state:'soar',t:0,cd:70,ang:0,cx:0,cz:0,x:0,y:14,z:0,yaw:0,flap:0,sc:1.2,inited:false};
   })();
   function hawkPose(H,dt,mode2){ const R=H.R; H.flap+=dt*(mode2==='beat'?9:mode2==='dive'?0:6);
     const beat=mode2==='beat'||(mode2==='glide'&&(H.t%7)<1.4);
@@ -3972,7 +3985,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     R.tail.rotation.x=mode2==='strike'?-.5:Math.sin(H.t*.9)*.05; R.tail.scale.x=mode2==='dive'?.6:1;
     R.head.rotation.y=mode2==='glide'?Math.sin(H.t*.4)*.35:0; }
   function hawkStep(dt){ const H=HAWK;
-    if (mode!=='play' || !G.head || !play || G.level<2){ H.g.visible=H.sh.visible=false; return; }
+    if (mode!=='play' || !G.head || !play || G.level<2){ H.g.visible=H.sh.visible=H.mark.visible=false; return; }
     H.g.visible=H.sh.visible=true; H.t+=dt;
     const hx=G.head.x, hz=G.head.z, gy=groundAt(H.x,H.z);
     const snakeLen=(play.L||1)*snake.group.scale.x; H.sc+=(clampV(snakeLen*.8,1.25,2.6)-H.sc)*Math.min(1,dt*.3); H.g.scale.setScalar(H.sc);
@@ -3988,20 +4001,19 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
       if (H.cd<=0 && !busy && !inCover(hx,hz)){ const cy=play.camYaw??play.heading;
         H.state='swing'; H.t0=H.t; H.p0=new THREE.Vector3(H.x,H.y,H.z);
         H.p1=new THREE.Vector3(hx+Math.sin(cy)*11,0,hz+Math.cos(cy)*11); H.p1.y=groundAt(H.p1.x,H.p1.z)+4.2;   // out ahead of you, where the camera's looking
-        sfx('screech'); toast('🦅 A hawk! Watch the sky ahead. Dart away or get inside!',2800); }
+        H.tgt=new THREE.Vector3(hx,0,hz); sfx('screech'); toast('🦅 Hawk! Get out of the red ring, or get inside!',4200); }
     } else if (H.state==='swing'){                                         // it banks round to line up its stoop
-      const u=clampV((H.t-H.t0)/1.6,0,1), e=u*u*(3-2*u);
+      const u=clampV((H.t-H.t0)/2.2,0,1), e=u*u*(3-2*u); H.tgt.set(hx,0,hz);      // the ring follows you while it lines up
       const nx=H.p0.x+(H.p1.x-H.p0.x)*e, nz=H.p0.z+(H.p1.z-H.p0.z)*e, ny=H.p0.y+(H.p1.y-H.p0.y)*e;
       fx=hx-nx; fz=hz-nz; H.x=nx; H.z=nz; H.y=ny; poseM='beat';
-      if (u>=1){ H.state='stoop'; H.t0=H.t; H.p0=new THREE.Vector3(H.x,H.y,H.z); H.tgt=new THREE.Vector3(hx,0,hz); }
+      if (u>=1){ H.state='stoop'; H.t0=H.t; H.p0=new THREE.Vector3(H.x,H.y,H.z); H.tgt.set(hx,0,hz); }   // then it commits: the ring stays put
     } else if (H.state==='stoop'){
       const T=1.9, u=clampV((H.t-H.t0)/T,0,1);
-      if (u<.72) H.tgt.set(hx,0,hz);                                      // it tracks you until it commits
-      if (u<.8 && inCover(hx,hz)){ H.state='climb'; H.t0=H.t; toast('The hawk pulled up. You made it to cover.',2000); }
+      if (u<.85 && inCover(hx,hz)){ H.state='climb'; H.t0=H.t; toast('The hawk pulled up. You made it to cover.',2000); }
       else { const e=u*u*(3-2*u)*.35+u*u*.65, ty=groundAt(H.tgt.x,H.tgt.z)+.35*H.sc;
         const nx=H.p0.x+(H.tgt.x-H.p0.x)*e, nz=H.p0.z+(H.tgt.z-H.p0.z)*e, ny=H.p0.y+(ty-H.p0.y)*e;
         fx=nx-H.x; fz=nz-H.z; const fy=ny-H.y; H.x=nx; H.z=nz; H.y=ny; pitch=Math.atan2(-fy,Math.hypot(fx,fz)+1e-4); poseM=u>.86?'strike':'dive';
-        if (u>=1){ const d=Math.hypot(hx-H.x,hz-H.z), hit=d<.75*H.sc && !(G.dartT>0) && !inCover(hx,hz);
+        if (u>=1){ const d=Math.hypot(hx-H.tgt.x,hz-H.tgt.z), hit=d<H.ringR && !(G.dartT>0) && !inCover(hx,hz);
           const at={x:hx,z:hz,g:{position:{y:(G.head.y||0)+.4}},cfg:{r:.2}};
           if (hit){ const dmg=Math.round(PHP.max*.16); PHP.hp=Math.max(1,PHP.hp-dmg); hurtFlash(); floatText(at,'-'+dmg,'#ff6b6b'); hpUI(); toast('The hawk raked you with its talons!',2000); }
           else { floatText(at,'dodged!','#8ff0e0'); toast('You dodged the hawk!',1600); }
@@ -4018,6 +4030,12 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
     H.g.position.set(H.x,H.y,H.z); H.g.rotation.set(H.g.rotation.x+(pitch-H.g.rotation.x)*Math.min(1,dt*6),H.yaw,H.g.rotation.z+(roll-H.g.rotation.z)*Math.min(1,dt*3));
     hawkPose(H,dt,poseM);
     const alt=Math.max(0,H.y-gy), sz=H.sc*2.2*(1+alt*.05);
+    H.ringR=.7*H.sc;
+    if (H.state==='swing'||H.state==='stoop'){ const k=H.state==='swing'?clampV((H.t-H.t0)/2.2,0,1)*.5:.5+clampV((H.t-H.t0)/1.9,0,1)*.5, ty=groundAt(H.tgt.x,H.tgt.z);
+      H.mark.visible=true; H.mark.position.set(H.tgt.x,ty+.05,H.tgt.z);
+      H.ring.scale.setScalar(H.ringR); H.ring.material.opacity=.45+.4*Math.abs(Math.sin(H.t*(6+k*10)));
+      const ss=H.ringR*2*(1.6-k*.7); H.spot.scale.set(ss,ss,1); H.spot.material.opacity=.2+k*.55; }
+    else H.mark.visible=false;
     H.sh.position.set(H.x,gy+.04,H.z); H.sh.scale.set(sz,sz*.45,1); H.sh.rotation.z=-H.yaw+Math.PI/2; H.sh.material.opacity=clampV(.62-alt*.03,.12,.62);
   }
   function worldStep(dt){
