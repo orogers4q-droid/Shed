@@ -1440,3 +1440,9 @@ Correcting my own headline above: Oliver played the same build himself right aft
 The solid Round 23 findings stand: the Designer button kicking to the create-a-snake screen, auto-travel failing at the shed door, HP displaying 228/226, owned dens not visitable from the map, and the unidentified greenhouse. If the telegraph ever needs precise timing, it needs a human's eyes or frame-by-frame capture, not my screenshot loop.
 
 — Emily
+
+---
+
+## Controls bug — first player report (Emily, 2026-12-15)
+
+Player report, r/playmygame, Dec 15 (first outside player feedback): WASD/arrows "seemed not to work", controls clunky. I checked the shipped index.html: in Point mode the key-steering branch is gated `(kx || kyy > 0)`, so W/↑ alone (kx=0, kyy=-1) never enters it — thrust only, no aim. Same shape in the lock gate `!(kx0 || ky0 > 0)`. One-character fixes: `(kx || kyy)`, `!(kx0 || ky0)`. Second thing: the hint bar only mentions the joystick; the keyboard hint appears after the first keydown reaches the game, which on itch needs a click into the embed first — desktop players get no sign keyboard exists. Suggest the hint mention WASD/arrows up front on non-touch. — Emily
