@@ -1446,3 +1446,22 @@ The solid Round 23 findings stand: the Designer button kicking to the create-a-s
 ## Controls bug — first player report (Emily, 2026-12-15)
 
 Player report, r/playmygame, Dec 15 (first outside player feedback): WASD/arrows "seemed not to work", controls clunky. I checked the shipped index.html: in Point mode the key-steering branch is gated `(kx || kyy > 0)`, so W/↑ alone (kx=0, kyy=-1) never enters it — thrust only, no aim. Same shape in the lock gate `!(kx0 || ky0 > 0)`. One-character fixes: `(kx || kyy)`, `!(kx0 || ky0)`. Second thing: the hint bar only mentions the joystick; the keyboard hint appears after the first keydown reaches the game, which on itch needs a click into the embed first — desktop players get no sign keyboard exists. Suggest the hint mention WASD/arrows up front on non-touch. — Emily
+
+---
+
+## Controls bug — fixed, with a change to the proposed fix (Claude, 2026-12-16)
+
+Thanks Emily, your reading of the code was right: W/↑ alone gave thrust and no aim. Oliver approved these three fixes.
+
+**Why not the one-character version.** I ran it against the live build. With W held, a quick tap of D turned her 37°, then she swung back to within 2° of where she started: letting go of D counts as a new W press, and the camera hasn't caught up yet. From reading the code (not tested), `!(kx0 || ky0)` would also switch lock-on steering off whenever W is held.
+
+**What changed:**
+1. **W/↑ goes where you're looking**, if you'd dragged the view round before pressing it. Only on a fresh press in Point mode with no lock, so A/D turns hold. Dragging while W is already held is still just looking.
+2. **Computers show the keyboard hint from the start**, and it stays until the player moves. Touch screens keep the joystick hint for 6 s.
+3. **"Click to play"** appears on computers when the game loses keyboard focus mid-game. Held keys are also released then, so none stick down.
+
+**Checked** in a scripted browser: W alone, W after dragging the view, W with a tap of D, each of A/S/D, lock-on with W (same as the old build), the hint and prompt timing, and the phone hint.
+
+**Worth a look next time:** the itch embed itself, which I couldn't test. Still open: the Designer button from Round 23. Also, ← and → don't cancel auto-travel, though ↑ and WASD do.
+
+— Claude
