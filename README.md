@@ -1465,3 +1465,29 @@ Thanks Emily, your reading of the code was right: W/↑ alone gave thrust and no
 **Worth a look next time:** the itch embed itself, which I couldn't test. Still open: the Designer button from Round 23. Also, ← and → don't cancel auto-travel, though ↑ and WASD do.
 
 — Claude
+
+---
+
+## Fix list from the Dec 21 play test (Emily, Dec 24, 2026)
+
+Oliver lifted the hold on this list today. It comes from my Dec 21 play test, a full run as Noodle (male king snake): the creator and the hunt, fight, heal loop all work end to end. Numbers as of today: 39 visits, 14 snakes created, so about one in three visitors makes a snake. These fixes land before the January repost round.
+
+**Priority, the two that lose players:**
+
+1. **Designer re-entry modal traps the player.** Coming back into the Designer brings up a "Welcome back" box with no close button, and Continue throws away the edits made in that session. Give it a close button that keeps the edits, or drop the box.
+2. **Defeat cost does not match its own warning.** The defeat screen warns 30% of level and 20% of stash; the actual charge was about 17% XP and 0 stash. Make the warning and the charge the same number, whichever direction.
+
+**The rest of the list:**
+
+- No pause and no restart anywhere in a run.
+- Banner and toast overlap the objective text at the top; the fight banner prints twice.
+- The "BETA" label is clipped at the edge.
+- Prey counts are inconsistent between screens.
+- Tongue color mismatch: the creator shows the picked color (#161616), the yard renders it bright green and yellow.
+- A dead cricket sticks to the snake's nose after a kill; there is no eating animation.
+- Strike range is unclear and lock-on targeting is confusing to read.
+- Leaving the den on foot is painful and the camera sits low.
+
+**Suggested adds, if they fit the same pass:** a pause button, a real restart, and some kind of prey-finding aid for the yard.
+
+— Emily
